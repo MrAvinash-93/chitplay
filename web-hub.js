@@ -4,7 +4,6 @@ import { logoSvg } from './src/arcade/logo.js';
 import { AI_BOTS } from './src/app/bots-data.js';
 import { profile, formatCP } from './src/persistence/profile-store.js?v=20261205-1945';
 import { PRESETS } from './src/world/character-looks.js?v=20261120-0817';
-import { resultAd } from './src/arcade/ads.js?v=20261120-0817';
 
 const INSTAGRAM_URL = 'https://www.instagram.com/chitplaygame?avpt=MW1najBuZHdhN3hqNg==';
 const YOUTUBE_URL = 'https://youtube.com/@chitplaygame?si=O-g1re4x0eBXzbeI';
@@ -691,7 +690,6 @@ function renderApp() {
     topFab.classList.toggle('is-vis', window.scrollY > 420);
   }, { passive: true });
 
-  const homeAd = resultAd();
   root.replaceChildren(el('div', { class: 'cw-wrap' }, [
     top,
     hotSection,
@@ -707,7 +705,6 @@ function renderApp() {
     platformsSection,
     cpfSection,
     faqSection,
-    ...(homeAd ? [homeAd] : []),
     footer,
   ]), topFab);
   paintContinue();

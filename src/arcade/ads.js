@@ -8,8 +8,8 @@
  * Never on a phone during play. The box stays hidden until an ad has actually arrived, so nobody
  * ever sees an empty "Advertisement" label. Set ID to '' to switch ads off.
  */
-const ID = 'd5795ad3a6b91ea89d9d71ba6f70c273';
-const SRC = 'https://bauval.org/21/d5795ad3a6b91ea89d9d71ba6f70c273';
+const ID = '';
+const SRC = '';
 // never on a computer at home or in testing: impressions there would count as invalid traffic
 // and never in the Android app, which shows AdMob instead (src/app/native-ads.js)
 const LOCAL = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname) || location.protocol === 'file:' || !!window.Capacitor?.isNativePlatform?.();
