@@ -2,10 +2,9 @@
  * Dots and Boxes on a 5×5 grid of boxes. Draw a line on your turn. The player who closes a box owns
  * it and draws again. All lines drawn: most boxes wins.
  */
-import { best, seatsOf, turnLine, strip, who } from '../lib.js?v=20261120-0817';
+import { best, seatsOf, strip } from '../lib.js?v=20261120-0817';
 
 export const N = 5;
-// lines: horizontal h(x,y) for x<N, y<=N, then vertical v(x,y) for x<=N, y<N
 const H = (x, y) => x + y * N;
 const V = (x, y) => (N * (N + 1)) + x + y * (N + 1);
 export const LINES = 2 * N * (N + 1);
@@ -22,7 +21,10 @@ export default {
     s.lines[m.e] = seat;
     let closed = 0;
     BOX_SIDES.forEach((list, box) => {
-      if (s.boxes[box] < 0 && list.includes(m.e) && count(s.lines, box) === 4) { s.boxes[box] = seat; closed += 1; }
+      if (s.boxes[box] < 0 && list.includes(m.e) && count(s.lines, box) === 4) {
+        s.boxes[box] = seat;
+        closed += 1;
+      }
     });
     if (!closed) s.p = (seat + 1) % s.n;
     s.done = s.lines.every(v => v >= 0);
@@ -35,7 +37,6 @@ export default {
     const winners = seatsOf(s.n).filter(p => scores[p] === top);
     return { scores, winners: winners.length === s.n ? [] : winners };
   },
-  // takes every box it can, and avoids drawing the third side of a box while there's a choice
   bot(s, seat, rng, moves) {
     return best(moves, (m) => {
       let v = 0;
@@ -50,19 +51,25 @@ export default {
   },
   ui(v, ctx) {
     const left = v.boxes.filter(b => b < 0).length;
-    const mine = ctx.active.includes(ctx.me);
-    let lead = `${left} box${left === 1 ? '' : 'es'} left · close a box and draw again`;
+    const mine = ctx.active.includes(ctx.me) && !v.done;
+    const activeSeat = ctx.active[0];
+    const activeName = ctx.names?.[activeSeat] || `Player ${activeSeat + 1}`;
+    let lead = `${left} boxes left · close a box to go again`;
     if (mine) {
       const ready = BOX_SIDES.some((_, bx) => v.boxes[bx] < 0 && count(v.lines, bx) === 3);
-      // a safe line puts no box on three sides
-      const safe = v.lines.some((x, e) => x < 0 && !BOX_SIDES.some((sides, bx) => sides.includes(e) && count(v.lines, bx) === 2));
-      if (ready) lead = `💡 A box is ready to close: take it, then draw again! · ${left} left`;
-      else if (!safe) lead = `Careful: every line now gives a box away. Give the fewest. · ${left} left`;
+      const safe = v.lines.some((x, e) => x < 0 && !BOX_SIDES.some((list, bx) => list.includes(e) && count(v.lines, bx) === 2));
+      if (ready) lead = `🎯 Box ready to close! (${left} left)`;
+      else if (!safe) lead = `⚠️ No safe lines — give the fewest (${left} left)`;
+      else lead = `Tap a glowing line between two dots · ${left} boxes left`;
+    } else {
+      lead = `Waiting for ${activeName} to draw a line`;
     }
     return {
-      title: turnLine(ctx, 'tap a line between two dots'),
+      title: mine ? '🟢 YOUR TURN — TAP A LINE' : `⏳ ${activeName}’s TURN`,
       lead,
       players: strip(ctx, ['#d32f2f', '#2e7dd1', '#f2b705', '#2e9e4f'], p => `${v.boxes.filter(b => b === p).length} ▢`),
+      hiddenOnWait: false,
+      compact: true,
     };
   },
 };

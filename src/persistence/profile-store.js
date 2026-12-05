@@ -45,18 +45,17 @@ export const COINS = { match: 10, per: 200, win: 20, online: 10, rankUp: 100 };
 
 /** Daily challenges: three a day, the same three for everybody that day. */
 export const CHALLENGES = [
-  { id: 'catch2', key: 'catches', n: 2, coins: 60 },
-  { id: 'catch3', key: 'catches', n: 3, coins: 90 },
-  { id: 'escape1', key: 'escapes', n: 1, coins: 50 },
-  { id: 'escape2', key: 'escapes', n: 2, coins: 80 },
+  { id: 'winLudo', key: 'winLudo', n: 1, coins: 80 },
+  { id: 'playCarrom', key: 'playCarrom', n: 1, coins: 60 },
+  { id: 'playChess', key: 'playChess', n: 1, coins: 70 },
   { id: 'win1', key: 'wins', n: 1, coins: 70 },
   { id: 'win2', key: 'wins', n: 2, coins: 110 },
-  { id: 'play2', key: 'matches', n: 2, coins: 40 },
-  { id: 'play3', key: 'matches', n: 3, coins: 60 },
+  { id: 'play2', key: 'matches', n: 2, coins: 50 },
+  { id: 'play3', key: 'matches', n: 3, coins: 80 },
   { id: 'online1', key: 'online', n: 1, coins: 100 },
-  { id: 'score5k', key: 'bigScore', n: 1, coins: 80 },
-  { id: 'emoji3', key: 'emojis', n: 3, coins: 30 },
-  { id: 'honest1', key: 'honestWins', n: 1, coins: 80 },
+  { id: 'emoji3', key: 'emojis', n: 3, coins: 40 },
+  { id: 'challenge1', key: 'online', n: 1, coins: 60 },
+  { id: 'gift1', key: 'matches', n: 1, coins: 50 },
 ];
 export const DAILY_BONUS = 50;
 /** Coming back every day: day 1 to day 7, then it starts again. A full week also unlocks 🌈. */
@@ -87,7 +86,9 @@ export function challengesFor(day) {
 /** Weeks start on Monday (day 0 of the epoch was a Thursday). */
 export const weekNumber = (day) => Math.floor((day + 3) / 7);
 
-let data = null;
+const PROFILE_CACHE_KEY = '__chitplayProfileData';
+const getCachedProfile = () => globalThis[PROFILE_CACHE_KEY] || null;
+const setCachedProfile = (v) => { globalThis[PROFILE_CACHE_KEY] = v; };
 
 const dayNumber = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 
@@ -96,7 +97,7 @@ function firstRun() {
   const pool = PRESETS.filter(p => p.gender === gender && p.age !== 'child');
   const look = pool[Math.floor(Math.random() * pool.length)];
   const p = {
-    v: 1, name: randomName(gender, detectNameRegion()), gender, look: cleanLook(look, look.id),
+    v: 1, name: 'ChitPlay Player', gender, age: 18, look: cleanLook(look, look.id),
     stats: { local: emptyStats(), nearby: emptyStats() },
     badges: [], hall: [], pins: [], games: {}, streak: 0, lastDay: 0,
     coins: 0, owned: [], daily: null, week: null, rivals: null, login: null,
@@ -123,11 +124,12 @@ function firstRun() {
 }
 
 function load() {
-  if (data) return data;
+  const existing = getCachedProfile();
+  if (existing) return existing;
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s?.v === 1 && isValidName(s.name) && s.stats?.local && s.stats?.nearby) {
-      data = {
+      const parsed = {
         ...s, gender: s.gender === 'f' ? 'f' : 'm', look: cleanLook(s.look, s.look?.id),
         badges: Array.isArray(s.badges) ? s.badges : [], hall: Array.isArray(s.hall) ? s.hall : [],
         pins: Array.isArray(s.pins) ? s.pins : [], games: s.games || {},
@@ -138,14 +140,16 @@ function load() {
         rivals: s.rivals && typeof s.rivals === 'object' && Array.isArray(s.rivals.list) ? s.rivals : null,
         login: s.login && typeof s.login === 'object' ? s.login : null,
       };
-      return data;
+      setCachedProfile(parsed);
+      return parsed;
     }
   } catch { /* unreadable: start fresh */ }
-  data = firstRun();
+  const fresh = firstRun();
+  setCachedProfile(fresh);
   save();
-  return data;
+  return fresh;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage blocked: lasts this visit */ } }
+function save() { try { const d = getCachedProfile(); if (d) localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage blocked: lasts this visit */ } }
 
 export const rankFor = (points) => {
   let i = 0;
@@ -199,9 +203,39 @@ const loginState = (p) => (p.login ||= { last: 0, streak: 0, weeks: 0 });
 export const FLAIRS = new Set([...RANKS.map(r => r.icon), ...BADGES.map(b => b.icon)]);
 const colourOf = (id) => PREMIUM_COLORS.find(c => c.id === id);
 
+export function formatCP(n) {
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  if (v < 1000) return String(v);
+  if (v < 1e6) return `${(v / 1e3).toFixed(v >= 1e5 ? 0 : 1).replace(/\.0$/, '')}K`;
+  if (v < 1e9) return `${(v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace(/\.0$/, '')}M`;
+  return `${(v / 1e9).toFixed(1).replace(/\.0$/, '')}B`;
+}
+
+function logCpTx(kind, amount, meta = {}) {
+  try {
+    const key = 'chitplay.cp.ledger.v1';
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
+    const reason = meta.reason || '';
+    const peer = meta.peer || '';
+    if (meta.merge && list[0] && list[0].kind === kind && list[0].reason === reason && Date.now() - list[0].t < 180000) {
+      list[0].amount += amount;
+      list[0].t = Date.now();
+    } else {
+      list.unshift({ t: Date.now(), kind, amount, reason, peer });
+    }
+    localStorage.setItem(key, JSON.stringify(list.slice(0, 40)));
+  } catch {}
+}
+
+function emitCoins(coins) {
+  try { window.dispatchEvent(new CustomEvent('chitplay:coins-changed', { detail: { coins } })); } catch {}
+}
+
 export const profile = {
   get name() { return load().name; },
   get gender() { return load().gender; },
+  get age() { return load().age || 18; },
+  setAge(ageVal) { const p = load(); p.age = Math.max(13, Math.min(99, Math.floor(Number(ageVal) || 18))); save(); },
   get look() { return { ...load().look, gender: load().gender }; },
   get stats() { return load().stats; },
   get all() { return allStats(load()); },
@@ -211,10 +245,28 @@ export const profile = {
   get streak() { return load().streak; },
   get rank() { return rankFor(allStats(load()).points); },
   get coins() { return load().coins; },
+  ledger() { try { return JSON.parse(localStorage.getItem('chitplay.cp.ledger.v1') || '[]'); } catch { return []; } },
   /** Coins for an achievement. Coins can't be bought and have no value outside the game. */
   /** Spend coins (on a second chance, a room decoration…). False if there aren't enough. */
-  spend(n) { const p = load(); n = Math.max(0, Math.floor(n) || 0); if (p.coins < n) return false; p.coins -= n; save(); return true; },
-  addCoins(n) { const p = load(); p.coins += Math.max(0, Math.floor(n) || 0); save(); },
+  spend(n, meta) {
+    const p = load();
+    n = Math.max(0, Math.floor(n) || 0);
+    if (n <= 0 || p.coins < n) return false;
+    p.coins -= n;
+    save();
+    logCpTx('out', n, meta);
+    emitCoins(p.coins);
+    return true;
+  },
+  addCoins(n, meta) {
+    const p = load();
+    n = Math.max(0, Math.floor(n) || 0);
+    if (n <= 0) return;
+    p.coins += n;
+    save();
+    logCpTx('in', n, meta);
+    emitCoins(p.coins);
+  },
 
   /** A special hat, colour or emoji you have: bought, or earned with your rank, a badge or a week of visits. */
   owns(id) {
@@ -301,13 +353,36 @@ export const profile = {
     const mine = p.name.toLowerCase();
     for (const r of list || []) {
       const name = cleanName(String(r?.name || '')).trim().slice(0, 16);
-      const points = Number.isFinite(r?.weekly) ? Math.max(0, Math.min(10000000, Math.floor(r.weekly))) : null;
-      if (!name || points == null || name.toLowerCase() === mine) continue;
-      const old = p.rivals.list.find(x => x.name.toLowerCase() === name.toLowerCase());
-      if (old) { old.points = Math.max(old.points, points); old.at = Date.now(); } else p.rivals.list.push({ name, points, at: Date.now() });
+      const points = Number.isFinite(r?.weekly) ? Math.max(0, Math.min(10000000, Math.floor(r.weekly))) : 0;
+      if (!name || name.toLowerCase() === mine) continue;
+      const cpid = /^CP\d{8}$/.test(String(r?.cpid || '')) ? String(r.cpid).toUpperCase() : '';
+      const uid = typeof r?.uid === 'string' ? r.uid.slice(0, 64) : '';
+      const country = /^[A-Z]{2}$/.test(String(r?.country || '').toUpperCase()) ? String(r.country).toUpperCase() : '';
+      const gender = r?.gender === 'f' ? 'f' : 'm';
+      if (r?.photo) {
+        try {
+          if (cpid) localStorage.setItem(`chitplay.avatar.cache.${cpid}`, r.photo);
+          if (uid) localStorage.setItem(`chitplay.avatar.cache.${uid}`, r.photo);
+          localStorage.setItem(`chitplay.avatar.cache.${name}`, r.photo);
+        } catch {}
+      }
+      const old = p.rivals.list.find(x => (cpid && x.cpid === cpid) || (uid && x.uid === uid) || x.name.toLowerCase() === name.toLowerCase());
+      if (old) {
+        old.points = Math.max(old.points || 0, points);
+        old.at = Date.now();
+        if (cpid) old.cpid = cpid;
+        if (uid) old.uid = uid;
+        if (country) old.country = country;
+        old.gender = gender;
+      } else p.rivals.list.push({ name, points, cpid, uid, country, gender, at: Date.now() });
     }
     p.rivals.list = p.rivals.list.sort((a, b) => b.at - a.at).slice(0, 40);
     save();
+  },
+  recentRivals(limit = 10) {
+    const p = load();
+    weekState(p);
+    return p.rivals.list.slice().sort((a, b) => b.at - a.at).slice(0, limit);
   },
 
   /** Saves only a valid name; the screen shows what was kept. */
@@ -320,6 +395,13 @@ export const profile = {
   },
   setGender(g) { const p = load(); p.gender = g === 'f' ? 'f' : 'm'; p.look.gender = p.gender; save(); },
   setLook(look) { const p = load(); p.look = cleanLook({ ...look, gender: p.gender }, look?.id); save(); return p.look; },
+  set(patch = {}) {
+    if (patch.name) profile.setName(patch.name);
+    if (patch.gender) profile.setGender(patch.gender);
+    if (patch.age != null) profile.setAge(patch.age);
+    if (patch.look) profile.setLook(patch.look);
+    return load();
+  },
 
   /** ⭐ a game: pinned games come first in the Indoor Games row. */
   isPinned(id) { return load().pins.includes(id); },
@@ -366,6 +448,9 @@ export const profile = {
     const daily = progressDaily(p, {
       matches: 1, wins: won ? 1 : 0, catches, escapes, online: online ? 1 : 0,
       bigScore: score >= 5000 ? 1 : 0, honestWins: won && cheats === 0 ? 1 : 0,
+      ...(game === 'ludo' && won ? { winLudo: 1 } : {}),
+      ...(game === 'carrom' ? { playCarrom: 1 } : {}),
+      ...(game === 'chess' ? { playChess: 1 } : {}),
     });
     coinsEarned += daily.coins;
     save();

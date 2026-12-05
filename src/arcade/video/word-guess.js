@@ -1,15 +1,9 @@
 /**
- * Word Guess: a hidden word and its category. One letter shows at the start and another every second
- * and a half. Type the whole word: the earlier you guess right, the more it is worth. One guess per
- * word, so guessing too soon can cost you the round.
- *
- * Fair on any connection: each phone times its player from when the word appeared there, and the
- * points come from how many letters were still hidden at that moment on the player's own screen.
- * Friends' phones are only ever sent the letters already showing (publicState), never the word.
+ * Word Guess: a hidden word & category clue! Letters reveal one by one — guess early for huge points
+ * and CP Coin bonuses! Features crisp rounded letter tiles, glowing clue badges & instant start.
  */
 import { H, rnd, scoreBar, SEAT_COLORS, seats, TICK, W } from './lib.js?v=20261120-0817';
 
-/** Everyday words for every age, grouped by the clue shown with them. */
 export const WORDS = {
   Animal: ['TIGER', 'HORSE', 'RABBIT', 'MONKEY', 'ZEBRA', 'CAMEL', 'PANDA', 'EAGLE', 'SHEEP', 'DONKEY', 'TURTLE', 'PARROT', 'LION', 'GOAT', 'WHALE', 'SNAKE', 'MOUSE', 'SPIDER', 'GIRAFFE', 'DOLPHIN'],
   Fruit: ['MANGO', 'APPLE', 'BANANA', 'GRAPES', 'ORANGE', 'LEMON', 'CHERRY', 'PAPAYA', 'GUAVA', 'MELON', 'PEACH', 'PEAR', 'COCONUT', 'LITCHI', 'PLUM'],
@@ -22,14 +16,13 @@ export const WORDS = {
   School: ['PENCIL', 'ERASER', 'NOTEBOOK', 'RULER', 'TEACHER', 'LIBRARY', 'PAPER', 'CRAYON', 'GLOBE', 'SCHOOL', 'LESSON', 'SCIENCE', 'MARKER'],
   Body: ['HEART', 'FINGER', 'ELBOW', 'SHOULDER', 'KNEE', 'NOSE', 'TOOTH', 'ANKLE', 'THUMB', 'MOUTH'],
 };
+const CLUE_ICON = { Animal: '🐾', Fruit: '🥭', Food: '🍕', 'At home': '🏠', Sport: '🏏', Nature: '🌿', Job: '💼', Travel: '✈️', School: '📚', Body: '❤️' };
 const CLUES = Object.keys(WORDS);
 export const ROUNDS = 8;
-export const REVEAL = 90;                 // ticks between letters (1.5 s)
-const AFTER_LAST = 360;                   // the last reveal plus six seconds to answer
-const RESULT = 150;
-/** How many letters are showing after a time on screen: one at the start, then one more every 1.5 s, never the whole word. */
+export const REVEAL = 90;
+const AFTER_LAST = 360;
+const RESULT = 135;
 export const shownAfter = (len, ms) => Math.min(len - 1, 1 + Math.floor(ms / (REVEAL * TICK * 1000)));
-/** Points for a right guess: ten for every letter still hidden, ten for getting it at all. */
 export const pointsFor = (len, ms) => 10 + 10 * (len - shownAfter(len, ms));
 
 function newWord(s) {
@@ -38,31 +31,34 @@ function newWord(s) {
   let word = list[Math.floor(rnd(s) * list.length)], tries = 0;
   while (s.used.includes(word) && tries++ < 20) word = list[Math.floor(rnd(s) * list.length)];
   s.used.push(word);
-  // the order the letters come out in: a random order, the same for everyone
   const order = [...Array(word.length).keys()];
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   Object.assign(s, { word, clue, order, phase: 'guess', phaseT: s.t });
   s.players.forEach((p) => { p.guess = null; });
 }
 const shownNow = (s) => (s.phase === 'guess' ? shownAfter(s.word.length, (s.t - s.phaseT) * TICK * 1000) : s.word.length);
-/** The word as it shows now: the letters out so far, blanks for the rest. */
 export const masked = (s) => s.word.split('').map((c, i) => (s.order.indexOf(i) < shownNow(s) ? c : '_')).join('');
+function rrect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
 
 export default {
-  hint: 'Type the whole word and press ✓: the earlier, the more points',
+  hint: 'Type the whole word and press ✓ — earlier guesses earn bonus CP!',
+  noWait: true,
   pad: [],
   keypad: 'letters',
   init({ n, seed }) {
-    const s = { n, seed, t: 0, round: 1, word: '', clue: '', order: [], phase: 'guess', phaseT: 0, used: [], ev: [],
-      players: seats(n).map(() => ({ score: 0, right: 0, guess: null })) };
+    const s = {
+      n, seed, t: 0, round: 1, word: '', clue: '', order: [], phase: 'guess', phaseT: 0, used: [], ev: [],
+      popAt: -999, popTxt: '', popCol: '#ffd23f',
+      players: seats(n).map(() => ({ score: 0, right: 0, guess: null })),
+    };
     newWord(s);
     return s;
   },
+  score: (s, seat) => s.players?.[seat]?.score || 0,
   signal(s) { return s.phase === 'done' ? null : { round: s.round, go: s.phase === 'guess' }; },
-  /** Friends' phones get only the letters already showing while the word is being guessed. */
   publicState(s) {
     if (s.phase !== 'guess') return s;
-    return { ...s, word: masked(s), used: [] , players: s.players.map(p => ({ ...p, guess: p.guess ? { ...p.guess, text: p.guess.ok ? '✓' : '✗' } : null })) };
+    return { ...s, word: masked(s), used: [], players: s.players.map(p => ({ ...p, guess: p.guess ? { ...p.guess, text: p.guess.ok ? '✓' : '✗' } : null })) };
   },
   step(s, inputs) {
     s.t += 1;
@@ -74,18 +70,30 @@ export default {
         if (inp.rr !== s.round || typeof inp.ans !== 'string' || !inp.ans) return;
         const text = inp.ans.toUpperCase().slice(0, 24), ms = Math.max(0, Math.round(inp.rt || 0));
         const ok = text === s.word;
+        const hiddenAtGuess = s.word.length - shownAfter(s.word.length, ms);
         p.guess = { text, ok, ms, pts: ok ? pointsFor(s.word.length, ms) : 0 };
-        if (ok) { p.score += p.guess.pts; p.right += 1; s.ev.push({ k: 'star', seat: i }); } else s.ev.push({ k: 'hit', seat: i, victim: i });
+        if (ok) {
+          p.score += p.guess.pts; p.right += 1;
+          if (i === 0 && hiddenAtGuess >= 3) {
+            s.popAt = s.t; s.popTxt = `⚡ FAST GUESS! · 🪙+1 CP!`; s.popCol = '#ffd23f';
+            s.ev.push({ k: 'cpcoin', seat: 0, combo: 3, n: 1 });
+          } else {
+            s.ev.push({ k: 'star', seat: i });
+          }
+        } else s.ev.push({ k: 'hit', seat: i, victim: i });
       });
       const end = (s.word.length - 2) * REVEAL + AFTER_LAST;
       if (s.players.every(p => p.guess) || since >= end) {
-        // the quickest right guess at the table earns ten more
         const right = s.players.map((p, i) => (p.guess?.ok ? [p.guess.ms, i] : null)).filter(Boolean).sort((a, b) => a[0] - b[0]);
         if (s.n > 1 && right.length) s.players[right[0][1]].score += 10;
         s.phase = 'result'; s.phaseT = s.t;
       }
     } else if (s.phase === 'result' && since >= RESULT) {
-      if (s.round >= ROUNDS) { s.phase = 'done'; return; }
+      if (s.round >= ROUNDS) {
+        const scores = s.players.map(p => p.score), top = Math.max(...scores);
+        if (top > 0 && scores[0] === top) s.ev.push({ k: 'cpcoin', seat: 0, combo: 4, n: 2 });
+        s.phase = 'done'; return;
+      }
       s.round += 1;
       newWord(s);
     }
@@ -95,7 +103,6 @@ export default {
     const scores = s.players.map(p => p.score), top = Math.max(...scores);
     return { scores, winners: top > 0 ? seats(s.n).filter(i => scores[i] === top) : [] };
   },
-  // a computer player: waits until two to four letters (at most half the word) are hidden; the sooner it jumps, the likelier it is wrong
   bot(s, seat) {
     const p = s.players[seat];
     if (s.phase !== 'guess' || p.guess) return {};
@@ -112,37 +119,79 @@ export default {
     scoreBar(g, s.players.map((p, i) => [names[i] || `P${i + 1}`, p.score, SEAT_COLORS[i]]));
   },
   draw(g, s, names) {
-    g.fillStyle = '#1b1530'; g.fillRect(0, 0, W, H);
+    const tf = g.getTransform ? g.getTransform().a : 1;
+    const realW = g.canvas ? (g.canvas.width / (tf || 1)) : W;
+    const realH = g.canvas ? (g.canvas.height / (tf || 1)) : H;
+    const bg = g.createLinearGradient(0, 0, 0, realH);
+    bg.addColorStop(0, '#16112b'); bg.addColorStop(1, '#261b47');
+    g.fillStyle = bg; g.fillRect(0, 0, realW, realH);
+
+    g.save();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#bfb3e6'; g.font = '800 15px system-ui, sans-serif';
-    g.fillText(`WORD ${Math.min(s.round, ROUNDS)} / ${ROUNDS}`, W / 2, 54);
-    g.fillStyle = '#ffd23f'; g.font = '900 24px system-ui, sans-serif';
-    g.fillText(`Clue: ${s.clue}`, W / 2, 96);
-    // the letters on tiles: showing ones in white, hidden ones blank
+
+    // Top Round + Category Clue pills
+    const headTxt = `🔤 WORD ${Math.min(s.round, ROUNDS)} / ${ROUNDS}`;
+    g.font = '900 14px system-ui, sans-serif';
+    g.fillStyle = '#c4b5fd'; g.fillText(headTxt, realW / 2, 52);
+
+    const clueTxt = `${CLUE_ICON[s.clue] || '🔎'} CLUE: ${String(s.clue || '').toUpperCase()}`;
+    g.font = '900 18px system-ui, sans-serif';
+    const cw = Math.min(realW - 40, Math.max(220, g.measureText(clueTxt).width + 36));
+    g.fillStyle = 'rgba(255, 210, 63, .16)';
+    rrect(g, realW / 2 - cw / 2, 74, cw, 36, 18); g.fill();
+    g.strokeStyle = 'rgba(255, 210, 63, .75)'; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = '#ffd23f'; g.fillText(clueTxt, realW / 2, 92.5);
+
+    // Sleek rounded letter tiles
     const word = s.phase === 'guess' ? (s.word.includes('_') ? s.word : masked(s)) : s.word;
-    const len = word.length, tile = Math.min(58, 520 / len), gap = 8, left = W / 2 - (len * tile + (len - 1) * gap) / 2;
+    const len = word.length;
+    const tile = Math.min(58, Math.floor((realW - 48) / Math.max(5, len)));
+    const gap = Math.min(9, Math.floor((realW - 36 - tile * len) / Math.max(1, len - 1)));
+    const left = realW / 2 - (len * tile + (len - 1) * gap) / 2;
+    const tileY = realH * 0.41;
+
     word.split('').forEach((c, i) => {
-      const x = left + i * (tile + gap), y = 136;
-      g.fillStyle = c === '_' ? '#2e2650' : s.phase === 'guess' ? '#f5f2ea' : '#3ddc6a';
-      g.fillRect(x, y, tile, tile);
-      if (c !== '_') { g.fillStyle = '#1b1530'; g.font = `900 ${Math.round(tile * 0.62)}px system-ui, sans-serif`; g.fillText(c, x + tile / 2, y + tile / 2 + 2); }
+      const x = left + i * (tile + gap);
+      const revealed = c !== '_';
+      g.fillStyle = 'rgba(0,0,0,.35)'; rrect(g, x + 2, tileY + 4, tile, tile, 12); g.fill();
+      g.fillStyle = !revealed ? '#2e2454' : s.phase === 'guess' ? '#faf7f0' : '#22c55e';
+      rrect(g, x, tileY, tile, tile, 12); g.fill();
+      g.strokeStyle = revealed ? (s.phase === 'guess' ? '#ffd23f' : '#86efac') : 'rgba(196, 181, 253, .35)';
+      g.lineWidth = revealed ? 2 : 1.4; g.stroke();
+      if (revealed) {
+        g.fillStyle = s.phase === 'guess' ? '#1e1b4b' : '#ffffff';
+        g.font = `900 ${Math.round(tile * 0.6)}px system-ui, sans-serif`;
+        g.fillText(c, x + tile / 2, tileY + tile / 2 + 2);
+      }
     });
+
     if (s.phase === 'guess') {
       const hidden = word.split('').filter(c => c === '_').length;
-      g.fillStyle = '#bfb3e6'; g.font = '700 16px system-ui, sans-serif';
-      g.fillText(`${hidden} hidden · a right guess now scores ${10 + 10 * hidden}`, W / 2, 230);
+      g.fillStyle = '#e2e8f0'; g.font = '800 15px system-ui, sans-serif';
+      g.fillText(`${hidden} hidden · Guess now for +${10 + 10 * hidden} pts${hidden >= 3 ? ' + 🪙1 CP!' : ''}`, realW / 2, realH * 0.65);
     } else if (s.phase === 'done') {
-      g.fillStyle = '#fff'; g.font = '900 26px system-ui, sans-serif'; g.fillText('Final scores', W / 2, 232);
+      g.fillStyle = '#ffd23f'; g.font = '900 26px system-ui, sans-serif'; g.fillText('🏆 FINAL SCORES', realW / 2, realH * 0.65);
     }
+
     s.players.forEach((p, i) => {
-      const x = W / (s.n + 1) * (i + 1), y = 300;
+      const x = realW / (s.n + 1) * (i + 1), y = realH * 0.81;
       g.fillStyle = SEAT_COLORS[i]; g.font = '800 15px system-ui, sans-serif'; g.fillText(names[i] || `P${i + 1}`, x, y);
       g.font = '800 15px system-ui, sans-serif';
-      if (s.phase === 'guess') { g.fillStyle = p.guess ? '#ffd23f' : '#8f86b3'; g.fillText(p.guess ? 'guessed!' : 'thinking…', x, y + 24); }
+      if (s.phase === 'guess') { g.fillStyle = p.guess ? '#ffd23f' : '#a78bfa'; g.fillText(p.guess ? 'Guessed!' : 'Thinking…', x, y + 24); }
       else if (s.phase === 'done') { g.fillStyle = '#fff'; g.fillText(`${p.right}/${ROUNDS} words`, x, y + 24); }
-      else if (p.guess?.ok) { g.fillStyle = '#3ddc6a'; g.fillText(`✓ +${p.guess.pts}`, x, y + 24); }
-      else { g.fillStyle = '#ff6b6b'; g.fillText(p.guess ? `✗ ${p.guess.text}` : '✗ no guess', x, y + 24); }
+      else if (p.guess?.ok) { g.fillStyle = '#4ade80'; g.fillText(`✓ +${p.guess.pts}`, x, y + 24); }
+      else { g.fillStyle = '#ff6b6b'; g.fillText(p.guess ? `✗ ${p.guess.text}` : '✗ Missed', x, y + 24); }
     });
+
+    const age = s.t - (s.popAt ?? -999);
+    if (age >= 0 && age < 48 && s.popTxt) {
+      g.globalAlpha = 1 - age / 48;
+      g.font = '900 22px system-ui, sans-serif';
+      g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 5; g.fillStyle = s.popCol;
+      g.strokeText(s.popTxt, realW / 2, 136 - age * 0.5); g.fillText(s.popTxt, realW / 2, 136 - age * 0.5);
+    }
+
+    g.restore();
     this.hud(g, s, names);
   },
 };

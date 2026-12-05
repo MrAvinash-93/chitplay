@@ -5,11 +5,11 @@
 const KEY = 'chitplay.intro';
 
 const SLIDES = [
-  { icon: '👋', title: 'Welcome to ChitPlay', body: 'A cosy living room full of games, the way evenings at home used to be. Free, in your browser: no download, no sign-up, for every age.' },
-  { icon: '🎲', title: '47 games, one room', body: 'Ludo, Chess, Carrom and Call Break. Raja Rani Chor Police, the chit game from school. 3D racing on the room’s TV, and quick brain games for a short break.' },
-  { icon: '👫', title: 'Play with friends and family', body: 'Tap Play with Friends, share a code, and everyone joins from their own phone, near or far. You pick the games; the whole party goes with you.' },
-  { icon: '🏠', title: 'Your room grows with you', body: 'Every game earns points and coins. Climb the ranks, win medals, and make the room your own: new looks for the board, the walls and your character.' },
-  { icon: '❤️', title: 'This is your place now', body: 'We gave you a name and a character to start with; change them any time in your profile. Pull up a seat. Let’s play!' },
+  { icon: '🎮', title: 'Welcome to ChitPlay', body: 'Your ultimate mobile gaming & social arena. Play 45 games, battle in 1v1 Arena, chat in real-time, and send gifts to friends anytime!' },
+  { icon: '⚔️', title: '1v1 Battle Arena', body: 'Instant 1v1 multiplayer matches in Ludo, Carrom, Chess, Call Break, Racing, and Arcade challenges against real players or AI Champions.' },
+  { icon: '💬', title: 'Social Chat & Gifting', body: 'Connect with opponents, add friends directly during gameplay, chat smoothly, and send delightful gifts with coins you win.' },
+  { icon: '🏆', title: 'Climb Ranks & Earn Coins', body: 'Every match earns points, coins, and trophies. Level up your profile, unlock badges, and rise to the top of the global leaderboards.' },
+  { icon: '🚀', title: 'Ready to Play?', body: 'Your profile is ready. Challenge friends, join the Arena, and show your skills. Let the games begin!' },
 ];
 
 const CSS = `

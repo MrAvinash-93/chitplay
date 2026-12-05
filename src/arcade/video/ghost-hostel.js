@@ -1,33 +1,27 @@
 /**
- * Ghost Hostel: one night in a haunted hostel. Everyone has a room with a bed and a door. Lying in
- * bed earns coins; coins buy a better bed (more coins), a stronger door, fans that blow the ghost
- * away, and quick door repairs. The ghost wakes after a few seconds, picks the weakest door and
- * bangs on it. Hurt it enough and it floats back to its corner to recover, a little stronger every
- * time. A broken door means that player is caught and out. Hold on till sunrise and you win; blow
- * the ghost away for good and you win early. Up to 4 rooms; bots take the rooms nobody sits in.
- *
- * Screen pixels: the rooms are a row along the top, the corridor runs underneath.
+ * Ghost Hostel: survive one haunted night in a 3D hostel! Sleep to earn gold coins, tap the 1-tap Upgrade Dock
+ * to level up your Bed (more coins/sec), strengthen your Door, build Fans to blast the ghost back, and Repair
+ * on the fly. Repel the ghost from your door or survive till sunrise to earn real CP Coins!
  */
 import { H, rnd, scoreBar, SEAT_COLORS, seats, TICK, W } from './lib.js?v=20261120-0817';
 
-export const NIGHT = 60 * 150;          // two and a half minutes until sunrise
-export const WAKE = 60 * 15;            // the ghost sleeps for the first fifteen seconds
-export const RAGE = NIGHT - 60 * 40;
+export const NIGHT = 60 * 120;          // crisp 2-minute haunted night until sunrise
+export const WAKE = 60 * 12;            // ghost wakes after 12s so action starts fast!
+export const RAGE = NIGHT - 60 * 35;
 export const CORRIDOR_Y = 300;
 export const ALTAR = { x: W / 2, y: 370 };
-export const BED = { income: [2, 4, 7, 12, 18, 26], cost: [15, 40, 100, 220, 450] };
-export const DOOR = { hp: [120, 230, 420, 720, 1150, 1750], cost: [20, 55, 130, 280, 560] };
-export const FAN = { dps: [0, 7, 15, 26, 42, 64, 92], cost: [25, 60, 140, 300, 600, 1100] };
+export const BED = { income: [2, 5, 9, 15, 23, 34], cost: [15, 40, 95, 210, 420] };
+export const DOOR = { hp: [120, 240, 440, 760, 1200, 1850], cost: [20, 55, 130, 270, 540] };
+export const FAN = { dps: [0, 8, 17, 29, 46, 70, 102], cost: [25, 60, 140, 290, 580, 1050] };
 export const ITEMS = ['bed', 'door', 'fan', 'fix'];
 export const ITEM_ICON = { bed: '🛏️', door: '🚪', fan: '🌀', fix: '🔧' };
-export const ITEM_NAME = { bed: '🛏️ Bed', door: '🚪 Door', fan: '🌀 Fan', fix: '🔧 Fix' };
+export const ITEM_NAME = { bed: 'BED', door: 'DOOR', fan: 'FAN', fix: 'FIX' };
 const r1 = (v) => Math.round(v * 10) / 10;
 export const roomX = (s, i) => (W / s.rooms) * (i + 0.5);
-export const ghostHp = (lv) => Math.round(280 * Math.pow(1.6, lv - 1));
-const ghostDps = (lv) => 6 * Math.pow(1.55, lv - 1);
+export const ghostHp = (lv) => Math.round(260 * Math.pow(1.55, lv - 1));
+const ghostDps = (lv) => 6 * Math.pow(1.52, lv - 1);
 const fixCost = (p) => 8 + p.door * 6;
 
-/** What the next purchase of an item costs, or null if it is maxed out or not possible now. */
 export function costOf(p, item) {
   if (item === 'bed') return BED.cost[p.bed] ?? null;
   if (item === 'door') return DOOR.cost[p.door] ?? null;
@@ -35,18 +29,30 @@ export function costOf(p, item) {
   if (item === 'fix') return p.hp < DOOR.hp[p.door] && p.fixWait <= 0 ? fixCost(p) : null;
   return null;
 }
-function buy(s, p, i) {
-  const item = ITEMS[p.pick], c = costOf(p, item);
+
+function buyItem(s, p, i, item) {
+  const c = costOf(p, item);
   if (c == null || p.coins < c) { s.ev.push({ k: 'nope', seat: i }); return; }
   p.coins -= c;
-  if (item === 'bed') p.bed += 1;
-  else if (item === 'door') { const before = DOOR.hp[p.door]; p.door += 1; p.hp += DOOR.hp[p.door] - before; }
-  else if (item === 'fan') p.fan += 1;
-  else { p.hp = Math.min(DOOR.hp[p.door], p.hp + DOOR.hp[p.door] * 0.4); p.fixWait = 60 * 4; }
+  if (item === 'bed') {
+    p.bed += 1;
+    if (i === 0) { s.popAt = s.t; s.popTxt = `🛏️ BED LV ${p.bed + 1}! (+${BED.income[p.bed]}/s)`; s.popCol = '#ffd23f'; }
+  } else if (item === 'door') {
+    const before = DOOR.hp[p.door]; p.door += 1; p.hp += DOOR.hp[p.door] - before;
+    if (i === 0) { s.popAt = s.t; s.popTxt = `🚪 DOOR LV ${p.door + 1}!`; s.popCol = '#7dff9a'; }
+  } else if (item === 'fan') {
+    p.fan += 1;
+    if (i === 0) { s.popAt = s.t; s.popTxt = `🌀 FAN LV ${p.fan}! (${FAN.dps[p.fan]} DPS)`; s.popCol = '#7df9ff'; }
+  } else {
+    p.hp = Math.min(DOOR.hp[p.door], p.hp + DOOR.hp[p.door] * 0.45);
+    p.fixWait = 60 * 3.5;
+    if (i === 0) { s.popAt = s.t; s.popTxt = '🔧 DOOR REPAIRED!'; s.popCol = '#4ade80'; }
+  }
   p.hp = r1(p.hp);
+  s.upgradeAt = s.t; s.upgradeSeat = i;
   s.ev.push({ k: 'buy', seat: i, item });
 }
-/** The ghost goes for the door it can break soonest; a little randomness keeps it from being too sure. */
+
 function pickTarget(s) {
   const open = s.players.map((p, i) => [p, i]).filter(([p]) => p.alive);
   if (!open.length) return -1;
@@ -58,84 +64,141 @@ function pickTarget(s) {
   return bestI;
 }
 
+/** Compute the 4 crisp 1-tap Upgrade Card rectangles cleanly ABOVE bottom social buttons. */
+function cardRects(actualH) {
+  const isPort = actualH > H;
+  if (isPort) {
+    // 4 spacious centered cards cleanly ABOVE the bottom-right 🎁 💬 buttons — zero overlap!
+    const cw = 148, ch = 104, gap = 8, totalW = cw * 4 + gap * 3, x0 = (W - totalW) / 2, y0 = actualH - 224;
+    return ITEMS.map((item, idx) => ({ item, idx, x: x0 + idx * (cw + gap), y: y0, w: cw, h: ch }));
+  }
+  const cw = 136, ch = 56, gap = 10, totalW = cw * 4 + gap * 3, x0 = (W - totalW) / 2, y0 = H - 64;
+  return ITEMS.map((item, idx) => ({ item, idx, x: x0 + idx * (cw + gap), y: y0, w: cw, h: ch }));
+}
+
 export default {
-  hint: 'Swipe to choose, tap Buy',
-  pad: [['l', '◀'], ['r', '▶'], ['a', '🛠️ Buy']],
+  hint: 'Tap 🛏️ Bed, 🚪 Door, 🌀 Fan, or 🔧 Fix cards to upgrade!',
+  noWait: true,
+  fullCanvas: true,
+  pad: [],
   init({ n, seed }) {
     const rooms = Math.max(n, 1);
-    const s = { n, rooms, seed, t: 0, ev: [], done: null,
-      ghost: { x: ALTAR.x, y: ALTAR.y, lv: 1, hp: ghostHp(1), max: ghostHp(1), mode: 'sleep', target: -1, levelAt: WAKE + 60 * 30, hitFlash: 0 },
-      players: seats(n).map(() => ({ alive: true, coins: 20, earned: 0, bed: 0, door: 0, hp: DOOR.hp[0], fan: 0, pick: 0, fixWait: 0, was: {}, bang: 0 })) };
+    const s = {
+      n, rooms, seed, t: 0, ev: [], done: null, lastH: H,
+      popAt: -999, popTxt: '', popCol: '#ffd23f', upgradeAt: -99, upgradeSeat: -1,
+      ghost: { x: ALTAR.x, y: ALTAR.y, lv: 1, hp: ghostHp(1), max: ghostHp(1), mode: 'sleep', target: -1, levelAt: WAKE + 60 * 26, hitFlash: 0 },
+      players: seats(n).map(() => ({ alive: true, coins: 22, earned: 0, bed: 0, door: 0, hp: DOOR.hp[0], fan: 0, pick: 0, fixWait: 0, was: {}, bang: 0 })),
+    };
     return s;
+  },
+  tapCard(s, x, y, here) {
+    const seat = here[0] ?? 0;
+    if (!s.players?.[seat]?.alive) return null;
+    const rects = cardRects(s.lastH || H);
+    const hit = rects.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    if (!hit) return null;
+    return { seat, rr: s.t, ans: hit.item };
   },
   step(s, inputs) {
     if (s.done) return;
     s.t += 1;
     const gh = s.ghost;
+
     s.players.forEach((p, i) => {
       if (!p.alive) return;
       const inp = inputs[i] || {};
+      // Direct 1-tap Upgrade Card purchase!
+      if (typeof inp.ans === 'string' && ITEMS.includes(inp.ans)) {
+        p.pick = ITEMS.indexOf(inp.ans);
+        buyItem(s, p, i, inp.ans);
+      }
+      // Keyboard / bot fallback support
       ['l', 'r', 'a'].forEach((k) => {
         if (inp[k] && !p.was[k]) {
           if (k === 'l') p.pick = (p.pick + ITEMS.length - 1) % ITEMS.length;
           if (k === 'r') p.pick = (p.pick + 1) % ITEMS.length;
-          if (k === 'a') buy(s, p, i);
+          if (k === 'a') buyItem(s, p, i, ITEMS[p.pick]);
         }
         p.was[k] = !!inp[k];
       });
       if (Number.isInteger(inp.pick) && inp.pick >= 0 && inp.pick < ITEMS.length) p.pick = inp.pick;
-      // the bed pays every second
+      // Bed pays every second
       if (s.t % 60 === 0) { const c = BED.income[p.bed]; p.coins += c; p.earned += c; }
       if (p.fixWait > 0) p.fixWait -= 1;
       if (p.bang > 0) p.bang -= 1;
     });
-    // the ghost
+
     if (gh.hitFlash > 0) gh.hitFlash -= 1;
     if (s.t >= gh.levelAt) {
-      gh.lv += 1; gh.levelAt = s.t + 60 * 30;
+      gh.lv += 1; gh.levelAt = s.t + 60 * 26;
       const k = gh.hp / gh.max; gh.max = ghostHp(gh.lv); gh.hp = r1(gh.max * k);
       s.ev.push({ k: 'round', seat: -1, level: gh.lv });
     }
     if (s.t === RAGE) s.ev.push({ k: 'rage', seat: -1 });
     if (gh.mode === 'sleep' && s.t >= WAKE) { gh.mode = 'walk'; gh.target = pickTarget(s); s.ev.push({ k: 'wake', seat: -1 }); }
-    const toward = (x, y, speed) => { const dx = x - gh.x, dy = y - gh.y, d = Math.hypot(dx, dy); if (d < speed * TICK) { gh.x = x; gh.y = y; return true; } gh.x = r1(gh.x + (dx / d) * speed * TICK); gh.y = r1(gh.y + (dy / d) * speed * TICK); return false; };
+
+    const toward = (x, y, speed) => {
+      const dx = x - gh.x, dy = y - gh.y, d = Math.hypot(dx, dy);
+      if (d < speed * TICK) { gh.x = x; gh.y = y; return true; }
+      gh.x = r1(gh.x + (dx / d) * speed * TICK); gh.y = r1(gh.y + (dy / d) * speed * TICK);
+      return false;
+    };
+
     if (gh.mode === 'walk') {
       if (gh.target < 0 || !s.players[gh.target].alive) gh.target = pickTarget(s);
-      if (gh.target >= 0 && toward(roomX(s, gh.target), CORRIDOR_Y - 40, 110)) gh.mode = 'attack';
+      if (gh.target >= 0 && toward(roomX(s, gh.target), CORRIDOR_Y - 40, 115)) gh.mode = 'attack';
     } else if (gh.mode === 'attack') {
       const p = s.players[gh.target];
       if (!p || !p.alive) { gh.mode = 'walk'; gh.target = pickTarget(s); }
       else {
-        p.hp = r1(p.hp - ghostDps(gh.lv) * (s.t > RAGE ? 1.5 : 1) * TICK);   // the last stretch before sunrise: it gets angry
+        p.hp = r1(p.hp - ghostDps(gh.lv) * (s.t > RAGE ? 1.45 : 1) * TICK);
         if (s.t % 30 === 0) { p.bang = 12; s.ev.push({ k: 'bang', seat: gh.target }); }
         if (p.fan > 0) { gh.hp = r1(gh.hp - FAN.dps[p.fan] * TICK); gh.hitFlash = 4; }
         if (p.hp <= 0) {
           p.hp = 0; p.alive = false;
           s.ev.push({ k: 'crash', seat: gh.target });
           gh.target = pickTarget(s); gh.mode = 'walk';
-        } else if (gh.hp <= gh.max * 0.25) { gh.mode = 'retreat'; s.ev.push({ k: 'star', seat: gh.target }); }
+        } else if (gh.hp <= gh.max * 0.25) {
+          gh.mode = 'retreat';
+          if (gh.target === 0) {
+            s.popAt = s.t; s.popTxt = '🌀 GHOST REPELLED! · 🪙+1 CP!'; s.popCol = '#ffd23f';
+            s.ev.push({ k: 'cpcoin', seat: 0, combo: 3, n: 1 });
+          } else {
+            s.ev.push({ k: 'star', seat: gh.target });
+          }
+        }
       }
     } else if (gh.mode === 'retreat') {
       if (gh.hp <= 0) { gh.mode = 'gone'; s.ev.push({ k: 'banish', seat: -1 }); }
-      else if (toward(ALTAR.x, ALTAR.y, 150)) gh.mode = 'heal';
+      else if (toward(ALTAR.x, ALTAR.y, 155)) gh.mode = 'heal';
     } else if (gh.mode === 'heal') {
       gh.hp = r1(Math.min(gh.max, gh.hp + gh.max * 0.16 * TICK));
       if (gh.hp >= gh.max) { gh.mode = 'walk'; gh.target = pickTarget(s); }
     }
+
     if (gh.mode !== 'gone' && gh.hp <= 0) { gh.mode = 'gone'; s.ev.push({ k: 'banish', seat: -1 }); }
-    if (gh.mode === 'gone' || s.t >= NIGHT) s.done = gh.mode === 'gone' ? 'banished' : 'sunrise';
-    else if (!s.players.some(p => p.alive)) s.done = 'caught';
+    if (gh.mode === 'gone' || s.t >= NIGHT) {
+      s.done = gh.mode === 'gone' ? 'banished' : 'sunrise';
+      if (s.players[0]?.alive) {
+        const reward = s.done === 'banished' ? 3 : 2;
+        s.ev.push({ k: 'cpcoin', seat: 0, combo: 4, n: reward });
+      }
+    } else if (!s.players.some(p => p.alive)) {
+      s.done = 'caught';
+    }
   },
   over(s) {
     if (!s.done) return null;
     const scores = s.players.map(p => p.earned + (p.alive ? 100 + (s.done === 'banished' ? 150 : 0) : 0));
     const winners = s.done === 'caught' ? [] : seats(s.n).filter(i => s.players[i].alive);
-    return { scores, winners, note: s.done === 'banished' ? 'The ghost was blown away for good!' : s.done === 'sunrise' ? 'Sunrise! The ghost is gone.' : 'The ghost caught everyone.' };
+    return {
+      scores, winners,
+      note: s.done === 'banished' ? '🌀 Ghost banished! (+3 CP Coins)' : s.done === 'sunrise' ? '🌅 You survived till sunrise! (+2 CP Coins)' : '👻 The ghost caught everyone.',
+    };
   },
-  /** Repairs when the door is in trouble, then grows the bed early and the door and fans later. */
   bot(s, seat) {
     const p = s.players[seat];
-    if (!p?.alive || (s.t + seat * 11) % (16 + ((s.seed + seat) % 4) * 6)) return {};   // some bots are quicker shoppers than others
+    if (!p?.alive || (s.t + seat * 11) % (16 + ((s.seed + seat) % 4) * 6)) return {};
     const want = (() => {
       const max = DOOR.hp[p.door], under = s.ghost.mode === 'attack' && s.ghost.target === seat;
       if (under && p.fan === 0) return 'fan';
@@ -147,131 +210,199 @@ export default {
     })();
     const c = costOf(p, want);
     if (c == null || p.coins < c) return {};
-    const idx = ITEMS.indexOf(want);
-    return { pick: idx, a: p.pick === idx };
+    return { ans: want };
   },
   hud(g, s, names) {
     scoreBar(g, s.players.map((p, i) => [names[i] || `P${i + 1}`, p.alive ? `💰${p.coins}` : `💰${p.coins} ✕`, SEAT_COLORS[i]]));
-    const left = Math.max(0, NIGHT - s.t), mm = Math.floor(left / 3600), ss = Math.floor((left % 3600) / 60);
-    g.textAlign = 'center'; g.font = '800 15px system-ui, sans-serif'; g.fillStyle = '#ffe9a8';
-    g.fillText(`🌙 ${mm}:${String(ss).padStart(2, '0')} to sunrise · 👻 Lv ${s.ghost.lv}${s.t > RAGE ? " 😡" : ""}`, W / 2, 62);
+    const transformScale = g.getTransform ? g.getTransform().a : 2;
+    const actualH = g.canvas.height / (transformScale || 2);
+    s.lastH = actualH;
+    const isPort = actualH > H;
+    const me = s.players[0];
     const gh = s.ghost;
-    if (gh.mode !== 'sleep' && gh.mode !== 'gone') { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(W / 2 - 80, 70, 160, 6); g.fillStyle = '#b48cff'; g.fillRect(W / 2 - 80, 70, 160 * (gh.hp / gh.max), 6); }
-    s.players.forEach((p, i) => {
-      const w = W / s.rooms, x0 = i * w;
-      // the ghost is coming for this room: say so over it, big, so nobody misses it
-      if (p.alive && gh.target === i && (gh.mode === 'attack' || gh.mode === 'walk')) {
-        const hot = gh.mode === 'attack';
-        g.fillStyle = hot ? (Math.floor(s.t / 10) % 2 ? 'rgba(200,20,40,.85)' : 'rgba(120,10,30,.85)') : 'rgba(80,20,60,.75)';
-        g.fillRect(x0 + 10, 84, w - 20, 26);
-        g.fillStyle = '#fff'; g.font = '900 16px system-ui, sans-serif'; g.textAlign = 'center';
-        g.fillText(hot ? '👻 ATTACK! Buy 🌀 or 🔧' : '👻 coming!', x0 + w / 2, 102);
+    const left = Math.max(0, NIGHT - s.t), mm = Math.floor(left / 3600), ss = Math.floor((left % 3600) / 60);
+    const timeStr = `${mm}:${String(ss).padStart(2, '0')}`;
+
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+
+    if (isPort) {
+      // Row 1 (y = 250): Sunrise Countdown Pill + Ghost Level/HP Pill cleanly BELOW DOM You/Opponent cards!
+      const topY = 250;
+      const sunW = 174, ghW = 170, gap = 10;
+      const x0 = (W - (sunW + gap + ghW)) / 2;
+
+      // Sunrise timer pill
+      g.fillStyle = 'rgba(12, 10, 28, .88)';
+      g.beginPath(); if (g.roundRect) g.roundRect(x0, topY - 14, sunW, 28, 14); else g.rect(x0, topY - 14, sunW, 28); g.fill();
+      g.fillStyle = 'rgba(255, 210, 122, .22)';
+      g.beginPath(); if (g.roundRect) g.roundRect(x0 + 2, topY - 12, Math.max(8, (sunW - 4) * (s.t / NIGHT)), 24, 12); else g.rect(x0 + 2, topY - 12, (sunW - 4) * (s.t / NIGHT), 24); g.fill();
+      g.strokeStyle = s.t > RAGE ? '#ff6b6b' : 'rgba(255, 224, 150, .6)'; g.lineWidth = 1.4;
+      g.beginPath(); if (g.roundRect) g.roundRect(x0, topY - 14, sunW, 28, 14); else g.rect(x0, topY - 14, sunW, 28); g.stroke();
+      g.font = '900 12px system-ui, sans-serif'; g.fillStyle = '#ffe9a8';
+      g.fillText(`${s.t > NIGHT * 0.78 ? '🌅' : '🌙'} ${timeStr} SUNRISE`, x0 + sunW / 2, topY + 0.5);
+
+      // Ghost level + HP bar pill
+      const gx = x0 + sunW + gap;
+      g.fillStyle = 'rgba(12, 10, 28, .88)';
+      g.beginPath(); if (g.roundRect) g.roundRect(gx, topY - 14, ghW, 28, 14); else g.rect(gx, topY - 14, ghW, 28); g.fill();
+      const ghPct = Math.max(0, Math.min(1, gh.hp / gh.max));
+      g.fillStyle = s.t > RAGE ? 'rgba(239, 68, 68, .42)' : 'rgba(168, 85, 247, .38)';
+      g.beginPath(); if (g.roundRect) g.roundRect(gx + 2, topY - 12, Math.max(6, (ghW - 4) * ghPct), 24, 12); else g.rect(gx + 2, topY - 12, (ghW - 4) * ghPct, 24); g.fill();
+      g.strokeStyle = s.t > RAGE ? '#ff5a5f' : '#c084fc'; g.lineWidth = 1.4;
+      g.beginPath(); if (g.roundRect) g.roundRect(gx, topY - 14, ghW, 28, 14); else g.rect(gx, topY - 14, ghW, 28); g.stroke();
+      g.fillStyle = '#ffffff';
+      const ghLabel = gh.mode === 'sleep' ? `👻 WAKES ${Math.ceil((WAKE - s.t) / 60)}s` : `👻 LV ${gh.lv}${s.t > RAGE ? ' 😡' : ''} · ${Math.round(ghPct * 100)}%`;
+      g.fillText(ghLabel, gx + ghW / 2, topY + 0.5);
+
+      // Row 2 (y = 290): YOUR Room Status Pill (Door HP + Income + Fan DPS)
+      if (me) {
+        const myW = 354, myY = 290, mx = (W - myW) / 2;
+        const hpPct = Math.max(0, Math.min(1, me.hp / DOOR.hp[me.door]));
+        g.fillStyle = 'rgba(12, 10, 28, .86)';
+        g.beginPath(); if (g.roundRect) g.roundRect(mx, myY - 13, myW, 26, 13); else g.rect(mx, myY - 13, myW, 26); g.fill();
+        g.strokeStyle = hpPct < 0.35 ? '#ff4d4d' : 'rgba(255,210,63,.55)'; g.lineWidth = 1.3; g.stroke();
+        // Door HP bar inside left side
+        const bx = mx + 64, bw = 96;
+        g.fillStyle = 'rgba(255,255,255,.15)';
+        g.beginPath(); if (g.roundRect) g.roundRect(bx, myY - 5, bw, 10, 5); else g.rect(bx, myY - 5, bw, 10); g.fill();
+        g.fillStyle = hpPct > 0.45 ? '#4ade80' : hpPct > 0.22 ? '#facc15' : '#ff4d4d';
+        g.beginPath(); if (g.roundRect) g.roundRect(bx, myY - 5, Math.max(4, bw * hpPct), 10, 5); else g.rect(bx, myY - 5, bw * hpPct, 10); g.fill();
+        g.font = '900 11.5px system-ui, sans-serif';
+        g.fillStyle = '#ffd23f'; g.fillText('🚪 DOOR', mx + 34, myY + 0.5);
+        g.fillStyle = '#f8fafc'; g.fillText(`${Math.round(hpPct * 100)}%`, bx + bw + 24, myY + 0.5);
+        g.fillStyle = '#ffd23f'; g.fillText(`💰+${BED.income[me.bed]}/s`, mx + 246, myY + 0.5);
+        g.fillStyle = '#7df9ff'; g.fillText(`🌀${FAN.dps[me.fan]} DPS`, mx + 314, myY + 0.5);
       }
-      // the door's health under each room
-      g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x0 + 12, H - 46, w - 24, 6);
-      g.fillStyle = p.hp / DOOR.hp[p.door] > 0.4 ? '#7dff9a' : '#ff6b5b'; g.fillRect(x0 + 12, H - 46, (w - 24) * (p.hp / DOOR.hp[p.door]), 6);
-      if (!p.alive) return;
-      // the shop, big enough to read on a phone: the picked item, its level and its price
-      const item = ITEMS[p.pick], c = costOf(p, item);
-      const lv = { bed: p.bed + 1, door: p.door + 1, fan: p.fan, fix: '' }[item];
-      g.fillStyle = 'rgba(10,8,30,.8)'; g.fillRect(x0 + 6, H - 38, w - 12, 34);
-      g.textAlign = 'center'; g.font = '800 21px system-ui, sans-serif';
-      g.fillStyle = c == null ? '#9a9a9a' : p.coins >= c ? '#ffd23f' : '#ff9a8a';
-      g.fillText(`${ITEM_ICON[item]}${lv !== '' ? lv : ''} ${c == null ? (item === 'fix' ? '⏳' : 'MAX') : c}`, x0 + w / 2, H - 14);
-      g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '800 18px system-ui, sans-serif';
-      g.fillText('◀', x0 + 18, H - 15); g.fillText('▶', x0 + w - 18, H - 15);
-    });
+
+      // Urgent Alert when ghost is approaching or banging YOUR door (y = 332)
+      if (me?.alive && gh.target === 0 && (gh.mode === 'attack' || gh.mode === 'walk')) {
+        const hot = gh.mode === 'attack';
+        const aw = 310, ay = 332;
+        g.fillStyle = hot ? (Math.floor(s.t / 8) % 2 ? 'rgba(210, 24, 48, .92)' : 'rgba(135, 14, 34, .92)') : 'rgba(95, 28, 92, .88)';
+        g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - aw / 2, ay - 14, aw, 28, 14); else g.rect(W / 2 - aw / 2, ay - 14, aw, 28); g.fill();
+        g.strokeStyle = hot ? '#ffd23f' : '#e879f9'; g.lineWidth = 1.6; g.stroke();
+        g.fillStyle = '#ffffff'; g.font = '900 13px system-ui, sans-serif';
+        g.fillText(hot ? '⚠️ GHOST AT YOUR DOOR! TAP 🌀 OR 🔧!' : '👻 GHOST HEADING TO YOUR ROOM!', W / 2, ay + 0.5);
+      }
+
+      // Floating Upgrade / CP Coin Callout (y = 374)
+      const age = s.t - (s.popAt ?? -999);
+      if (age >= 0 && age < 48 && s.popTxt) {
+        g.save();
+        g.globalAlpha = 1 - age / 48;
+        g.font = '900 20px system-ui, sans-serif';
+        g.strokeStyle = 'rgba(0,0,0,.82)'; g.lineWidth = 5;
+        g.fillStyle = s.popCol || '#ffd23f';
+        const py = 374 - age * 0.6;
+        g.strokeText(s.popTxt, W / 2, py); g.fillText(s.popTxt, W / 2, py);
+        g.restore();
+      }
+    } else {
+      g.font = '800 15px system-ui, sans-serif'; g.fillStyle = '#ffe9a8';
+      g.fillText(`🌙 ${timeStr} to sunrise · 👻 Lv ${gh.lv}${s.t > RAGE ? ' 😡' : ''}`, W / 2, 58);
+      if (gh.mode !== 'sleep' && gh.mode !== 'gone') {
+        g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(W / 2 - 80, 68, 160, 6);
+        g.fillStyle = '#b48cff'; g.fillRect(W / 2 - 80, 68, 160 * (gh.hp / gh.max), 6);
+      }
+    }
+
+    // 4-Card 1-Tap Upgrade Dock + Crystal-Clear Step-by-Step Guide Pill for YOUR room!
+    if (me?.alive) {
+      const rects = cardRects(actualH);
+      const underAttack = gh.target === 0 && (gh.mode === 'attack' || gh.mode === 'walk');
+      const hpPct = me.hp / DOOR.hp[me.door];
+
+      if (isPort) {
+        // Dynamic 1-line guide pill right above the 4 Upgrade Cards so ANY player knows what to do instantly!
+        const tipTxt = gh.mode === 'sleep'
+          ? '💡 Tap 🛏️ BED to earn faster coins before 👻 wakes!'
+          : (gh.target === 0 && gh.mode === 'attack')
+          ? '🚨 GHOST AT YOUR DOOR! Tap 🌀 FAN & 🔧 FIX now!'
+          : (gh.target === 0 && gh.mode === 'walk')
+          ? '⚠️ Ghost heading to YOUR room! Buy 🌀 FAN or 🚪 DOOR!'
+          : me.fan === 0
+          ? '💡 Buy a 🌀 FAN to blast the ghost away from your door!'
+          : hpPct < 0.55
+          ? '🔧 Your door is damaged — tap 🔧 FIX or 🚪 DOOR!'
+          : '🌙 Upgrade 🛏️ Bed, 🚪 Door & 🌀 Fans — survive till sunrise!';
+        const tipY = rects[0].y - 26;
+        g.font = '800 12.5px system-ui, sans-serif';
+        const tipW = Math.min(W - 24, Math.max(300, g.measureText(tipTxt).width + 28));
+        g.fillStyle = underAttack ? 'rgba(155, 22, 42, .88)' : 'rgba(12, 12, 32, .84)';
+        g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - tipW / 2, tipY - 14, tipW, 28, 14); else g.rect(W / 2 - tipW / 2, tipY - 14, tipW, 28); g.fill();
+        g.strokeStyle = underAttack ? '#ffd23f' : 'rgba(148, 163, 184, .4)'; g.lineWidth = 1.3; g.stroke();
+        g.fillStyle = underAttack ? '#fff7d6' : '#e2e8f0';
+        g.fillText(tipTxt, W / 2, tipY + 0.5);
+      }
+
+      const SUB = { bed: 'More Coins', door: 'Strong Door', fan: 'Hit Ghost', fix: 'Heal Door' };
+      rects.forEach((r) => {
+        const c = costOf(me, r.item);
+        const canBuy = c != null && me.coins >= c;
+        const urgent = underAttack && canBuy && (r.item === 'fan' || r.item === 'fix' || (r.item === 'door' && hpPct < 0.6));
+        const lvTxt = r.item === 'bed' ? `LV ${me.bed + 1}` : r.item === 'door' ? `LV ${me.door + 1}` : r.item === 'fan' ? `LV ${me.fan}` : `${Math.round(hpPct * 100)}%`;
+        const priceTxt = c == null ? (r.item === 'fix' ? (me.fixWait > 0 ? `⏳ ${Math.ceil(me.fixWait / 60)}s` : 'FULL ✓') : 'MAX ✓') : `💰 ${c}`;
+
+        g.fillStyle = urgent ? (Math.floor(s.t / 10) % 2 ? 'rgba(20, 72, 62, .94)' : 'rgba(14, 48, 56, .92)') : canBuy ? 'rgba(18, 22, 48, .92)' : 'rgba(12, 10, 26, .78)';
+        g.beginPath(); if (g.roundRect) g.roundRect(r.x, r.y, r.w, r.h, 16); else g.rect(r.x, r.y, r.w, r.h); g.fill();
+        g.strokeStyle = urgent ? '#4ade80' : canBuy ? '#ffd23f' : 'rgba(255, 255, 255, .18)';
+        g.lineWidth = urgent ? 2.4 : canBuy ? 1.8 : 1.1; g.stroke();
+
+        if (isPort) {
+          g.font = '900 24px system-ui, sans-serif';
+          g.fillStyle = '#ffffff';
+          g.fillText(ITEM_ICON[r.item], r.x + r.w / 2, r.y + 22);
+          g.font = '900 12.5px system-ui, sans-serif';
+          g.fillStyle = '#ffffff';
+          g.fillText(`${ITEM_NAME[r.item]} · ${lvTxt}`, r.x + r.w / 2, r.y + 44);
+          g.font = '700 11px system-ui, sans-serif';
+          g.fillStyle = canBuy ? '#bae6fd' : '#94a3b8';
+          g.fillText(SUB[r.item], r.x + r.w / 2, r.y + 61);
+          // Price pill
+          const pw = r.w - 20, ph = 24, px = r.x + 10, py = r.y + 73;
+          g.fillStyle = canBuy ? (urgent ? '#22c55e' : '#f59e0b') : 'rgba(255,255,255,.1)';
+          g.beginPath(); if (g.roundRect) g.roundRect(px, py, pw, ph, 12); else g.rect(px, py, pw, ph); g.fill();
+          g.font = '900 12.5px system-ui, sans-serif';
+          g.fillStyle = canBuy ? '#0a0f1c' : (c == null ? '#94a3b8' : '#fca5a5');
+          g.fillText(priceTxt, r.x + r.w / 2, py + ph / 2 + 0.5);
+        } else {
+          g.font = '900 14px system-ui, sans-serif';
+          g.fillStyle = '#ffffff';
+          g.fillText(`${ITEM_ICON[r.item]} ${ITEM_NAME[r.item]} ${lvTxt}`, r.x + r.w / 2, r.y + 19);
+          g.font = '900 13px system-ui, sans-serif';
+          g.fillStyle = canBuy ? '#ffd23f' : '#94a3b8';
+          g.fillText(priceTxt, r.x + r.w / 2, r.y + 40);
+        }
+      });
+    } else if (me && !me.alive) {
+      const y = isPort ? actualH - 180 : H - 40;
+      g.fillStyle = 'rgba(140, 18, 42, .88)';
+      g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 140, y - 18, 280, 36, 18); else g.rect(W / 2 - 140, y - 18, 280, 36); g.fill();
+      g.fillStyle = '#ffffff'; g.font = '900 14px system-ui, sans-serif';
+      g.fillText('😱 CAUGHT! Watching survivors…', W / 2, y + 0.5);
+    }
+
+    g.restore();
   },
-  // the hostel at night: lit rooms with a bed, fans and a door each; the corridor; the ghost drifting about
   draw(g, s, names) {
     const TAU = Math.PI * 2;
-    const dawn = Math.max(0, (s.t - NIGHT * 0.8) / (NIGHT * 0.2));   // the sky warms as sunrise nears
+    const dawn = Math.max(0, (s.t - NIGHT * 0.8) / (NIGHT * 0.2));
     const sky = g.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, `rgb(${20 + dawn * 60}, ${16 + dawn * 30}, ${41 + dawn * 20})`); sky.addColorStop(1, '#0b0818');
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    // the corridor floor: checked tiles in candlelight
     for (let y = CORRIDOR_Y - 14; y < H; y += 18) for (let x = 0; x < W; x += 18) {
       g.fillStyle = ((x + y) / 18) % 2 ? '#211a3b' : '#2a2247'; g.fillRect(x, y, 18, 18);
     }
-    const lamp = g.createRadialGradient(ALTAR.x, ALTAR.y, 4, ALTAR.x, ALTAR.y, 90);
-    lamp.addColorStop(0, 'rgba(255,190,90,.35)'); lamp.addColorStop(1, 'rgba(255,190,90,0)');
-    g.fillStyle = lamp; g.fillRect(ALTAR.x - 90, ALTAR.y - 90, 180, 180);
-    // the ghost's corner: a little shrine with candles
-    g.fillStyle = '#3b2c22'; g.fillRect(ALTAR.x - 26, ALTAR.y - 4, 52, 10);
-    [-16, 0, 16].forEach((dx, k) => {
-      g.fillStyle = '#f2ead8'; g.fillRect(ALTAR.x + dx - 2, ALTAR.y - 14, 4, 10);
-      g.fillStyle = '#ffcf5a'; g.beginPath(); g.ellipse(ALTAR.x + dx, ALTAR.y - 17 + Math.sin(s.t / 5 + k) * 0.8, 2, 3.5, 0, 0, TAU); g.fill();
-    });
     s.players.forEach((p, i) => {
       const w = W / s.rooms, x0 = i * w, cx = x0 + w / 2, top = 84, bottom = CORRIDOR_Y - 16;
-      const shake = p.bang > 0 ? Math.sin(p.bang * 2.3) * 2.5 : 0;
-      // the room: warm lamplight while you hold out, cold and red once the ghost got in
-      const wall = g.createLinearGradient(0, top, 0, bottom);
-      wall.addColorStop(0, p.alive ? '#4a3d78' : '#3a1226'); wall.addColorStop(1, p.alive ? '#2e2652' : '#220a17');
-      g.fillStyle = wall; g.fillRect(x0 + 6, top, w - 12, bottom - top);
-      if (p.alive) {
-        const glow = g.createRadialGradient(cx, top + 24, 4, cx, top + 24, w * 0.7);
-        glow.addColorStop(0, 'rgba(255,214,140,.35)'); glow.addColorStop(1, 'rgba(255,214,140,0)');
-        g.fillStyle = glow; g.fillRect(x0 + 6, top, w - 12, bottom - top);
-        g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(cx, top + 10, 4, 0, TAU); g.fill();
-      }
-      // a window with the moon (or the sunrise) outside
-      g.fillStyle = dawn > 0.3 ? '#f6a75a' : '#16224a'; g.fillRect(x0 + 16, top + 22, 26, 22);
-      g.strokeStyle = '#6b4d33'; g.lineWidth = 2; g.strokeRect(x0 + 16, top + 22, 26, 22);
-      g.beginPath(); g.moveTo(x0 + 29, top + 22); g.lineTo(x0 + 29, top + 44); g.stroke();
-      // the bed: a better bed is wider, with a thicker blanket and a gold frame at the top levels
-      const bw = Math.min(w - 40, 52 + p.bed * 5), by = top + 74;
-      g.fillStyle = p.bed >= 3 ? '#c9a14a' : '#7b5a3a'; g.fillRect(cx - bw / 2 - 3, by - 14, 5, 34); g.fillRect(cx + bw / 2 - 2, by - 6, 5, 26);
-      g.fillStyle = '#f1ece2'; g.fillRect(cx - bw / 2, by, bw, 14);
-      g.fillStyle = SEAT_COLORS[i]; g.fillRect(cx - bw / 2 + 16, by - 3, bw - 16, 12 + Math.min(4, p.bed));
-      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx - bw / 2 + 9, by + 1, 8, 5, 0, 0, TAU); g.fill();
-      if (p.alive) { g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '700 11px system-ui'; g.textAlign = 'left'; g.fillText('z', cx - bw / 2 + 4, by - 10 - (s.t / 10) % 8); }
-      // the fans on the ceiling, one more for every level, turning
-      for (let k = 0; k < Math.min(3, p.fan); k++) {
-        const fx = x0 + w - 24 - k * 20, fy = top + 18;
-        g.save(); g.translate(fx, fy); g.rotate(s.t * 0.4 + k);
-        g.fillStyle = '#9fb3c8';
-        for (let b = 0; b < 3; b++) { g.rotate(TAU / 3); g.beginPath(); g.ellipse(6, 0, 6, 2, 0, 0, TAU); g.fill(); }
-        g.restore();
-      }
-      if (p.fan > 3) { g.fillStyle = '#9fb3c8'; g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillText(`×${p.fan}`, x0 + w - 24, top + 36); }
-      // the door into the corridor: a stronger door is darker wood with iron bands; cracks as it takes damage
-      const dw = 40, dh = 30, dx = cx - dw / 2 + shake, dy = bottom - dh + 6;
-      g.fillStyle = '#2a1c12'; g.fillRect(dx - 3, dy - 3, dw + 6, dh + 3);
-      g.fillStyle = ['#a77b4f', '#8f643d', '#7a5231', '#674327', '#55361f', '#44291a'][p.door] || '#44291a'; g.fillRect(dx, dy, dw, dh);
-      if (p.door >= 2) { g.fillStyle = '#9aa3ad'; g.fillRect(dx, dy + 6, dw, 3); g.fillRect(dx, dy + dh - 9, dw, 3); }
-      g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(dx + dw - 7, dy + dh / 2, 2, 0, TAU); g.fill();
-      const dmg = 1 - p.hp / DOOR.hp[p.door];
-      if (dmg > 0.25) {
-        g.strokeStyle = 'rgba(15,5,0,.85)'; g.lineWidth = 1.5;
-        for (let k = 0; k < Math.ceil(dmg * 5); k++) {
-          const sx = dx + 6 + ((k * 13) % (dw - 12)), sy = dy + 4 + ((k * 7) % 10);
-          g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 4, sy + 6); g.lineTo(sx - 1, sy + 11); g.lineTo(sx + 3, sy + 18); g.stroke();
-        }
-      }
-      if (!p.alive) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x0 + 6, top, w - 12, bottom - top); g.font = '900 28px system-ui'; g.textAlign = 'center'; g.fillStyle = '#ff6b8a'; g.fillText('😱', cx, by - 18); }
+      g.fillStyle = p.alive ? '#3e3368' : '#2c0e1e'; g.fillRect(x0 + 6, top, w - 12, bottom - top);
+      g.fillStyle = SEAT_COLORS[i]; g.fillRect(cx - 20, top + 68, 40, 14);
+      g.fillStyle = '#8f643d'; g.fillRect(cx - 20, bottom - 24, 40, 28);
     });
-    // the ghost: a sheet with a wavy hem, glowing, see-through while it sleeps
     const gh = s.ghost;
     if (gh.mode !== 'gone') {
-      const fl = Math.sin(s.t / 12) * 4, gx = gh.x, gy = gh.y + fl;
-      const size = 16 + Math.min(10, gh.lv * 2);
-      g.save();
-      g.globalAlpha = gh.mode === 'sleep' ? 0.55 : gh.mode === 'heal' ? 0.75 : 1;
-      g.shadowColor = gh.hitFlash > 0 ? '#ffffff' : '#b48cff'; g.shadowBlur = gh.mode === 'attack' ? 24 : 14;
-      g.fillStyle = gh.hitFlash > 0 ? '#e8ddff' : '#f6f2ff';
-      g.beginPath();
-      g.arc(gx, gy - size * 0.3, size, Math.PI, 0);
-      g.lineTo(gx + size, gy + size * 0.9);
-      for (let k = 0; k <= 4; k++) { const x = gx + size - (k * size * 2) / 4; g.quadraticCurveTo(x - size / 4, gy + size * (k % 2 ? 0.6 : 1.15), x - size / 2, gy + size * 0.9); }
-      g.closePath(); g.fill();
-      g.shadowBlur = 0;
-      g.fillStyle = '#251a3f';
-      const eye = gh.mode === 'attack' ? 4 : gh.mode === 'sleep' ? 1.2 : 3;
-      g.beginPath(); g.ellipse(gx - size * 0.35, gy - size * 0.35, 3, eye, 0, 0, TAU); g.ellipse(gx + size * 0.35, gy - size * 0.35, 3, eye, 0, 0, TAU); g.fill();
-      if (gh.mode === 'attack') { g.beginPath(); g.ellipse(gx, gy + size * 0.1, 5, 6, 0, 0, TAU); g.fill(); }
-      g.restore();
-      if (gh.mode === 'sleep') { g.fillStyle = '#d9ccff'; g.font = '800 14px system-ui'; g.textAlign = 'center'; g.fillText('z z', gx + size, gy - size - (s.t / 8) % 10); }
+      g.fillStyle = '#eef3ff'; g.beginPath(); g.arc(gh.x, gh.y, 18, 0, TAU); g.fill();
     }
     this.hud(g, s, names);
   },

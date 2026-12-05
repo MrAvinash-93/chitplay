@@ -1,5 +1,5 @@
 /** Tic-Tac-Toe (noughts and crosses): three in a line on a 3×3 grid. */
-import { best, turnLine, strip, who } from '../lib.js?v=20261120-0817';
+import { best, strip } from '../lib.js?v=20261120-0817';
 
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const SQUARES = ['Top left', 'Top middle', 'Top right', 'Middle left', 'Centre', 'Middle right', 'Bottom left', 'Bottom middle', 'Bottom right'];
@@ -32,19 +32,32 @@ export default {
     const w = s.b[s.line[0]];
     return { scores: w === 0 ? [1, 0] : [0, 1], winners: [w] };
   },
-  // nearly perfect, with the odd slip so a good player can still win
   bot(s, seat, rng, moves) {
     if (rng() < 0.18) return moves[Math.floor(rng() * moves.length)];
     return best(moves, (m) => { const x = s.b.slice(); x[m.c] = seat; return minimax(x, 1 - seat, seat); }, rng);
   },
   ui(v, ctx) {
     const placed = v.b.filter(x => x >= 0).length;
+    const mine = ctx.active.includes(ctx.me) && !v.done;
+    const activeSeat = ctx.active[0];
+    const activeName = ctx.names?.[activeSeat] || `Player ${activeSeat + 1}`;
+    let lead = placed ? `Move ${Math.min(placed + 1, 9)}/9 · 3 in a line wins` : '✕ goes first · Centre is strong.';
+    if (mine && ctx.level !== 'hard') {
+      const canWin = (p) => free(v.b).find((c) => { const x = v.b.slice(); x[c] = p; return !!winner(x); });
+      const winSq = canWin(ctx.me);
+      const blockSq = winSq == null ? canWin(1 - ctx.me) : null;
+      if (winSq != null) lead = `🎯 ${SQUARES[winSq]} makes three!`;
+      else if (blockSq != null) lead = `⚠️ Block ${SQUARES[blockSq]}!`;
+    } else if (!mine && !v.done) {
+      lead = `Waiting for ${activeName} to choose a square`;
+    }
     return {
-      title: turnLine(ctx, 'tap a square'),
-      lead: placed ? `Move ${Math.min(placed + 1, 9)} of 9 · three in a line wins` : '✕ goes first. The centre is a strong start.',
+      title: mine ? '🟢 YOUR TURN — TAP A SQUARE' : `⏳ ${activeName}’s TURN`,
+      lead,
       players: strip(ctx, ['#d32f2f', '#2e7dd1'], p => (p ? '◯' : '✕')),
+      hiddenOnWait: false,
       compact: true,
-      buttons: ctx.active.includes(ctx.me) ? ctx.legal.map((m, i) => ({ label: `${SQUARES[m.c]} square`, i })) : [],
+      buttons: mine ? ctx.legal.map((m, i) => ({ label: `${SQUARES[m.c]} square`, i })) : [],
     };
   },
 };

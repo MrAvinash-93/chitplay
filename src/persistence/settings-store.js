@@ -13,8 +13,8 @@ const DEFAULTS = Object.freeze({
   chatEnabled: true,
   graphics: 'medium',    // Medium by default: sharp and smooth on most phones; Light is one choice away in the profile
   playerName: 'Avin',
-  voiceEnabled: true,
-  defaultsVersion: 5,
+  voiceEnabled: false,
+  defaultsVersion: 6,
 });
 
 let current = { ...DEFAULTS };
@@ -39,6 +39,7 @@ function load() {
       if ((stored.defaultsVersion || 0) < 4) current.voiceEnabled = true;
       // Light was the default before: move everyone on it to the new default, Medium, once
       if ((stored.defaultsVersion || 0) < 5 && current.graphics === 'low') current.graphics = 'medium';
+      if ((stored.defaultsVersion || 0) < 6) current.voiceEnabled = false;
       current.defaultsVersion = DEFAULTS.defaultsVersion;
       save();
     }

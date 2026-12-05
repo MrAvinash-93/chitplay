@@ -183,42 +183,42 @@ function createWorld() {
   caption.setAttribute('aria-hidden', 'true');
   document.body.appendChild(caption);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+  const memory = navigator.deviceMemory || 4;
+  const cores = navigator.hardwareConcurrency || 4;
+  const isLowEnd = coarse && (memory <= 4 || cores <= 4);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isLowEnd, powerPreference: isLowEnd ? 'default' : 'high-performance' });
   renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !(coarse && memory <= 2);
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   /*
-   * Graphics levels. "auto" is the default: it starts at medium on phones (low on the weakest) and steps down by itself when frames run slow; medium is sharp, with dust and the TV's light, and still
-   * smooth on most phones; "low" (shown as Light) is there for the oldest ones. "ultra" draws at up to 3840 × 2160 on a screen that has those pixels.
-   * shadowEvery / tvEvery: draw the shadows and the TV's static only on every Nth frame.
+   * Smart Graphics levels: starts smooth on every Android device (including low-end 2–4GB RAM phones)
+   * and steps down automatically if frames ever lag, down to ultralow (shadows off, crisp 30fps).
    */
   const QUALITY = [
-    { name: 'low', maxHeight: 720, dpr: 1, shadow: 768, texture: 1, dust: false, frameMs: 1000 / 30, shadowEvery: 3, tvEvery: 8, tvLight: false },
-    { name: 'medium', maxHeight: 1080, dpr: 1.5, shadow: 1024, texture: 2, dust: true, frameMs: 1000 / 45, shadowEvery: 2, tvEvery: 4, tvLight: true },
-    { name: 'high', maxHeight: 1440, dpr: 2, shadow: 2048, texture: 3, dust: true, frameMs: 1000 / 60, shadowEvery: 1, tvEvery: 2, tvLight: true },
-    { name: 'ultra', maxHeight: 2160, dpr: 3, shadow: 4096, texture: 4, dust: true, frameMs: 1000 / 60, shadowEvery: 1, tvEvery: 2, tvLight: true },
+    { name: 'ultralow', maxHeight: 600, dpr: 0.9, shadow: 512, shadows: false, texture: 1, dust: false, frameMs: 1000 / 45, shadowEvery: 6, tvEvery: 10, tvLight: false },
+    { name: 'low', maxHeight: 720, dpr: 1.0, shadow: 512, shadows: false, texture: 1, dust: false, frameMs: 1000 / 60, shadowEvery: 4, tvEvery: 8, tvLight: false },
+    { name: 'medium', maxHeight: 960, dpr: 1.25, shadow: 1024, shadows: true, texture: 2, dust: !coarse, frameMs: 1000 / 60, shadowEvery: 2, tvEvery: 4, tvLight: true },
+    { name: 'high', maxHeight: 1280, dpr: 1.6, shadow: 1024, shadows: true, texture: 3, dust: !coarse, frameMs: 1000 / 60, shadowEvery: 2, tvEvery: 2, tvLight: true },
+    { name: 'ultra', maxHeight: 2160, dpr: 2.0, shadow: 1536, shadows: true, texture: 4, dust: true, frameMs: 1000 / 60, shadowEvery: 1, tvEvery: 2, tvLight: true },
   ];
   const levelNamed = (name) => QUALITY.findIndex(q => q.name === name);
-  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-  const memory = navigator.deviceMemory || 4;
-  const cores = navigator.hardwareConcurrency || 4;
   function automaticLevel() {
-    if (memory <= 2 || cores <= 2) return levelNamed('low');
+    if (memory <= 2 || cores <= 2) return levelNamed('ultralow');
     const physicalHeight = Math.min(screen.width, screen.height) * (window.devicePixelRatio || 1);
-    // phones start light and smooth; a computer starts sharp. Either steps down by itself if frames run slow,
-    // and ultra is only ever a choice the player makes
-    if (coarse) return memory <= 3 ? levelNamed('low') : levelNamed('medium');
+    if (coarse) return memory <= 4 || cores <= 4 ? levelNamed('low') : (window.Capacitor?.isNativePlatform?.() && memory >= 8 && cores >= 8 ? levelNamed('high') : levelNamed('medium'));
     return physicalHeight >= 1800 && memory >= 8 ? levelNamed('high') : levelNamed('medium');
   }
   // ?quality=ultra (or the choice in the profile) fixes the level; "auto" steps down when frames run slow
   let graphicsChoice = new URLSearchParams(location.search).get('quality') || settingsStore.get('graphics') || 'auto';
   if (levelNamed(graphicsChoice) < 0) graphicsChoice = 'auto';
   let quality = graphicsChoice === 'auto' ? automaticLevel() : levelNamed(graphicsChoice);
-  Themes.setTextureDetail(QUALITY[quality].texture, Math.min(16, renderer.capabilities.getMaxAnisotropy()));
+  Themes.setTextureDetail(QUALITY[quality].texture, Math.min(isLowEnd ? 2 : 8, renderer.capabilities.getMaxAnisotropy()));
   setCharacterDetail(Math.max(0.5, QUALITY[quality].texture / 4));
 
   const scene = new THREE.Scene();
@@ -468,7 +468,10 @@ function createWorld() {
   /* The four people playing */
   const heldPaper = std({ map: paperTexture(42), roughness: 0.85 });
   const STARTING_CAST = ['office-man', 'saree-lady', 'hoodie-teen', 'college-girl'];
+  const beforeCast = new Set(scene.children);
   const actors = SEATS.map((seat, i) => createCharacter(scene, lookOf(STARTING_CAST[i]), { seat, paperMaterial: heldPaper }));
+  // what the four players brought into the scene (their bodies, their emoji bubbles): kept on the app's stage
+  const castObjects = new Set(scene.children.filter(o => !beforeCast.has(o)));
   /*
    * Room for the board: sitting cross-legged, a player's knees, feet and skirt reach well in front of
    * them. With a board on the mat, everyone shuffles back just far enough that none of that touches it
@@ -859,7 +862,12 @@ function createWorld() {
   let tableBar = null;
   const tableHudBottom = () => {
     if (!tableBar?.isConnected) tableBar = document.querySelector('#party > .bar');
-    return tableBar ? Math.ceil(tableBar.getBoundingClientRect().bottom + 8) : 52;
+    const barBottom = tableBar ? tableBar.getBoundingClientRect().bottom : 44;
+    const hud = document.body.classList.contains('app-board')
+      ? (document.querySelector('.panel--play .ludo-hud, .panel--play .chess-hud') || document.querySelector('.panel--play .strip, .panel--play .cbar--top'))
+      : null;
+    const hudBottom = hud ? hud.getBoundingClientRect().bottom : 0;
+    return Math.ceil(Math.max(barBottom, hudBottom) + 8);
   };
   /*
    * The whole character, centred in whatever part of the screen the panel leaves free, at every
@@ -957,37 +965,63 @@ function createWorld() {
     // starting to play (the big menu gives way to the slim tray) or a new screen size: measure afresh
     const playing = document.body.classList.contains('in-play');
     if (reserve.w !== W || reserve.h !== H || reserve.playing !== playing) reserve = { w: W, h: H, px: 0, playing };
-    const px = H - r.top;
-    reserve.px = Math.max(reserve.px, Math.min(px, H * 0.62));
+    const px = Math.min(H - r.top, H * 0.62);
+    // ignore tiny 1-line turn jitter, but shrink back when a tall phase (like Call Break bidding) ends
+    if (px > reserve.px || px < reserve.px - 48) reserve.px = px;
     return reserve.px;
   }
   const BOARD_TILT = 0.52;
+  /* Ludo: crisp, properly square board (~99% 1:1) with subtle 3D tilt so 3D frame, pawns & shadows pop cleanly */
+  const LUDO_TILT = 0.14, LUDO_FOV = 24;
   /* 2D view (chosen per phone, on <html data-view>): straight down, a narrow lens so it looks flat */
   const FOV = 42, FLAT_FOV = 16;
   const flat2d = () => !!boardShot && document.documentElement.dataset.view === '2d';
   function setFov(fov) { if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } }
+  let boardFixedPanel = false, boardCustomTilt = null, boardFixedBottomMax = 148;
   const boardFraming = (span) => () => {
     const flat = flat2d();
+    const square3d = !flat && boardFixedPanel;
     flatSpan = span;
-    setFov(flat ? FLAT_FOV : FOV);
+    setFov(flat ? FLAT_FOV : (square3d ? LUDO_FOV : FOV));
     const W = window.innerWidth || 1, H = window.innerHeight || 1;
     const r = boardPanel?.isConnected ? boardPanel.getBoundingClientRect() : null;
-    const TOP = tableHudBottom();
+    const isWideSide = Boolean(r && r.left > W * 0.42 && W >= 900);
+    const TOP = isWideSide ? 56 : Math.max(W >= 640 ? 126 : 118, tableHudBottom() + 8);
     let freeW = W, freeH = Math.max(1, H - TOP), cx = W / 2, cy = TOP + freeH / 2;
-    if (r) {
-      // the panel is at the side (wide screens, a phone on its side) or along the bottom
-      if (r.left > W * 0.4) { freeW = Math.max(160, r.left); cx = freeW / 2; freeH = H; cy = H / 2; }
-      else { freeH = Math.max(1, H - panelReserve(r, W, H) - TOP); cy = TOP + freeH / 2; }
+    if (isWideSide) {
+      // Widescreen PC: huge 1:1 board filling the left/center stage beside the right control card!
+      freeW = Math.max(280, r.left - 24);
+      cx = freeW / 2;
+      freeH = Math.max(260, H - 88);
+      cy = 52 + freeH / 2;
+    } else if (boardFixedPanel && W < 900 && H >= W) {
+      // Mobile & Portrait Tablet: lock board crisp and 100% inside the viewport above the fixed bottom dock
+      const fixedBottom = Math.round(Math.min(H * 0.26, Math.max(boardFixedBottomMax, 172)));
+      freeH = Math.max(1, H - fixedBottom - TOP);
+      cy = TOP + freeH / 2;
+    } else if (r) {
+      const botRes = Math.min(Math.round(H * 0.38), Math.max(panelReserve(r, W, H), r.height ? r.height + 22 : 175));
+      freeH = Math.max(1, H - botRes - TOP);
+      cy = TOP + freeH / 2;
     }
     const fovK = 2 * Math.tan(camera.fov * Math.PI / 360);
-    const d = Math.min(flat ? 30 : 7.5, Math.max(span * H / (0.9 * freeH * fovK), span * H / (0.94 * freeW * fovK)));
-    // when the panel changes height the picture slides over, instead of jumping
+    const maxD = flat ? 30 : (square3d ? 24 : 13);
+    const padH = isWideSide ? 0.88 : (square3d ? 0.82 : 0.80);
+    const padW = isWideSide ? 0.88 : (square3d ? 0.84 : 0.82);
+    const d = Math.min(maxD, Math.max(span * H / (padH * freeH * fovK), span * H / (padW * freeW * fovK)));
+    if (scene.fog) {
+      scene.fog.near = Math.max(7 * distMul, d + 4);
+      scene.fog.far = Math.max(15 * distMul, d + 12);
+    }
+    // when the panel changes height the picture slides over, instead of jumping (locked boards snap cleanly with zero drift)
     const ox = W / 2 - cx, oy = H / 2 - cy;
-    if (!viewOffset.on) Object.assign(viewOffset, { x: ox, y: oy, on: true });
-    viewOffset.x += (ox - viewOffset.x) * 0.14;
-    viewOffset.y += (oy - viewOffset.y) * 0.14;
+    if (!viewOffset.on || boardFixedPanel) Object.assign(viewOffset, { x: ox, y: oy, on: true });
+    else {
+      viewOffset.x += (ox - viewOffset.x) * 0.14;
+      viewOffset.y += (oy - viewOffset.y) * 0.14;
+    }
     camera.setViewOffset(W, H, viewOffset.x, viewOffset.y, W, H);
-    const tilt = flat ? 0.002 : BOARD_TILT;
+    const tilt = flat ? 0.002 : (square3d ? (boardCustomTilt ?? LUDO_TILT) : BOARD_TILT);
     return { pos: [0, d * Math.cos(tilt), d * Math.sin(tilt)], look: [0, 0, 0], orbit: 0, exact: true };
   };
   /*
@@ -1268,12 +1302,18 @@ function createWorld() {
     const q = QUALITY[quality];
     dust.visible = q.dust;
     tvLight.visible = q.tvLight;
-    // soft-edged shadows wherever the phone can afford them; the lightest level keeps the cheap hard ones
-    const shadowType = q.name === 'low' ? THREE.PCFShadowMap : (THREE.PCFSoftShadowMap ?? 2);   // 2 = PCF soft (not exported by our slim build)
+    const wantShadows = q.shadows !== false;
+    if (renderer.shadowMap.enabled !== wantShadows) {
+      renderer.shadowMap.enabled = wantShadows;
+      renderer.shadowMap.needsUpdate = true;
+    }
+    // soft-edged shadows wherever the phone can afford them; lighter levels use fast hard PCF or shadows off
+    const shadowType = (q.name === 'low' || q.name === 'ultralow') ? THREE.PCFShadowMap : (THREE.PCFSoftShadowMap ?? 2);
     if (renderer.shadowMap.type !== shadowType) { renderer.shadowMap.type = shadowType; renderer.shadowMap.needsUpdate = true; }
-    sun.shadow.autoUpdate = q.shadowEvery === 1;
-    sun.shadow.needsUpdate = true;
-    if (sun.shadow.mapSize.x !== q.shadow) {
+    sun.castShadow = wantShadows;
+    sun.shadow.autoUpdate = wantShadows && q.shadowEvery === 1;
+    sun.shadow.needsUpdate = wantShadows;
+    if (wantShadows && sun.shadow.mapSize.x !== q.shadow) {
       sun.shadow.mapSize.set(q.shadow, q.shadow);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
@@ -1282,11 +1322,11 @@ function createWorld() {
   }
   function watchPerformance(frameMs, now) {
     if (graphicsChoice !== 'auto' || now < warmUntil || quality === 0) return;   // ignore shader warm-up
-    if (frameMs > 42) slowMs += frameMs; else slowMs = Math.max(0, slowMs - frameMs * 0.5);
-    if (slowMs > 3000) {
+    if (frameMs > 38) slowMs += frameMs; else slowMs = Math.max(0, slowMs - frameMs * 0.5);
+    if (slowMs > 1600) {
       quality -= 1;
       slowMs = 0;
-      warmUntil = now + 2500;
+      warmUntil = now + 2000;
       applyQuality();
       console.info('[World3D] graphics level:', QUALITY[quality].name);
     }
@@ -1311,8 +1351,79 @@ function createWorld() {
   const CALM_MS = 1000 / 20;
   let calmMs = CALM_MS;   // slower still when something covers the room completely
   let calm = false, frameNo = 0, boardSlow = false, boardMs = 16;
+  /*
+   * The Android app has no room: the players, the mat and the board stand on a stage of their own, a dark
+   * floor lit from above with a soft glow under the board, the rest of the room put away. Done once, on the
+   * first frame, when everything the room builds is in the scene; things added later (a fairy light chosen
+   * in the profile) are the room's business again and stay out too (see applyRoom).
+   */
+  const STAGE = true;
+  const BOARD_STAGE = STAGE && /\/play(\/|$)/.test(location.pathname);
+  let staged = false;
+  let castHidden = BOARD_STAGE;   // hideCast(): on Android /play/ games, never flash the 4-player room on frame 0
+  function stageTexture(size, paint) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    paint(c.getContext('2d'), size);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  function applyStage() {
+    staged = true;
+    const keep = (o) => o === boardRoot || o === mat || o === floor || o === sunTarget || o.isLight || (!castHidden && castObjects.has(o)) || (!castHidden && chits.some(c => c.mesh === o));
+    for (const o of scene.children) if (!keep(o)) o.visible = false;
+    if (castHidden) {
+      castObjects.forEach((o) => { o.visible = false; });
+      chits.forEach((c) => { c.mesh.visible = false; });
+      if (matPencil) matPencil.visible = false;
+      mat.visible = false;
+    }
+    floor.material.map = stageTexture(1024, (g, n) => {
+      // Rich deep royal sapphire-indigo luxury tabletop arena (zero washed-out grey glare)
+      const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n * 0.52);
+      r.addColorStop(0, '#18245c');
+      r.addColorStop(0.14, '#101842');
+      r.addColorStop(0.32, '#0a0f2b');
+      r.addColorStop(0.62, '#060818');
+      r.addColorStop(1, '#03040d');
+      g.fillStyle = r; g.fillRect(0, 0, n, n);
+      // Subtle warm golden aura ring right behind the board + refined geometric royal rings
+      const halo = g.createRadialGradient(n / 2, n / 2, n * 0.06, n / 2, n / 2, n * 0.24);
+      halo.addColorStop(0, 'rgba(245, 198, 92, .16)');
+      halo.addColorStop(0.55, 'rgba(99, 132, 255, .08)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = halo; g.fillRect(0, 0, n, n);
+      // Fine subtle diamond lattice texture for depth
+      g.strokeStyle = 'rgba(160, 185, 255, .045)';
+      g.lineWidth = 1;
+      const step = 48;
+      for (let x = -n; x < n * 2; x += step) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x + n, n); g.stroke();
+        g.beginPath(); g.moveTo(x, n); g.lineTo(x + n, 0); g.stroke();
+      }
+      // Subtle luxury concentric gold-indigo rings
+      for (let k = 1; k <= 5; k++) {
+        g.strokeStyle = k === 2 ? 'rgba(245, 200, 95, .14)' : 'rgba(130, 165, 255, .07)';
+        g.lineWidth = k === 2 ? 2.2 : 1.2;
+        g.beginPath(); g.arc(n / 2, n / 2, n * (0.09 + k * 0.042), 0, Math.PI * 2); g.stroke();
+      }
+    });
+    floor.material.roughness = 0.94;
+    floor.material.metalness = 0.04;
+    floor.material.envMapIntensity = 0.12;
+    floor.material.needsUpdate = true;
+    const bg = stageTexture(512, (g, n) => {
+      const v = g.createLinearGradient(0, 0, 0, n);
+      v.addColorStop(0, '#0b102c'); v.addColorStop(0.55, '#06081a'); v.addColorStop(1, '#03040d');
+      g.fillStyle = v; g.fillRect(0, 0, n, n);
+    });
+    scene.background = bg;
+    scene.fog.color = new THREE.Color('#06081a');
+  }
   function frame(now) {
     rafId = requestAnimationFrame(frame);
+    if (STAGE && !staged) applyStage();
     const q = QUALITY[quality];
     const goalMs = boardShot && !boardSlow ? Math.min(q.frameMs, 1000 / 60) : q.frameMs;
     if (now - lastRender < (calm && !tour.on ? Math.max(calmMs, goalMs) : goalMs) - 2) return;
@@ -1329,7 +1440,8 @@ function createWorld() {
     time += dt;
     try {
       update(dt);
-      if (flat2d()) renderFlat(); else { setFov(FOV); renderer.render(scene, camera); }
+      if (castHidden) { castObjects.forEach((o) => { o.visible = false; }); mat.visible = false; }
+      if (flat2d()) renderFlat(); else { setFov(boardFixedPanel ? LUDO_FOV : FOV); renderer.render(scene, camera); }
     } catch (e) {
       // one bad frame must never freeze the room; report it once
       if (!frameErrorShown) { frameErrorShown = true; console.error('[World3D] frame error:', e); }
@@ -1616,7 +1728,7 @@ function createWorld() {
     const t = own?.floor ? { ...c.theme, floor: own.floor, mat: own.mat, wall: own.wall } : c.theme;
     const inUse = [floor.material.map, mat.material.map, wallMat.map, calendar.material.map];
     const put = (material, texture) => { material.map = texture; material.needsUpdate = true; };
-    put(floor.material, themed(`floor|${t.floor}`, () => Themes.floorTexture(t.floor), inUse));
+    if (!STAGE) put(floor.material, themed(`floor|${t.floor}`, () => Themes.floorTexture(t.floor), inUse));
     put(mat.material, themed(`mat|${t.mat}`, () => Themes.matTexture(t.mat), inUse));
     mat.material.bumpMap = mat.material.map;
     put(wallMat, themed(`wall|${t.wall.join()}`, () => Themes.wallTexture(t.wall), inUse));
@@ -1785,6 +1897,8 @@ function createWorld() {
     /** The slate on the wall: a title and up to four lines of chalk. */
     setSlate(title, lines = []) { roomDetails?.setSlate?.(title, lines); },
     clearMat() { matCleared = true; chits.forEach((c) => { c.mesh.visible = false; }); if (matPencil) matPencil.visible = false; },
+    /** The app's board games: only the board on its stage, no players sitting round it and no mat (kept off every frame). */
+    hideCast() { castHidden = true; },
     /** Show the whole room; with a panel down the side, the room centres in the space left beside it. */
     roomView(on, panel = null) {
       if (!on) { viewOffset.on = false; camera.clearViewOffset(); shot = camera.aspect < 0.8 ? SHOTS.overhead : SHOTS.home; return; }
@@ -1858,14 +1972,17 @@ function createWorld() {
     /** The group a table game builds its board in. */
     get boardRoot() { return boardRoot; },
     /** Frame the board above (or beside) the panel, and clear the chits off the mat. */
-    boardMode(on, { span = 2, panel = null, half = [0.9, 0.9] } = {}) {
+    boardMode(on, { span = 2, panel = null, half = [0.9, 0.9], fixedPanel = false, tilt = null, fixedBottom = 148 } = {}) {
       const opening = on && !boardShot;
       if (opening) reserve = { w: 0, h: 0, px: 0 };
+      boardFixedPanel = Boolean(on && fixedPanel);
+      boardCustomTilt = on && typeof tilt === 'number' ? tilt : null;
+      boardFixedBottomMax = on && typeof fixedBottom === 'number' ? fixedBottom : 148;
       boardHalf = on ? (Array.isArray(half) ? half : [half, half]) : null;
       makeRoom(on ? (Array.isArray(half) ? half : [half, half]) : null);
       boardPanel = panel;
       if (opening || !on) boardShot = on ? boardFraming(span) : null;
-      if (!on) { viewOffset.on = false; camera.clearViewOffset(); setFov(FOV); }
+      if (!on) { viewOffset.on = false; camera.clearViewOffset(); setFov(FOV); if (scene.fog) { scene.fog.near = 7 * distMul; scene.fog.far = 15 * distMul; } }
       chits.forEach((c) => { c.mesh.visible = !on && !matCleared; });
       // only the first time: after that the camera glides, so a new panel doesn't shake the room
       if (opening || !on) snapCamera = true;
@@ -1874,9 +1991,27 @@ function createWorld() {
      * What's under a tap: the object with userData.pick that the ray hits first, or else the nearest
      * one within a fingertip of the tap, since small pieces are hard to hit on a phone.
      */
+    /** Where a finger is on the board's own flat top (board units, x and z), or null off it: the app's Carrom drag. */
+    boardPoint(clientX, clientY, localY = 0) {
+      const r = renderer.domElement.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      // the ray meets the flat top (three.chitplay has no Plane: the sum by hand)
+      const at = boardRoot.localToWorld(new THREE.Vector3(0, localY, 0));
+      const { origin: o, direction: d } = raycaster.ray;
+      if (Math.abs(d.y) < 1e-6) return null;
+      const t = (at.y - o.y) / d.y;
+      if (t < 0) return null;
+      const out = new THREE.Vector3(o.x + d.x * t, at.y, o.z + d.z * t);
+      boardRoot.worldToLocal(out);
+      return { x: out.x, z: out.z };
+    },
     boardAt(clientX, clientY, list) {
       if (!list.length) return null;
-      ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+      const r = renderer.domElement.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
       const hit = raycaster.intersectObjects(list, true)[0];
       if (hit) {
@@ -1885,7 +2020,7 @@ function createWorld() {
       let best = null, bestD = 34;
       for (const o of list) {
         o.getWorldPosition(proj).project(camera);
-        const d = Math.hypot(((proj.x + 1) / 2) * window.innerWidth - clientX, ((1 - proj.y) / 2) * window.innerHeight - clientY);
+        const d = Math.hypot(r.left + ((proj.x + 1) / 2) * r.width - clientX, r.top + ((1 - proj.y) / 2) * r.height - clientY);
         if (d < bestD) { bestD = d; best = o.userData.pick; }
       }
       return best;

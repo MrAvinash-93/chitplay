@@ -89,7 +89,7 @@ export const ACHIEVEMENTS = [
   { id: 'taster', tier: 'bronze', icon: '🍱', name: 'Taster', hint: 'Play 6 different games', coins: 60, test: a => Object.keys(a.plays).length >= 6 },
   { id: 'explorer', tier: 'gold', icon: '🧭', name: 'Explorer', hint: 'Play 20 different games', coins: 400, test: a => Object.keys(a.plays).length >= 20 },
   { id: 'games-50', tier: 'silver', icon: '🎮', name: 'Regular', hint: 'Finish 50 games', coins: 200, test: a => sumOf(a.plays) >= 50 },
-  { id: 'games-250', tier: 'gold', icon: '🕹️', name: 'Living Room Legend', hint: 'Finish 250 games', coins: 600, test: a => sumOf(a.plays) >= 250 },
+  { id: 'games-250', tier: 'gold', icon: '🕹️', name: 'Arena Battle Legend', hint: 'Finish 250 games', coins: 600, test: a => sumOf(a.plays) >= 250 },
   { id: 'games-1000', tier: 'legend', icon: '🏆', name: 'Hall of Fame', hint: 'Finish 1000 games', coins: 2500, test: a => sumOf(a.plays) >= 1000 },
   { id: 'wins-25', tier: 'silver', icon: '🥇', name: 'Winner', hint: 'Win 25 games', coins: 250, test: a => sumOf(a.wins) >= 25 },
   { id: 'wins-200', tier: 'legend', icon: '💎', name: 'Unbeatable', hint: 'Win 200 games', coins: 2000, test: a => sumOf(a.wins) >= 200 },

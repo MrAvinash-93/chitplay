@@ -38,9 +38,32 @@ export const notice = (opts) => ask({ cancel: '', ok: 'OK', ...opts });
 
 /** The usual check before spending coins. Resolves true only if the player can and does agree. */
 export async function confirmSpend({ what, price, coins, icon = '🛍️' }) {
+  const fmt = (n) => `${Number(n || 0).toLocaleString('en')} CP`;
   if (coins < price) {
-    await notice({ icon: '💰', tone: 'warn', title: 'Not enough coins', body: `${what} costs ${price} coins.`, lines: [['You have', String(coins)], ['You need', `${price - coins} more`, 'bad']], ok: 'Play to earn coins' });
+    await notice({
+      icon: '💰',
+      tone: 'warn',
+      title: 'Not enough CP coins',
+      body: `${what} costs ${fmt(price)}.`,
+      lines: [
+        ['Price', `🪙 ${fmt(price)}`, 'price'],
+        ['You have', `🪙 ${fmt(coins)}`],
+        ['Need more', `+${fmt(price - coins)}`, 'bad'],
+      ],
+      ok: 'Play to earn CP',
+    });
     return false;
   }
-  return ask({ icon, title: `Buy ${what}?`, lines: [['Price', `${price} coins`], ['You have', `${coins} coins`], ['Left after', `${coins - price} coins`, 'good']], ok: `Buy for ${price}`, cancel: 'Not now' });
+  return ask({
+    icon,
+    title: `Unlock ${what}?`,
+    body: 'Equips instantly & saved forever on your device.',
+    lines: [
+      ['Style price', `🪙 ${fmt(price)}`, 'price'],
+      ['Your balance', `🪙 ${fmt(coins)}`],
+      ['Balance after', `🪙 ${fmt(coins - price)}`, 'good'],
+    ],
+    ok: `Buy · ${fmt(price)}`,
+    cancel: 'Not now',
+  });
 }

@@ -69,6 +69,28 @@ export async function peekTables(codes, ms = 3500) {
     setTimeout(() => { try { me.destroy(); } catch {} }, 300);
   }
 }
+/** A ChitPlay account as sent by another phone (the app): ID, uid, country, gender, age, photo, each checked; else nothing. */
+export function cleanAcct(a) {
+  if (!a || typeof a !== 'object') return null;
+  const cpid = String(a.cpid || ''), country = String(a.country || '').toUpperCase();
+  if (!/^CP\d{8}$/.test(cpid)) return null;
+  const uid = typeof a.uid === 'string' && a.uid.length <= 64 ? a.uid : '';
+  const ageNum = Number(a.age);
+  const age = Number.isFinite(ageNum) && ageNum >= 13 && ageNum <= 99 ? Math.floor(ageNum) : undefined;
+  let photo = '';
+  if (typeof a.photo === 'string') {
+    if (a.photo.startsWith('data:image/') && a.photo.length <= 48000) photo = a.photo;
+    else if (/^https?:\/\//i.test(a.photo) && a.photo.length <= 512) photo = a.photo;
+  }
+  return {
+    cpid,
+    ...(uid ? { uid } : {}),
+    country: /^[A-Z]{2}$/.test(country) ? country : '',
+    gender: a.gender === 'f' ? 'f' : 'm',
+    ...(age != null ? { age } : {}),
+    ...(photo ? { photo } : {}),
+  };
+}
 /** A chess level as sent by another phone: one of the known names, or nothing. */
 const cleanLevel = (v) => (['beginner', 'novice', 'intermediate', 'good', 'advanced', 'expert', 'master', 'grandmaster'].includes(v) ? v : '');
 export const isCode = (c) => /^\d{6}$/.test(String(c || ''));
@@ -225,7 +247,7 @@ export class NearbyHost {
         const weekly = Number.isFinite(msg.weekly) ? Math.max(0, Math.min(10000000, Math.floor(msg.weekly))) : 0;
         // the icon of their rank or badge: a short string, checked against the real list by the game screen
         const flair = typeof msg.flair === 'string' ? msg.flair.slice(0, 8) : '';
-        const guest = { id, name, gender: msg.gender === 'f' ? 'f' : 'm', look: cleanLook(msg.look, msg.look?.id), weekly, flair, token, level: cleanLevel(msg.level), conn, w: watch(conn, () => this.#drop(id)) };
+        const guest = { id, name, gender: msg.gender === 'f' ? 'f' : 'm', look: cleanLook(msg.look, msg.look?.id), weekly, flair, token, level: cleanLevel(msg.level), acct: cleanAcct(msg.acct), conn, w: watch(conn, () => this.#drop(id)) };
         this.guests.set(id, guest);
         this.h.onChange?.();
         if (returning) this.h.onRejoin?.(id, token);
@@ -248,7 +270,7 @@ export class NearbyHost {
 
   get list() {
     const labels = this.labels();
-    return [...this.guests.values()].map((g, i) => ({ id: g.id, name: labels[i + 1], gender: g.gender, look: g.look, weekly: g.weekly, flair: g.flair, token: g.token, level: g.level }));
+    return [...this.guests.values()].map((g, i) => ({ id: g.id, name: labels[i + 1], gender: g.gender, look: g.look, weekly: g.weekly, flair: g.flair, token: g.token, level: g.level, acct: g.acct }));
   }
   get hostLabel() { return this.labels()[0]; }
   send(id, msg) { safeSend(this.guests.get(id)?.conn, msg); }

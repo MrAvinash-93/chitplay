@@ -16,15 +16,28 @@ export const LEVEL_TICKS = 60 * 20;   // twenty seconds a level: nobody can stal
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const norm = (a) => ((a % TAU) + TAU) % TAU;
 const diff = (a, b) => { let d = norm(a - b); if (d > Math.PI) d -= TAU; return d; };
+// the app's skill bonus: a pin well clear of every other (in the middle of a gap) is Perfect, worth
+// 1 more for each Perfect in a row; one that only just misses another gets a 'Phew!'
+const APP = typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+export const PERFECT = 0.5;
 export const pinsFor = (level) => 6 + Math.min(4, Math.floor(level / 2));
 export const isBigBoard = (level) => level % 5 === 0;
 /** How fast the board turns at this moment, in radians a second. */
 export function spinAt(level, t) {
-  const base = 1.5 + Math.min(2.2, level * 0.14);
-  if (isBigBoard(level)) return base * 1.15 * Math.sign(Math.sin(t / 95)) * (0.6 + 0.4 * Math.abs(Math.sin(t / 37)));
-  if (level % 3 === 2) return base * (0.55 + 0.45 * Math.sin(t / 60));                    // speeds up and slows down
-  if (level % 3 === 0) return base * (Math.floor(t / 150) % 2 ? -1 : 1);                   // changes direction
+  const base = 1.55 + Math.min(2.2, level * 0.14);
+  if (isBigBoard(level)) {
+    // smooth boss oscillation with dramatic slow-downs & reversals
+    return base * 1.2 * Math.sin(t / 58) * (0.7 + 0.55 * Math.cos(t / 29));
+  }
+  if (level % 4 === 2) return base * (0.55 + 0.55 * Math.sin(t / 52));                    // pulse speed
+  if (level % 4 === 3) return base * 1.08 * Math.tanh(Math.sin(t / 75) * 2.8);            // smooth reverse
+  if (level % 4 === 0) return base * (0.85 + 0.65 * Math.sin(t / 34));                    // whip surge
   return base;
+}
+export function spinModeName(level) {
+  if (isBigBoard(level)) return 'BOSS SPIN';
+  const m = level % 4;
+  return m === 1 ? 'STEADY' : m === 2 ? 'PULSE' : m === 3 ? 'REVERSE' : 'WHIP';
 }
 function setLevel(s, p) {
   p.pins = pinsFor(p.level);
@@ -54,11 +67,12 @@ function star(g, x, y, r) {
 }
 
 export default {
-  hint: 'Tap to pin',
+  hint: 'Tap anywhere to pin',
+  noWait: true,
   pad: [['a', '📌 Pin']],
   tapToPlay: true,
   init({ n, seed }) {
-    const s = { n, seed, t: 0, ev: [], players: seats(n).map(() => ({ level: 1, rot: 0, alive: true, score: 0, fly: 0, was: false, hitAt: null, lt: 0, pop: 0, popAt: -999 })) };
+    const s = { n, seed, t: 0, ev: [], players: seats(n).map(() => ({ level: 1, rot: 0, alive: true, score: 0, fly: 0, was: false, hitAt: null, lt: 0, pop: 0, popAt: -999, popStar: false, clearMsg: '', clearAt: -999 })) };
     s.players.forEach(p => setLevel(s, p));
     return s;
   },
@@ -75,16 +89,37 @@ export default {
       if (p.fly > 0 && --p.fly === 0) {
         const a = arriving(p);
         if (p.stuck.some(x => Math.abs(diff(a, x)) < GAP)) { p.alive = false; p.hitAt = r3(a); s.ev.push({ k: 'crash', seat: i }); return; }
+        const nearest = p.stuck.reduce((m, x) => Math.min(m, Math.abs(diff(a, x))), Math.PI);
         p.stuck.push(r3(a));
         p.pins -= 1;
         p.score += 1;
-        p.pop = 1; p.popAt = s.t;
+        p.pop = 1; p.popAt = s.t; p.popStar = false;
         s.ev.push({ k: 'pass', seat: i });
+        if (APP && p.stuck.length > 1) {
+          if (nearest >= PERFECT) {
+            p.perfect = (p.perfect || 0) + 1;
+            p.score += p.perfect; p.pop += p.perfect;
+            p.said = p.perfect > 1 ? `Perfect ×${p.perfect}!` : 'Perfect!'; p.saidAt = s.t;
+            s.ev.push({ k: 'perfect', seat: i, n: p.perfect });
+          } else {
+            p.perfect = 0;
+            if (nearest < GAP * 1.3) { p.said = 'Phew!'; p.saidAt = s.t; s.ev.push({ k: 'phew', seat: i }); }
+          }
+        }
         const hit = p.stars.findIndex(x => Math.abs(diff(a, x)) < 0.26);
-        if (hit >= 0) { p.stars.splice(hit, 1); p.score += 5; p.pop += 5; s.ev.push({ k: 'star', seat: i }); }
+        if (hit >= 0) {
+          p.stars.splice(hit, 1); p.score += 5; p.pop += 5; p.popStar = true;
+          // Hitting a gold star sticker earns +1 live CP Coin!
+          s.ev.push({ k: 'cpcoin', seat: i, combo: 3, n: 1 });
+        }
         if (p.pins === 0) {
-          p.score += p.level * 2;
-          p.pop += p.level * 2;
+          const boss = isBigBoard(p.level);
+          const bonus = boss ? p.level * 3 : p.level * 2;
+          p.score += bonus;
+          p.pop += bonus;
+          p.clearMsg = boss ? `👑 BOSS CLEARED! +${bonus} · 🪙+2 CP` : `🎉 LEVEL ${p.level} CLEAR! +${bonus}`;
+          p.clearAt = s.t;
+          if (boss) s.ev.push({ k: 'cpcoin', seat: i, combo: 4, n: 2 });
           s.ev.push({ k: 'round', seat: i, level: p.level });
           p.level += 1;
           setLevel(s, p);
@@ -106,6 +141,7 @@ export default {
     const scores = s.players.map(p => p.score), top = Math.max(...scores);
     return { scores, winners: s.n > 1 ? seats(s.n).filter(i => scores[i] === top) : (top > 0 ? [0] : []), endless: true };
   },
+  score: (s, seat) => s.players?.[seat]?.score || 0,
   // pins when the spot that will be at the bottom on arrival is clear, and gets less exact as it climbs
   bot(s, seat) {
     const p = s.players[seat];
@@ -117,14 +153,133 @@ export default {
   },
   hud(g, s, names) {
     scoreBar(g, s.players.map((p, i) => [`${names[i] || `P${i + 1}`} L${p.level}`, p.alive ? p.score : `${p.score} ✕`, SEAT_COLORS[i]]));
-    // the pins left this level, along the bottom
+    const transformScale = g.getTransform ? g.getTransform().a : 2;
+    const actualH = g.canvas.height / (transformScale || 2);
+    const isPort = actualH > H;
+
     s.players.forEach((p, i) => {
-      const w = W / s.n, x0 = i * w + 14;
-      for (let k = 0; k < p.pins; k++) { g.fillStyle = '#c9ced6'; g.fillRect(x0 + k * 12 + 3, H - 24, 2, 14); g.fillStyle = SEAT_COLORS[i]; g.beginPath(); g.arc(x0 + k * 12 + 4, H - 28, 5, 0, TAU); g.fill(); }
-      if (p.alive) { const left = 1 - p.lt / LEVEL_TICKS; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x0, H - 46, w - 28, 5); g.fillStyle = left > 0.3 ? '#7dff9a' : '#ff6b5b'; g.fillRect(x0, H - 46, (w - 28) * Math.max(0, left), 5); }
+      const w = W / s.n, cx = i * w + w / 2;
+      g.save();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+
+      // Portrait top HUD sits cleanly BELOW the DOM You/Score/CP strip (~y=248 in 640-wide canvas space)
+      const topPillY = isPort ? 250 : 48;
+      const curSp = spinAt(p.level, p.lt);
+      const dirArrow = curSp >= 0 ? '↺' : '↻';
+      const boss = isBigBoard(p.level);
+      const topPills = [
+        {
+          txt: `${dirArrow} LVL ${p.level} · ${spinModeName(p.level)}`,
+          col: boss ? '#ff6b5b' : '#ffd27a',
+          bg: boss ? 'rgba(120, 22, 18, .88)' : 'rgba(16, 26, 22, .86)',
+        },
+        (p.perfect || 0) >= 2 && p.alive ? {
+          txt: `✨ PERFECT ×${p.perfect}`,
+          col: '#fde047',
+          bg: 'rgba(110, 62, 8, .88)',
+        } : null,
+      ].filter(Boolean);
+      if (topPills.length && p.alive) {
+        g.font = '800 13px system-ui, sans-serif';
+        const gap = 8;
+        const ws = topPills.map(b => g.measureText(b.txt).width + 22);
+        const tot = ws.reduce((a, b) => a + b, 0) + gap * (topPills.length - 1);
+        let px = cx - tot / 2;
+        topPills.forEach((b, bi) => {
+          const bw = ws[bi];
+          g.fillStyle = b.bg;
+          g.beginPath();
+          if (g.roundRect) g.roundRect(px, topPillY - 13, bw, 26, 13); else g.rect(px, topPillY - 13, bw, 26);
+          g.fill();
+          g.strokeStyle = b.col; g.lineWidth = 1.4; g.stroke();
+          g.fillStyle = '#fff';
+          g.fillText(b.txt, px + bw / 2, topPillY + 0.5);
+          px += bw + gap;
+        });
+      }
+
+      // Pin Rack & Timer tray placed cleanly up top (below mode pill in portrait; bottom in landscape) — zero overlap with bottom Gift/Chat icons!
+      const totalPins = pinsFor(p.level);
+      const trayW = Math.min(w - 28, 300);
+      const trayH = 44;
+      const trayY = isPort ? (topPillY + 20) : (H - 48);
+      const trayX = cx - trayW / 2;
+      g.fillStyle = 'rgba(12, 18, 26, .84)';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(trayX, trayY, trayW, trayH, 15); else g.rect(trayX, trayY, trayW, trayH);
+      g.fill();
+      g.strokeStyle = boss ? '#ff6b5b' : 'rgba(255, 210, 122, .48)';
+      g.lineWidth = 1.4; g.stroke();
+
+      g.font = '800 11px system-ui, sans-serif';
+      g.fillStyle = boss ? '#ff9688' : '#ffe599';
+      g.fillText(boss ? `👑 BOSS BOARD · ${p.pins}/${totalPins} PINS` : `PINS LEFT · ${p.pins}/${totalPins}`, cx, trayY + 10.5);
+
+      const pinSpan = Math.min(20, (trayW - 36) / Math.max(1, totalPins));
+      const startX = cx - ((totalPins - 1) * pinSpan) / 2;
+      for (let k = 0; k < totalPins; k++) {
+        const px = startX + k * pinSpan;
+        const leftPin = k < p.pins;
+        g.globalAlpha = leftPin ? 1 : 0.22;
+        g.fillStyle = '#e2e8f0'; g.fillRect(px - 1, trayY + 23.5, 2, 9);
+        g.fillStyle = leftPin ? SEAT_COLORS[i] : '#64748b';
+        g.beginPath(); g.arc(px, trayY + 21.5, leftPin ? 4.6 : 3.6, 0, TAU); g.fill();
+        if (leftPin) {
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(px - 1.3, trayY + 20.2, 1.2, 0, TAU); g.fill();
+        }
+      }
+      g.globalAlpha = 1;
+
+      if (p.alive) {
+        const left = Math.max(0, 1 - p.lt / LEVEL_TICKS);
+        const bx = trayX + 14, bw = trayW - 28, by = trayY + trayH - 5.5;
+        g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(bx, by, bw, 3.5);
+        g.fillStyle = left > 0.35 ? '#4ade80' : left > 0.16 ? '#ffd23f' : '#ff5a4f';
+        g.fillRect(bx, by, bw * left, 3.5);
+      }
+
+      // Level Clear Celebration Banner (cleanly below Pin Rack tray!)
+      const cAge = s.t - (p.clearAt ?? -999);
+      if (p.clearMsg && cAge >= 0 && cAge < 85) {
+        g.save();
+        g.globalAlpha = cAge < 12 ? cAge / 12 : cAge > 62 ? (85 - cAge) / 23 : 1;
+        g.font = '900 14px system-ui, sans-serif';
+        const cw = Math.min(w - 24, g.measureText(p.clearMsg).width + 28);
+        const cy = isPort ? (trayY + trayH + 22) : 84;
+        g.fillStyle = 'rgba(18, 12, 34, .92)';
+        g.beginPath();
+        if (g.roundRect) g.roundRect(cx - cw / 2, cy - 14, cw, 28, 14); else g.rect(cx - cw / 2, cy - 14, cw, 28);
+        g.fill();
+        g.strokeStyle = '#ffd23f'; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = '#fff5c2';
+        g.fillText(p.clearMsg, cx, cy + 0.5);
+        g.restore();
+      }
+
+      // Score / CP Coin pop-up cleanly below the top tray
       const age = s.t - p.popAt;
-      if (age >= 0 && age < 40) { g.save(); g.globalAlpha = 1 - age / 40; g.font = `900 ${p.pop >= 5 ? 32 : 26}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 5; g.fillStyle = p.pop >= 5 ? '#ffd23f' : '#fff'; const y = 70 - age * 0.5; g.strokeText(`+${p.pop}`, x0 + (w - 28) / 2 + 14, y); g.fillText(`+${p.pop}`, x0 + (w - 28) / 2 + 14, y); g.restore(); }
-      if (isBigBoard(p.level) && p.alive) { g.fillStyle = '#ffd23f'; g.font = '800 15px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('BIG BOARD', x0, H - 52); }
+      if (age >= 0 && age < 42) {
+        g.save(); g.globalAlpha = 1 - age / 42;
+        g.font = `900 ${p.pop >= 5 ? 28 : 24}px system-ui, sans-serif`;
+        g.strokeStyle = 'rgba(0,0,0,.62)'; g.lineWidth = 5;
+        g.fillStyle = p.pop >= 5 || p.popStar ? '#ffd23f' : '#fff';
+        const y = (isPort ? (trayY + trayH + 50) : 78) - age * 0.55;
+        const txt = p.popStar ? `🪙 +1 CP · +${p.pop}` : `+${p.pop}`;
+        g.strokeText(txt, cx, y); g.fillText(txt, cx, y);
+        g.restore();
+      }
+      // Perfect / Phew badge cleanly under score pop-up
+      const sAge = s.t - (p.saidAt ?? -999);
+      if (p.said && sAge >= 0 && sAge < 46) {
+        g.save(); g.globalAlpha = 1 - sAge / 46;
+        g.font = '900 22px system-ui, sans-serif';
+        g.strokeStyle = 'rgba(0,0,0,.62)'; g.lineWidth = 5;
+        g.fillStyle = p.said === 'Phew!' ? '#9fe8ff' : '#ffd23f';
+        const y = (isPort ? (trayY + trayH + 80) : 108) - sAge * 0.4;
+        g.strokeText(p.said, cx, y); g.fillText(p.said, cx, y);
+        g.restore();
+      }
+      g.restore();
     });
   },
   draw(g, s, names) {

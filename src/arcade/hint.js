@@ -42,7 +42,15 @@ export function showHint(slug, target, text, { drag = false, max = 3 } = {}) {
   const say = document.createElement('span');
   say.className = 'hint-hand__text';
   say.textContent = fine() ? text.replace(/^Tap/, 'Click') : text;
-  if (y > innerHeight * 0.7) say.classList.add('hint-hand__text--up');
+  // the app: over a button in the panel the words go beside it, never up over the panel's own heading
+  const beside = !!window.Capacitor?.isNativePlatform?.() && target instanceof Element && !!target.closest?.('.panel');
+  if (beside) {
+    // past the button's own edge, so its label stays readable
+    const box = target.getBoundingClientRect(), left = x > innerWidth / 2;
+    say.classList.add(left ? 'hint-hand__text--left' : 'hint-hand__text--right');
+    if (left) say.style.right = `${Math.round(x - box.left + 8)}px`; else say.style.left = `${Math.round(box.right - x + 8)}px`;
+  }
+  else if (y > innerHeight * 0.7) say.classList.add('hint-hand__text--up');
   hand.append(ring, finger, say);
   document.body.append(hand);
   // keep the words on the screen, even when the spot is near an edge

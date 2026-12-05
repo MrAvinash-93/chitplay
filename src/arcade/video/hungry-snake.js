@@ -55,28 +55,35 @@ function shade(hex, k) {
 }
 
 export default {
-  hint: 'Drag to turn',
+  hint: 'Swipe or drag to turn',
+  noWait: true,
   pad: [['u', '▲'], ['d', '▼'], ['l', '◀'], ['r', '▶']],
   init({ n, seed }) {
     const s = { n, seed, t: 0, wait: 0, ev: [], food: [16, 9], eaten: 0, level: 1, levelAt: -999, walls: [], gold: null,
       snakes: seats(n).map((i) => {
         const [x, y, d] = START[i];
         const [dx] = DIRS[d];
-        return { body: [[x, y], [x - dx, y], [x - dx * 2, y]], d, next: d, alive: true, score: 0, pop: 0, popAt: -999 };
+        return { body: [[x, y], [x - dx, y], [x - dx * 2, y]], d, next: d, q: [], alive: true, score: 0, pop: 0, popAt: -999, popGold: false };
       }) };
     placeFood(s);
     return s;
   },
   step(s, inputs) {
     s.t += 1;
-    // the last key pressed that doesn't turn a snake back on itself
+    // crisp 2-step turn buffer so fast corner turns & U-turns never drop!
     s.snakes.forEach((n, i) => {
       if (!n.alive) return;
       const inp = inputs[i] || {};
+      if (!n.q) n.q = [];
       ['u', 'd', 'l', 'r'].forEach((k) => {
         if (!inp[k]) return;
-        const [dx, dy] = DIRS[k], [cx, cy] = DIRS[n.d];
-        if (dx !== -cx || dy !== -cy) n.next = k;
+        const ref = n.q.length ? n.q[n.q.length - 1] : n.d;
+        if (k === ref) return;
+        const [dx, dy] = DIRS[k], [cx, cy] = DIRS[ref];
+        if (dx === -cx && dy === -cy) return;
+        if (n.q.length < 2) n.q.push(k);
+        else n.q[1] = k;
+        n.next = n.q[0];
       });
     });
     if (s.gold && --s.gold.ttl <= 0) s.gold = null;
@@ -86,6 +93,7 @@ export default {
     s.wait = 0;
     const heads = s.snakes.map((n) => {
       if (!n.alive) return null;
+      if (n.q?.length) n.next = n.q.shift();
       n.d = n.next;
       const [dx, dy] = DIRS[n.d];
       return [n.body[0][0] + dx, n.body[0][1] + dy];
@@ -106,15 +114,16 @@ export default {
       if (h[0] === s.food[0] && h[1] === s.food[1]) {
         s.lastEatAt = s.t;
         n.score += 1;
-        n.pop = 1; n.popAt = s.t;
+        n.pop = 1; n.popAt = s.t; n.popGold = false;
         s.eaten += 1;
         s.ev.push({ k: 'star', seat: i, score: n.score });
         placeFood(s);
       } else if (s.gold && h[0] === s.gold.x && h[1] === s.gold.y) {
         n.score += 3;
-        n.pop = 3; n.popAt = s.t;
+        n.pop = 3; n.popAt = s.t; n.popGold = true;
         s.gold = null;
-        s.ev.push({ k: 'star', seat: i, score: n.score, combo: 3 });
+        // Rare Golden Samosa rewards +1 live CP Coin!
+        s.ev.push({ k: 'cpcoin', seat: i, score: n.score, combo: 3, n: 1 });
       } else n.body.pop();
     });
     if (levelOf(s.eaten) > s.level) {
@@ -135,6 +144,7 @@ export default {
     const scores = s.snakes.map(n => n.score), top = Math.max(...scores);
     return { scores, winners: s.n > 1 ? seats(s.n).filter(i => scores[i] === top) : (top > 0 ? [0] : []), endless: true };
   },
+  score: (s, seat) => s.snakes?.[seat]?.score || 0,
   // heads for the food, but never into a dead end: it counts the room a turn leaves it, and keeps clear
   // of the square another snake's head could take next (both would crash there)
   bot(s, seat) {
@@ -183,21 +193,79 @@ export default {
   },
   hud(g, s, names) {
     scoreBar(g, s.snakes.map((n, i) => [names[i] || `P${i + 1}`, n.alive ? n.score : `${n.score} ✕`, SEAT_COLORS[i]]));
-    // a samosa just eaten: +1 (or +3 for a golden one) rising over that player's score
+    const transformScale = g.getTransform ? g.getTransform().a : 2;
+    const actualH = g.canvas.height / (transformScale || 2);
+    const isPort = actualH > H;
+
+    // Score & Golden Samosa pop-up (clear of top You/Opponent strip in portrait!)
     s.snakes.forEach((n, i) => {
       const age = s.t - n.popAt;
-      if (age < 0 || age >= 36) return;
+      if (age < 0 || age >= 40) return;
       const w = W / s.n;
-      g.save(); g.globalAlpha = 1 - age / 36; g.font = `900 ${n.pop >= 3 ? 30 : 24}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 5; g.fillStyle = n.pop >= 3 ? '#ffd23f' : '#fff';
-      const y = 70 - age * 0.5; g.strokeText(`+${n.pop}`, w * (i + 0.5), y); g.fillText(`+${n.pop}`, w * (i + 0.5), y);
+      g.save(); g.globalAlpha = 1 - age / 40;
+      g.font = `900 ${n.popGold ? 28 : 24}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.strokeStyle = 'rgba(0,0,0,.58)'; g.lineWidth = 5; g.fillStyle = n.popGold ? '#ffd23f' : '#ffffff';
+      const y = (isPort ? 142 : 76) - age * 0.6;
+      const txt = n.popGold ? `+3  🪙+1 CP` : `+${n.pop}`;
+      g.strokeText(txt, w * (i + 0.5), y); g.fillText(txt, w * (i + 0.5), y);
       g.restore();
     });
-    // the level: announced at the bottom for a few seconds, then a small note in the top corner, so the
-    // tag never sits over the last row of the field (where a samosa or a snake can be)
+
+    // Golden Samosa live countdown pill (clear below top strip!)
+    if (s.gold) {
+      const secs = Math.max(1, Math.ceil(s.gold.ttl / 60));
+      const label = `🥟 GOLDEN SAMOSA · ${secs}s (+3 · 🪙+1 CP)`;
+      g.save();
+      g.font = '800 12.5px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const bw = Math.min(W - 24, g.measureText(label).width + 24);
+      const by = isPort ? 108 : 50;
+      g.fillStyle = 'rgba(92, 54, 6, .86)';
+      g.beginPath();
+      if (g.roundRect) g.roundRect((W - bw) / 2, by - 13, bw, 26, 13); else g.rect((W - bw) / 2, by - 13, bw, 26);
+      g.fill();
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 1.4; g.stroke();
+      g.fillStyle = '#fff5c0';
+      g.fillText(label, W / 2, by + 0.5);
+      g.restore();
+    }
+
+    // Level-Up celebration banner
     const since = s.t - s.levelAt;
-    if (since >= 0 && since < 240) levelTag(g, s.level, stageName(s.level), since, H - 14);
-    else if (s.n <= 2) { g.font = '800 13px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffd23f'; g.fillText(`Lv ${s.level} · ${stageName(s.level)}`, 12, 21); }
+    if (since >= 0 && since < 110) {
+      g.save();
+      g.globalAlpha = since < 15 ? since / 15 : since > 85 ? (110 - since) / 25 : 1;
+      g.font = '900 14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const lbl = `🐍 LEVEL ${s.level} · ${stageName(s.level).toUpperCase()}`;
+      const bw = Math.min(W - 24, g.measureText(lbl).width + 28);
+      const by = isPort ? (s.gold ? 140 : 108) : 82;
+      g.fillStyle = 'rgba(14, 24, 18, .88)';
+      g.beginPath();
+      if (g.roundRect) g.roundRect((W - bw) / 2, by - 14, bw, 28, 14); else g.rect((W - bw) / 2, by - 14, bw, 28);
+      g.fill();
+      g.strokeStyle = '#4ade80'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#fff';
+      g.fillText(lbl, W / 2, by + 0.5);
+      g.restore();
+    }
+
+    // Sleek glass bottom level + 6-samosa progress pill (never overlaps board or top Menu!)
+    const bottomY = isPort ? actualH - 42 : H - 18;
+    const tagText = `LVL ${s.level} · ${stageName(s.level).toUpperCase()} · ${s.eaten % PER_LEVEL}/${PER_LEVEL}`;
+    g.save();
+    g.font = '800 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const tw = Math.max(175, g.measureText(tagText).width + 28);
+    const tx = (W - tw) / 2, ty = bottomY - 15, th = 30;
+    g.fillStyle = 'rgba(12, 22, 16, .82)';
+    g.beginPath();
+    if (g.roundRect) g.roundRect(tx, ty, tw, th, 15); else g.rect(tx, ty, tw, th);
+    g.fill();
+    g.strokeStyle = 'rgba(74, 222, 128, .48)'; g.lineWidth = 1.2; g.stroke();
+    const bx = tx + 14, bw = tw - 28, by = ty + th - 6;
+    g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(bx, by, bw, 3);
+    g.fillStyle = '#4ade80'; g.fillRect(bx, by, bw * ((s.eaten % PER_LEVEL) / PER_LEVEL), 3);
+    g.fillStyle = '#ecfdf5';
+    g.fillText(tagText, W / 2, ty + 11);
+    g.restore();
   },
   draw(g, s, names) {
     // the field: drawn once and kept (soft chequered grass, tufts and a darker edge)

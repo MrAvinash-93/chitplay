@@ -10,6 +10,7 @@ const FILES = {
   'hoop-flick': ['./views/hoop-flick.js', 'default'],
   'pin-spin': ['./views/pin-spin.js', 'default'],
   'bull-fight': ['./views/bull-fight.js', 'default'],
+  'super-over': ['./views/super-over.js', 'default'],
   'tunnel-race': ['./views/tunnel-race.js', 'default'],
   'flying-chit': ['./views/flying-chit.js', 'default'],
   'ship-fight': ['./views/ship-fight.js', 'default'],

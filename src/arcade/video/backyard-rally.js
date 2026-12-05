@@ -5,39 +5,101 @@
 import { H, r1, scoreBar, SEAT_COLORS, rnd, TICK, W } from './lib.js?v=20261120-0817';
 
 export const TOP = 42, BAT = 66, WIN = 7;
-const SPEED = 300;
+// the app: a bat moving as it hits puts spin on the ball (it flies off steeper that way): a skill to win points with
+const APP = typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+const LEVELS = {
+  // Easy: relaxed & friendly opponent
+  easy:   { botSpeed: 270, baseSpeed: 265, ramp: 36, maxSpeed: 720, predict: 0.0,  wobble: 28, rallyWobble: 6.0, skipEvery: 3, cornerAim: 0,    cpWin: 1, tag: '🟢 EASY',   col: '#4ade80' },
+  // Normal (default): noticeably sharper opponent — takes real aim & spin to beat!
+  normal: { botSpeed: 445, baseSpeed: 295, ramp: 44, maxSpeed: 840, predict: 0.65, wobble: 13, rallyWobble: 3.0, skipEvery: 6, cornerAim: 0.35, cpWin: 1, tag: '🟡 NORMAL', col: '#ffd23f' },
+  // Hard: pro champion opponent — fast coverage, bounce prediction, sharp corner angles & spin!
+  hard:   { botSpeed: 690, baseSpeed: 315, ramp: 50, maxSpeed: 900, predict: 1.0,  wobble: 3.5, rallyWobble: 1.1, skipEvery: 0, cornerAim: 0.78, cpWin: 2, tag: '🔴 HARD',   col: '#ff5a4f' },
+};
+const cfgOf = (s) => LEVELS[s?.level] || LEVELS.normal;
+
+function predictY(b, tx) {
+  if (!b.vx) return b.y;
+  const t = (tx - b.x) / b.vx;
+  if (t <= 0) return H / 2;
+  const lo = TOP + 7, hi = H - 7, span = hi - lo;
+  let y = b.y + b.vy * t - lo;
+  y = ((y % (2 * span)) + 2 * span) % (2 * span);
+  return lo + (y > span ? 2 * span - y : y);
+}
+
 function serve(s, to) {
-  const a = (rnd(s) - 0.5) * 0.9;
-  s.ball = { x: W / 2, y: r1(TOP + 60 + rnd(s) * (H - TOP - 120)), vx: to * 235 * Math.cos(a), vy: 235 * Math.sin(a) };
-  s.pause = 60;
+  const cfg = cfgOf(s);
+  const a = (rnd(s) - 0.5) * 0.85;
+  s.ball = { x: W / 2, y: r1(TOP + 64 + rnd(s) * (H - TOP - 128)), vx: to * cfg.baseSpeed * Math.cos(a), vy: cfg.baseSpeed * Math.sin(a), spin: 0 };
+  s.pause = 36;
   s.rally = 0;
 }
 /* the flat picture's ground, drawn once */
 let yardPicture = null;
 
 export default {
-  hint: 'Drag to move your bat',
+  hint: 'Slide left or right to move your player & curve spin shots!',
+  noWait: true,
   pad: [['u', '▲'], ['d', '▼']],
-  init({ seed }) {
-    const s = { n: 2, seed, t: 0, bats: [200, 200], points: [0, 0], ev: [], best: 0 };
+  // Portrait mode uses behind-the-player 3D tennis view -> horizontal thumb slide controls your player 1:1!
+  follow: 'xOnPort',
+  followAt: (s, seat) => s.bats[seat],
+  init({ seed, level }) {
+    const lv = LEVELS[level] ? level : 'normal';
+    const s = { n: 2, seed, level: lv, t: 0, bats: [200, 200], points: [0, 0], ev: [], best: 0, spinAt: -99, popAt: -99, popTxt: '' };
     serve(s, rnd(s) < 0.5 ? -1 : 1);
     return s;
   },
+  score: (s, seat) => s.points?.[seat] || 0,
   step(s, inputs) {
     s.t += 1;
-    s.bats = s.bats.map((y, i) => Math.max(TOP + BAT / 2, Math.min(H - BAT / 2, y + ((inputs[i]?.d ? 1 : 0) - (inputs[i]?.u ? 1 : 0)) * SPEED * TICK)));
+    const cfg = cfgOf(s);
+    const before = s.bats.slice();
+    s.bats = s.bats.map((y, i) => {
+      const inp = inputs[i] || {};
+      const spd = i === 1 ? cfg.botSpeed : 420;
+      const next = Number.isFinite(inp.to) ? y + Math.max(-1350 * TICK, Math.min(1350 * TICK, inp.to - y)) : y + ((inp.d ? 1 : 0) - (inp.u ? 1 : 0)) * spd * TICK;
+      return Math.max(TOP + BAT / 2, Math.min(H - BAT / 2, next));
+    });
+    s.bv = s.bats.map((y, i) => (y - before[i]) / TICK);
     if (s.pause > 0) { s.pause -= 1; return; }
     const b = s.ball;
+    // Live topspin/curve bends the ball gently mid-flight while preserving exact equal rally speed!
+    if (b.spin) {
+      const spdNow = Math.hypot(b.vx, b.vy) || cfg.baseSpeed;
+      b.vy += b.spin * TICK;
+      b.spin *= 1 - 1.6 * TICK;
+      const curSpd = Math.hypot(b.vx, b.vy) || 1;
+      b.vx = (b.vx / curSpd) * spdNow;
+      b.vy = (b.vy / curSpd) * spdNow;
+    }
+    const prevX = b.x;
     b.x += b.vx * TICK;
     b.y += b.vy * TICK;
-    if (b.y < TOP + 7) { b.y = TOP + 7; b.vy = Math.abs(b.vy); }
-    if (b.y > H - 7) { b.y = H - 7; b.vy = -Math.abs(b.vy); }
+    if (b.y < TOP + 7) { b.y = TOP + 7; b.vy = Math.abs(b.vy); b.spin = (b.spin || 0) * -0.4; }
+    if (b.y > H - 7) { b.y = H - 7; b.vy = -Math.abs(b.vy); b.spin = (b.spin || 0) * -0.4; }
     [[0, 34, 1], [1, W - 34, -1]].forEach(([i, x, dir]) => {
-      if (b.vx * dir < 0 && Math.abs(b.x - x) < 11 && Math.abs(b.y - s.bats[i]) < BAT / 2 + 7) {
-        const off = (b.y - s.bats[i]) / (BAT / 2);
-        const speed = Math.min(640, Math.hypot(b.vx, b.vy) + 22);
-        b.vx = dir * speed * Math.cos(off * 0.85);
-        b.vy = speed * Math.sin(off * 0.85);
+      // Swept X check so high-speed shots NEVER tunnel through either player's bat!
+      const crossed = dir > 0
+        ? (b.vx < 0 && prevX >= x - 12 && b.x <= x + 14)
+        : (b.vx > 0 && prevX <= x + 12 && b.x >= x - 14);
+      if (crossed && Math.abs(b.y - s.bats[i]) < BAT / 2 + 10) {
+        b.x = x + dir * 6;
+        const off = Math.max(-1, Math.min(1, (b.y - s.bats[i]) / (BAT / 2)));
+        // Exact equal rally speed for BOTH players: ramps every shot based on selected difficulty!
+        const speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + (s.rally + 1) * cfg.ramp);
+        b.vx = dir * speed * Math.cos(off * 0.80);
+        b.vy = speed * Math.sin(off * 0.80);
+        b.spin = 0;
+        const botSpin = i === 1 && s.level === 'hard' && Math.abs(s.bv?.[1] || 0) > 120;
+        if ((APP && i === 0 && Math.abs(s.bv?.[0] || 0) > 140) || botSpin) {
+          b.vy = Math.max(-speed * 0.76, Math.min(speed * 0.76, b.vy + s.bv[i] * 0.30));
+          b.vx = dir * Math.sqrt(Math.max(speed * speed * 0.42, speed * speed - b.vy * b.vy));
+          b.spin = Math.max(-220, Math.min(220, s.bv[i] * 0.40));
+          s.spinAt = s.t;
+          if (i === 0) { s.popAt = s.t; s.popTxt = '🌀 SPIN SHOT!'; }
+          s.ev.push({ k: 'spin', seat: i });
+        }
         s.rally += 1;
         s.best = Math.max(s.best, s.rally);
         s.ev.push({ k: 'pass', seat: i });
@@ -45,28 +107,110 @@ export default {
     });
     if (b.x < -10 || b.x > W + 10) {
       const w = b.x < 0 ? 1 : 0;
+      const longRally = s.rally >= 6;
       s.points[w] += 1;
+      if (w === 0 && (longRally || s.points[0] >= WIN)) {
+        const cp = s.points[0] >= WIN ? cfg.cpWin : 1;
+        s.popAt = s.t;
+        s.popTxt = s.points[0] >= WIN ? `🏆 MATCH WIN · 🪙+${cp} CP!` : '🔥 RALLY WIN · 🪙+1 CP!';
+        s.ev.push({ k: 'cpcoin', seat: 0, combo: longRally ? 3 : 2, n: cp });
+      } else {
+        s.popAt = s.t;
+        s.popTxt = w === 0 ? '🎾 POINT YOU! +1' : '😵 OPPONENT POINT!';
+      }
       s.ev.push({ k: 'round', seat: w, victim: 1 - w });
       serve(s, w === 0 ? 1 : -1);
     }
   },
   over: (s) => (Math.max(...s.points) >= WIN ? { scores: s.points.slice(), winners: [s.points[0] > s.points[1] ? 0 : 1] } : null),
-  // follows the ball, a little late, and slower when the ball is far away
+  // 3 distinct opponent AI tiers: Easy (simple), Normal (default, competitive), Hard (pro bounce-predictive + corner targeting!)
   bot(s, seat) {
+    const cfg = cfgOf(s);
     const b = s.ball, y = s.bats[seat];
     const coming = seat === 0 ? b.vx < 0 : b.vx > 0;
-    // the faster the rally, the further off it guesses: a good player can always beat it
-    const aim = coming ? b.y + Math.sin(s.t / 41 + seat) * (20 + s.rally * 5) : 200;
-    if (s.t % 3 === 0 || (!coming && s.t % 2)) return {};
-    return { u: y > aim + 10, d: y < aim - 10 };
+    const tx = seat === 0 ? 34 : W - 34;
+    if (cfg.skipEvery > 0 && s.t % cfg.skipEvery === 0) return {};
+    if (!coming && s.level === 'easy' && s.t % 2) return {};
+    let targetY = H / 2;
+    if (coming) {
+      const pred = predictY(b, tx);
+      const raw = b.y * (1 - cfg.predict) + pred * cfg.predict;
+      const err = Math.sin(s.t / 37 + seat * 1.7 + s.points[0]) * (cfg.wobble + s.rally * cfg.rallyWobble);
+      // Normal & Hard opponents angle shots away from the player toward the open corner!
+      let cornerShift = 0;
+      if (cfg.cornerAim > 0 && Math.abs(b.x - tx) < 150) {
+        const foeY = s.bats[1 - seat] ?? H / 2;
+        const aimDir = foeY < H / 2 ? 1 : -1; // hit away from opponent's half
+        cornerShift = -aimDir * (BAT * 0.34) * cfg.cornerAim;
+      }
+      targetY = raw + err + cornerShift;
+    } else if (s.level === 'hard') {
+      // Hard bot smoothly shades back toward center-court ready for any return
+      targetY = H / 2 + ((s.bats[1 - seat] ?? H / 2) - H / 2) * 0.25;
+    }
+    const deadzone = s.level === 'hard' ? 4 : s.level === 'normal' ? 7 : 11;
+    return { u: y > targetY + deadzone, d: y < targetY - deadzone };
   },
   hud(g, s, names) {
     scoreBar(g, s.points.map((v, i) => [names[i] || `P${i + 1}`, v, SEAT_COLORS[i]]));
-    // match point, and a long rally gets a name
+    const transformScale = g.getTransform ? g.getTransform().a : 2;
+    const actualH = g.canvas.height / (transformScale || 2);
+    const isPort = actualH > H;
+    const cfg = cfgOf(s);
+
+    g.save();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (s.pause > 0 && Math.max(...s.points) === WIN - 1) { g.fillStyle = '#ffd23f'; g.font = '900 30px system-ui, sans-serif'; g.fillText('MATCH POINT!', W / 2, 110); }
-    if (s.rally >= 8) { g.fillStyle = s.rally >= 14 ? '#ff5a4f' : '#ffb03b'; g.font = '900 22px system-ui, sans-serif'; g.fillText(s.rally >= 14 ? '🔥 FIRE RALLY!' : '⚡ SUPER RALLY!', W / 2, 96); }
-    if (s.rally > 2) { g.fillStyle = '#fff'; g.font = '800 26px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`Rally ${s.rally}`, W / 2, 66); }
+
+    // Top rally / match-point / difficulty pill strictly BELOW DOM You vs Opponent strip (y = 252 in portrait!)
+    const topY = isPort ? 252 : 56;
+    const isMatchPt = Math.max(...s.points) === WIN - 1;
+    let text = `${cfg.tag}  ·  FIRST TO ${WIN} (${s.points[0]}-${s.points[1]})`, accent = cfg.col;
+    if (s.pause > 0 && isMatchPt) { text = `🔥 MATCH POINT! · ${cfg.tag}`; accent = '#ffd23f'; }
+    else if (s.rally >= 10) { text = `🔥 FIRE RALLY ×${s.rally}! · ${cfg.tag}`; accent = '#ff5a4f'; }
+    else if (s.rally >= 5) { text = `⚡ SUPER RALLY ×${s.rally}! · ${cfg.tag}`; accent = '#fb923c'; }
+    else if (s.rally >= 2) { text = `🎾 RALLY ×${s.rally} · ${cfg.tag}`; accent = '#4ade80'; }
+
+    g.font = '900 13.5px system-ui, sans-serif';
+    const bw = Math.min(W - 30, Math.max(220, g.measureText(text).width + 28));
+    g.fillStyle = 'rgba(12, 18, 32, .86)';
+    g.beginPath();
+    if (g.roundRect) g.roundRect((W - bw) / 2, topY - 15, bw, 30, 15); else g.rect((W - bw) / 2, topY - 15, bw, 30);
+    g.fill();
+    g.strokeStyle = accent; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#ffffff';
+    g.fillText(text, W / 2, topY + 0.5);
+
+    // Floating Spin Shot / Point / CP callout cleanly below top pill
+    const age = s.t - (s.popAt ?? -999);
+    if (age >= 0 && age < 48 && s.popTxt) {
+      g.save();
+      g.globalAlpha = 1 - age / 48;
+      const py = (isPort ? 304 : 96) - age * 0.45;
+      g.font = '900 20px system-ui, sans-serif';
+      g.strokeStyle = 'rgba(0,0,0,.78)'; g.lineWidth = 5;
+      g.fillStyle = s.popTxt.includes('OPPONENT') ? '#ff6b5b' : '#ffd23f';
+      g.strokeText(s.popTxt, W / 2, py); g.fillText(s.popTxt, W / 2, py);
+      g.restore();
+    }
+
+    // Subtle bottom guide for first 3.5 seconds only (clear of bottom-right Gift/Chat buttons!)
+    if (isPort && s.t < 210) {
+      const fade = s.t > 160 ? 1 - (s.t - 160) / 50 : 1;
+      g.globalAlpha = fade * 0.9;
+      const tipY = actualH - 46;
+      const tip = '◀▶ SLIDE BELOW TO MOVE  ·  FAST FLICK = 🌀 SPIN SHOT';
+      g.font = '800 10.5px system-ui, sans-serif';
+      const tw = Math.min(W - 140, g.measureText(tip).width + 22);
+      const tx = W / 2 - 28;
+      g.fillStyle = 'rgba(12, 18, 32, .82)';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(tx - tw / 2, tipY - 13, tw, 26, 13); else g.rect(tx - tw / 2, tipY - 13, tw, 26);
+      g.fill();
+      g.strokeStyle = 'rgba(255, 210, 122, .45)'; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = '#ffe599';
+      g.fillText(tip, tx, tipY + 0.5);
+    }
+    g.restore();
   },
   draw(g, s, names) {
     // the backyard: worn grass with bare earth where everyone stands, drawn once and kept

@@ -1,7 +1,7 @@
 /** The 3D picture of tag-game on the TV (src/arcade/video/views.js picks it). */
 import * as THREE from '../../../vendor/three.chitplay.min.js';
 import { basic, box, lights, std } from './common.js?v=20261120-0817';
-import { FURNITURE, TAG_COVER } from '../tag-game-core.js?v=20261120-0817';
+import { FURNITURE, LAPA_COVER, LAPA_DEN, TAG_COVER } from '../tag-game-core.js?v=20261120-0817';
 import { H as HOOP_H, SEAT_COLORS, W as HOOP_W } from '../lib.js?v=20261120-0817';
 
 /*
@@ -47,7 +47,7 @@ function tagGameView(mode) {
   // close enough that the house (or the hall) fills the picture
   camera.position.set(0, 6.3, 4.5); camera.lookAt(0, 0, 0.25);
   lights(scene, { sky: icy ? '#eef8ff' : '#fff4e0', ground: '#3a2c20', sun: 1.7 });
-  const halfX = 2.96, halfZ = 1.79, midZ = 0.18;
+  const halfX = house ? 4.6 : 3.85, halfZ = house ? 2.95 : 2.4, midZ = house ? 0.25 : 0.18;
   const plane = (w, d, mat, x, z, y = -0.07) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m; };
   const texMat = (kind, rx, ry) => { const t = floorTexture(kind); t.repeat.set(rx, ry); return std('#ffffff', { map: t, roughness: kind === 'carpet' ? 0.95 : 0.45 }); };
   const wallMat = std('#efe6d6', { roughness: 0.8 });
@@ -85,9 +85,16 @@ function tagGameView(mode) {
     // tall windows down the back wall and a chandelier's light over the middle
     for (let k = 0; k < 5; k++) { const win = box(0.42, 0.34, 0.02, std(icy ? '#cfefff' : '#ffe2a6', { emissive: icy ? '#5aa0c8' : '#b8833a', emissiveIntensity: 0.35 })); win.position.set(-2.2 + k * 1.1, 0.3, -halfZ + 0.01); scene.add(win); }
     const chand = new THREE.PointLight(icy ? '#e6f6ff' : '#ffe2b0', 1.1, 6); chand.position.set(0, 2.2, 0); scene.add(chand);
+    // Bright visible arena boundary curb on ALL 4 sides (icy cyan for Freeze Tag, warm gold for Tag) so court walls are unmistakable!
+    const curbMat = std(icy ? '#7be0ff' : '#ffd27a', { emissive: icy ? '#38bdf8' : '#d97706', emissiveIntensity: 0.45, roughness: 0.3 });
+    const bLeft = box(0.08, 0.12, halfZ * 2, curbMat); bLeft.position.set(-halfX + 0.04, 0.0, 0); scene.add(bLeft);
+    const bRight = box(0.08, 0.12, halfZ * 2, curbMat); bRight.position.set(halfX - 0.04, 0.0, 0); scene.add(bRight);
+    const bBack = box(halfX * 2, 0.12, 0.08, curbMat); bBack.position.set(0, 0.0, -halfZ + 0.04); scene.add(bBack);
+    const bFront = box(halfX * 2, 0.10, 0.08, curbMat); bFront.position.set(0, -0.01, halfZ - 0.04); scene.add(bFront);
   }
   const wood = (c) => std(c, { roughness: 0.7 });
-  const covers = TAG_COVER.map(([px, py], i) => {
+  const coverList = house ? LAPA_COVER : TAG_COVER;
+  const covers = coverList.map(([px, py], i) => {
     const x = (px - HOOP_W / 2) / 100, z = (py - HOOP_H / 2) / 100;
     const g = new THREE.Group();
     const add = (m, mx, my, mz) => { m.position.set(mx, my, mz); g.add(m); return m; };
@@ -131,26 +138,88 @@ function tagGameView(mode) {
     }
     g.position.set(x, -0.07, z); scene.add(g); return g;
   });
+  const makeBadgeTex = (txt, bg, border, fg) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 84;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(12, 6, 232, 52, 26); else ctx.rect(12, 6, 232, 52); ctx.fill();
+    ctx.strokeStyle = border; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = fg; ctx.font = '900 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, 128, 33);
+    ctx.beginPath(); ctx.moveTo(116, 58); ctx.lineTo(140, 58); ctx.lineTo(128, 78); ctx.closePath(); ctx.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const youTex = makeBadgeTex('YOU', 'rgba(18,14,32,.92)', '#ffd23f', '#ffd23f');
+  const hidTex = makeBadgeTex('🙈 HIDDEN', 'rgba(10,54,34,.94)', '#4ade80', '#bbf7d0');
+  const itTex = makeBadgeTex(house ? '🔦 SEEKER' : '👑 IT', 'rgba(160,20,36,.94)', '#ffd23f', '#fff3b0');
+  const helpTex = makeBadgeTex('❄️ HELP!', 'rgba(12,74,110,.94)', '#7df9ff', '#e0f2fe');
+  const safeTex = makeBadgeTex('🏠 SAFE!', 'rgba(120,66,12,.94)', '#ffd23f', '#fef08a');
+
+  // Hide & Seek special 3D features: Glowing Green Hide-Spot Rings, Golden DHAPPA Safe Den & 3D Flashlight Cone!
+  let hideSpotRings = [], denGroup = null, denRingMat = null, flashCone = null, flashMat = null;
+  if (house) {
+    hideSpotRings = coverList.map(([px, py]) => {
+      const mat = basic('#4ade80', { transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 6, 28), mat);
+      r.rotation.x = Math.PI / 2;
+      r.position.set((px - HOOP_W / 2) / 100, -0.04, (py - HOOP_H / 2) / 100);
+      scene.add(r);
+      return { r, mat, px, py };
+    });
+    // Classic Lapa Chupi "🏠 DHAPPA" Safe Den circle!
+    denGroup = new THREE.Group();
+    denRingMat = basic('#ffd23f', { transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+    const denRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 8, 36), denRingMat);
+    denRing.rotation.x = Math.PI / 2;
+    const denDisc = new THREE.Mesh(new THREE.CircleGeometry(0.40, 32), basic('#ffd23f', { transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+    denDisc.rotation.x = -Math.PI / 2;
+    const denTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeBadgeTex('🏠 DHAPPA', 'rgba(42,26,8,.92)', '#ffd23f', '#fef08a'), transparent: true, depthTest: false }));
+    denTag.scale.set(0.86, 0.28, 1); denTag.position.y = 0.65;
+    denGroup.add(denRing, denDisc, denTag);
+    denGroup.position.set((LAPA_DEN[0] - HOOP_W / 2) / 100, -0.03, (LAPA_DEN[1] - HOOP_H / 2) / 100);
+    scene.add(denGroup);
+
+    // Real 3D Seeker Flashlight Vision Cone projected across the house floor!
+    const coneGeo = new THREE.CircleGeometry(1.78, 22, -0.62, 1.24);
+    flashMat = basic('#ffe89a', { transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    flashCone = new THREE.Mesh(coneGeo, flashMat);
+    flashCone.rotation.x = -Math.PI / 2;
+    flashCone.position.y = 0.02;
+    flashCone.visible = false;
+    scene.add(flashCone);
+  }
+
   const makePlayer = (seat) => {
     const g = new THREE.Group();
-    const shirt = std(SEAT_COLORS[seat], { roughness: 0.72 });
-    const skin = std(['#e0ac69', '#c68642', '#8d5524', '#f1c27d'][seat % 4], { roughness: 0.8 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.2, 4, 8), shirt); body.position.y = 0.28;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), skin); head.position.y = 0.51;
+    const shirt = std(SEAT_COLORS[seat], { roughness: 0.65 });
+    const skin = std(['#e0ac69', '#c68642', '#8d5524', '#f1c27d'][seat % 4], { roughness: 0.78 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.21, 4, 8), shirt); body.position.y = 0.29;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 8), skin); head.position.y = 0.52;
     const legMat = std('#28313a', { roughness: 0.84 });
-    const legs = [-0.055, 0.055].map((lx) => { const l = box(0.055, 0.18, 0.07, legMat); l.position.set(lx, 0.09, 0.015); return l; });
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.16, 8), basic('#ffd23f')); hat.position.y = 0.68;
-    const badge = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.018, 6, 24), basic(SEAT_COLORS[seat]));
+    const legs = [-0.055, 0.055].map((lx) => {
+      const piv = new THREE.Group(); piv.position.set(lx, 0.18, 0);
+      const l = box(0.055, 0.18, 0.072, legMat); l.position.set(0, -0.09, 0.01);
+      piv.add(l); return piv;
+    });
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 8), basic('#ffd23f')); hat.position.y = 0.70;
+    const badge = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 6, 24), basic(SEAT_COLORS[seat]));
     badge.rotation.x = Math.PI / 2; badge.position.y = 0.02;
-    const ice = new THREE.Mesh(new THREE.SphereGeometry(0.29, 10, 8), std('#a7f2ff', { transparent: true, opacity: 0.48, roughness: 0.16, metalness: 0.12 }));
-    ice.position.y = 0.3;
-    g.add(body, head, ...legs, hat, badge, ice); scene.add(g);
-    g.userData = { body, shirt, hat, badge, ice, seat };
+    const ice = new THREE.Mesh(new THREE.SphereGeometry(0.31, 10, 8), std('#a7f2ff', { transparent: true, opacity: 0.52, roughness: 0.14, metalness: 0.15 }));
+    ice.position.y = 0.32;
+    const tagSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: youTex, transparent: true, depthTest: false }));
+    tagSpr.scale.set(0.68, 0.22, 1); tagSpr.position.y = 1.02; tagSpr.visible = false;
+    g.add(body, head, ...legs, hat, badge, ice, tagSpr); scene.add(g);
+    g.userData = { body, shirt, hat, badge, ice, legs, tagSpr, seat, walk: 0 };
     return g;
   };
   const people = Array.from({ length: 4 }, (_, i) => makePlayer(i));
-  // the camera rides behind and above your own player, so you move through the house (or the hall)
-  // instead of watching a map: closer in, following smoothly, still wide enough to see who is near
+
+  // Expanding 3D Tag / Freeze / Rescue Shockwave Ring!
+  const waveMat = basic('#ffd23f', { transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const wave = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.045, 8, 32), waveMat);
+  wave.rotation.x = Math.PI / 2; wave.visible = false; scene.add(wave);
+  let lastBurstAt = -99, waveT = 0;
+
   const cam = { x: 0, z: 0.25, ready: false };
   return {
     scene, camera,
@@ -158,24 +227,74 @@ function tagGameView(mode) {
       const me = s.players[mine] || s.players[0];
       const tx = me && Number.isFinite(me.x) ? (me.x - HOOP_W / 2) / 100 * 0.78 : 0;
       const tz = me && Number.isFinite(me.y) ? (me.y - HOOP_H / 2) / 100 * 0.78 : 0.25;
-      const k = cam.ready ? 1 - Math.exp(-(Number(dt) || 0.016) * 3.2) : 1;
+      const k = cam.ready ? 1 - Math.exp(-(Number(dt) || 0.016) * 3.8) : 1;
       cam.x += (tx - cam.x) * k; cam.z += (tz - cam.z) * k; cam.ready = true;
-      camera.position.set(cam.x, 4.3, cam.z + 3.3);
+      const isPort = camera.aspect < 1;
+      camera.position.set(cam.x, isPort ? (icy ? 7.6 : 7.2) : 4.3, cam.z + (isPort ? (icy ? 6.0 : 5.6) : 3.3));
       camera.lookAt(cam.x, 0, cam.z - 0.15);
-      // a hiding place rustles when the seeker gets close to whoever is inside it
+      const wantFov = isPort ? (icy ? 58 : 56) : 38;
+      if (Math.abs(camera.fov - wantFov) > 0.1) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
+
       const seeker = s.players[s.it];
+      // Hide & Seek 3D Flashlight Cone, Glowing Hide-Spot Rings & Golden DHAPPA Safe Den!
+      if (house) {
+        const isMeHider = mine !== s.it;
+        const showRings = isMeHider && me?.alive && !me.safe && (s.phase === 'hide' || !me.hidden);
+        hideSpotRings.forEach((h) => {
+          h.r.visible = showRings || (isMeHider && me?.hidden && Math.hypot(me.x - h.px, me.y - h.py) < 52);
+          if (!h.r.visible) return;
+          const inside = me && Math.hypot(me.x - h.px, me.y - h.py) < 48;
+          h.mat.color.set(inside ? '#22c55e' : '#4ade80');
+          h.mat.opacity = inside ? 0.85 : (0.28 + Math.sin(s.t * 0.14) * 0.14);
+          h.r.scale.setScalar(inside ? 1.08 + Math.sin(s.t * 0.2) * 0.05 : 1);
+        });
+        if (denGroup) {
+          const denOpen = s.phase === 'seek' && s.phaseTicks >= 60 * 5;
+          denGroup.visible = s.phase === 'seek';
+          denRingMat.opacity = denOpen ? (0.58 + Math.sin(s.t * 0.18) * 0.28) : 0.18;
+          denGroup.scale.setScalar(denOpen ? 1.05 + Math.sin(s.t * 0.16) * 0.06 : 0.85);
+        }
+        if (flashCone && seeker && Number.isFinite(seeker.x)) {
+          flashCone.visible = s.phase === 'seek';
+          flashCone.position.set((seeker.x - HOOP_W / 2) / 100, 0.015, (seeker.y - HOOP_H / 2) / 100);
+          flashCone.rotation.z = -(seeker.dir ?? -Math.PI / 2);
+          const spottedNow = s.players.some((p, idx) => idx !== s.it && p.alive && !p.safe && s.t - (p.spotAt || -999) < 25);
+          flashMat.color.set(spottedNow ? '#ff5a5f' : '#ffe89a');
+          flashMat.opacity = spottedNow ? 0.42 : 0.24;
+        }
+      }
+
+      // Furniture rustles when seeker nears ANY hidden player (fixed LAPA_COVER index bug!)
       covers.forEach((c) => { c.rotation.z = 0; });
       if (house && seeker && s.phase === 'seek') s.players.forEach((p, i) => {
-        if (i === s.it || !p.hidden || !p.alive) return;
+        if (i === s.it || !p.hidden || !p.alive || !Number.isFinite(p.x)) return;
         const near = Math.hypot(seeker.x - p.x, seeker.y - p.y);
-        if (near > 170) return;
+        if (near > 175) return;
         let best = null, bd = Infinity;
-        TAG_COVER.forEach(([cx, cy], j) => { const d = Math.hypot(cx - p.x, cy - p.y); if (d < bd) { bd = d; best = j; } });
-        if (best != null) covers[best].rotation.z = Math.sin(s.t * 0.9 + i) * (near < 100 ? 0.05 : 0.025);
+        coverList.forEach(([cx, cy], j) => { const d = Math.hypot(cx - p.x, cy - p.y); if (d < bd) { bd = d; best = j; } });
+        if (best != null && covers[best]) covers[best].rotation.z = Math.sin(s.t * 0.9 + i) * (near < 100 ? 0.08 : 0.04);
       });
+
+      // Tag / Freeze / Rescue 3D Shockwave Ring!
+      if (s.burstAt != null && s.burstAt !== lastBurstAt) {
+        lastBurstAt = s.burstAt;
+        wave.position.set((s.burstX - HOOP_W / 2) / 100, 0.12, (s.burstY - HOOP_H / 2) / 100);
+        waveMat.color.set(s.burstCol || '#ffd23f');
+        waveT = 0.42;
+      }
+      if (waveT > 0) {
+        waveT = Math.max(0, waveT - dt);
+        const f = 1 - waveT / 0.42;
+        wave.visible = true;
+        wave.scale.setScalar(0.8 + f * 3.4);
+        waveMat.opacity = (waveT / 0.42) * 0.88;
+      } else wave.visible = false;
+
       s.players.forEach((p, i) => {
         const m = people[i], u = m.userData;
-        const concealed = (mode === 'lapa-chupi' && p.hidden) || !p.alive
+        const isMine = i === mine;
+        // Let YOU see your own semi-transparent silhouette while hidden so you never lose track of yourself!
+        const concealed = (mode === 'lapa-chupi' && p.hidden && !isMine) || !p.alive
           || !Number.isFinite(p.x) || !Number.isFinite(p.y);
         m.visible = !concealed;
         if (concealed) return;
@@ -183,11 +302,38 @@ function tagGameView(mode) {
         m.position.set(x, 0, z);
         const speed = Math.hypot(p.vx || 0, p.vy || 0);
         if (speed > 1) m.rotation.y = Math.atan2(p.vx, p.vy);
-        m.position.y = speed > 1 ? Math.abs(Math.sin(s.t * 0.45 + i)) * 0.035 : 0;
+        m.position.y = speed > 1 ? Math.abs(Math.sin(s.t * 0.45 + i)) * 0.04 : 0;
+        // Animated running legs!
+        u.walk += dt * Math.min(18, speed / 12);
+        const legSwing = speed > 4 ? Math.sin(u.walk) * 0.65 : 0;
+        u.legs[0].rotation.x = legSwing; u.legs[1].rotation.x = -legSwing;
+
         u.hat.visible = i === s.it;
-        u.badge.material.color.set(i === s.it ? '#ffd23f' : SEAT_COLORS[i]);
+        u.badge.material.color.set(i === s.it ? '#ffd23f' : isMine ? '#ffffff' : SEAT_COLORS[i]);
         u.ice.visible = !!p.frozen;
         u.shirt.color.set(p.frozen ? '#75d9f0' : SEAT_COLORS[i]);
+        u.shirt.transparent = !!(isMine && p.hidden);
+        u.shirt.opacity = isMine && p.hidden ? 0.45 : 1;
+
+        // Crisp floating 3D role marker: 🔦 SEEKER / 👑 IT / ❄️ HELP! / 🏠 SAFE! / 🙈 HIDDEN / YOU
+        if (i === s.it) {
+          u.tagSpr.visible = true; u.tagSpr.material.map = itTex;
+          u.tagSpr.position.y = 1.04 + Math.sin(s.t * 0.14) * 0.05;
+        } else if (p.safe) {
+          u.tagSpr.visible = true; u.tagSpr.material.map = safeTex;
+          u.tagSpr.position.y = 1.02 + Math.sin(s.t * 0.16) * 0.05;
+        } else if (p.frozen) {
+          u.tagSpr.visible = true; u.tagSpr.material.map = helpTex;
+          u.tagSpr.position.y = 0.98 + Math.sin(s.t * 0.18) * 0.06;
+        } else if (isMine && p.hidden) {
+          u.tagSpr.visible = true; u.tagSpr.material.map = hidTex;
+          u.tagSpr.position.y = 0.98 + Math.sin(s.t * 0.12) * 0.04;
+        } else if (isMine) {
+          u.tagSpr.visible = true; u.tagSpr.material.map = youTex;
+          u.tagSpr.position.y = 0.98 + Math.sin(s.t * 0.12) * 0.04;
+        } else {
+          u.tagSpr.visible = false;
+        }
       });
       for (let i = s.players.length; i < people.length; i++) people[i].visible = false;
     },

@@ -233,6 +233,82 @@ function levelMove(s, moves, rng, L) {
   return choice;
 }
 
+/** A square's name: 0 → a8, 63 → h1. */
+const sqName = (i) => `${'abcdefgh'[X(i)]}${8 - Y(i)}`;
+/** A move in standard notation (e4, Nf3, exd5, O-O, e8=Q+, Qxf7#), worked out before it is played. */
+function sanOf(s, m) {
+  const piece = s.b[m.f].toUpperCase();
+  const capture = s.b[m.t] !== '.' || !!m.ep;
+  let san;
+  if (m.castle) san = X(m.t) === 6 ? 'O-O' : 'O-O-O';
+  else if (piece === 'P') san = `${capture ? `${'abcdefgh'[X(m.f)]}x` : ''}${sqName(m.t)}${m.q ? `=${m.q}` : ''}`;
+  else {
+    // two pieces of a kind that could both go there: say which (by file, else by rank, else both)
+    const twins = legal(s, s.p).filter(o => o.t === m.t && o.f !== m.f && s.b[o.f] === s.b[m.f]);
+    let from = '';
+    if (twins.length) {
+      if (!twins.some(o => X(o.f) === X(m.f))) from = 'abcdefgh'[X(m.f)];
+      else if (!twins.some(o => Y(o.f) === Y(m.f))) from = String(8 - Y(m.f));
+      else from = sqName(m.f);
+    }
+    san = `${piece}${from}${capture ? 'x' : ''}${sqName(m.t)}`;
+  }
+  const n = step(s, m);
+  if (inCheck(n.b, n.p)) san += legal(n, n.p).length ? '+' : '#';
+  return san;
+}
+/**
+ * After the game: how good was each move? Every position is looked at again (two half-moves deep,
+ * plus captures until quiet) and the move played is compared with the best one found.
+ * gradeMove gives one half-move: { san, seat, loss (centipawns), mark: 'best'|'good'|'inaccuracy'|'mistake'|'blunder' },
+ * and, per side, an accuracy from 0 to 100.
+ */
+export function gradeMove(h) {
+  deadline = Infinity; stopped = false;
+  const pos = { b: h.b.split(''), c: h.c, ep: h.ep, p: h.p, half: h.half };
+  const moves = legal(pos, pos.p);
+  if (!moves.length) return null;
+  const score = (m) => -search(step(pos, m), 1, -Infinity, Infinity, true, 1);
+  let bestV = -Infinity, played = null, bestM = null;
+  for (const m of moves) {
+    const v = score(m);
+    if (v > bestV) { bestV = v; bestM = m; }
+    if (m.f === h.m.f && m.t === h.m.t && (m.q || '') === (h.m.q || '')) played = v;
+  }
+  if (played == null) played = bestV;
+  // a won position stays won: being far ahead, a smaller win is no mistake
+  const cap = (v) => Math.max(-1500, Math.min(1500, v));
+  const loss = Math.max(0, cap(bestV) - cap(played));
+  const mark = loss >= 300 ? 'blunder' : loss >= 150 ? 'mistake' : loss >= 70 ? 'inaccuracy' : loss <= 10 ? 'best' : 'good';
+  // the best move found, in notation too, so the review can show it
+  return { san: h.san, seat: h.p, loss, mark, best: bestM ? { f: bestM.f, t: bestM.t, san: sanOf(pos, bestM) } : null };
+}
+/** Accuracy from 0 to 100 for each side: each move's share of a perfect move, averaged (roughly as the big sites do). */
+export function accuracyOf(graded) {
+  return [0, 1].map((seat) => {
+    const mine = graded.filter(x => x && x.seat === seat);
+    if (!mine.length) return null;
+    return Math.round(mine.reduce((t, x) => t + 100 * Math.exp(-x.loss / 250), 0) / mine.length);
+  });
+}
+/**
+ * A draw offered to the computer (seat): it agrees when it is not better, the way a person would,
+ * and never in the first ten moves (a draw then is no game at all).
+ */
+export function acceptsDraw(s, seat) {
+  if (s.end || (s.san?.length || 0) < 20) return false;
+  deadline = Infinity; stopped = false;
+  const pos = { b: s.b, c: s.c, ep: s.ep, p: s.p, half: s.half };
+  // how the position looks for the computer, a little deeper than a glance
+  const v = search(pos, 2, -Infinity, Infinity, true, 0);
+  return (s.p === seat ? v : -v) <= 40;
+}
+/** The whole game at once (tests; the app grades move by move so the screen never stalls). */
+export function review(s) {
+  const moves = (s.hist || []).map(gradeMove).filter(Boolean);
+  return { moves, accuracy: accuracyOf(moves) };
+}
+
 /** A chess clock: "300" is five minutes each, "180+2" three minutes and two seconds back after every move. */
 export const CLOCKS = [['', 'No clock'], ['60', '1 min'], ['180+2', '3 + 2'], ['300', '5 min'], ['600', '10 min'], ['900+10', '15 + 10']];
 function clockOf(text) {
@@ -259,6 +335,12 @@ export default {
   moves: (s, seat) => legal(s, seat),
   apply(s, seat, m) {
     const capture = s.b[m.t] !== '.' || !!m.ep;
+    // the move list (and the position before it, for the review after the game)
+    const san = sanOf(s, m);
+    if (!Array.isArray(s.san)) s.san = [];
+    if (!Array.isArray(s.hist)) s.hist = [];
+    s.san.push(san);
+    s.hist.push({ b: s.b.join(''), c: s.c, ep: s.ep, p: s.p, half: s.half, m: { f: m.f, t: m.t, q: m.q || '' }, san });
     const n = step(s, m);
     Object.assign(s, { b: n.b, c: n.c, ep: n.ep, p: n.p, half: n.half, last: { f: m.f, t: m.t } });
     const key = keyOf(s);
@@ -278,7 +360,7 @@ export default {
     return { scores: w < 0 ? [0, 0] : w === 0 ? [1, 0] : [0, 1], winners: w < 0 ? [] : [w], note: s.end.why };
   },
   // sends only what the board and the panel need: the repetition table can grow long
-  view: (s) => ({ b: s.b, p: s.p, last: s.last, end: s.end, check: inCheck(s.b, s.p), clock: s.clock ? { left: s.clock.left.slice(), inc: s.clock.inc } : null, level: s.level }),
+  view: (s) => ({ b: s.b, p: s.p, last: s.last, end: s.end, check: inCheck(s.b, s.p), clock: s.clock ? { left: s.clock.left.slice(), inc: s.clock.inc } : null, level: s.level, san: s.san || [] }),
   bot(s, seat, rng, moves) {
     const L = levelOf(s.level);
     if (L) return levelMove(s, moves, rng, L);
@@ -306,6 +388,8 @@ export default {
       title: turnLine(ctx, v.check ? 'you are in check' : 'tap a piece, then a square'),
       lead,
       players: strip(ctx, ['#efe8d8', '#5a5a5a'], p => `${p ? 'Black' : 'White'}${taken[p] ? ` · ${taken[p]}` : ''}${(p ? -edge : edge) > 0 ? ` · +${p ? -edge : edge}` : ''}`),
+      // for the app's player bars (Chess.com style): what each side took, and by how much it leads
+      chess: { taken, ahead: [Math.max(0, edge), Math.max(0, -edge)] },
     };
   },
 };

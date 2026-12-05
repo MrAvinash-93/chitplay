@@ -46,6 +46,8 @@ export function simulate(coins, seat, shot) {
   bodies.push(striker);
   const frames = [];
   const sunk = [];
+  // the knocks worth hearing: [frame, how hard 0…1], so the replay can clack at the right moment
+  const hits = [];
   let touched = false;
   const limit = 120 * 14;
   for (let n = 0; n < limit; n++) {
@@ -86,6 +88,7 @@ export function simulate(coins, seat, shot) {
         a.vx -= (imp / massA) * nx; a.vy -= (imp / massA) * ny;
         b.vx += (imp / massB) * nx; b.vy += (imp / massB) * ny;
         if (a.id === 'S' || b.id === 'S') touched = true;
+        if (rel > 0.25 && hits.length < 60 && hits[hits.length - 1]?.[0] !== frames.length) hits.push([frames.length, Math.round(Math.min(1, rel / 3) * 100) / 100]);
         moving = true;
       }
     }
@@ -94,7 +97,7 @@ export function simulate(coins, seat, shot) {
   }
   frames.push(bodies.map(b => (b.sunk ? null : [Math.round(b.x * 1000), Math.round(b.y * 1000)])));
   const left = bodies.filter(b => !b.sunk && b.id !== 'S').map(({ id, x, y }) => ({ id, x, y }));
-  return { left, sunk, frames, ids: bodies.map(b => b.id), touched };
+  return { left, sunk, frames, ids: bodies.map(b => b.id), touched, hits };
 }
 
 /** A free spot near the centre for a coin that comes back. */
@@ -109,8 +112,95 @@ function freeSpot(coins, rng) {
 const count = (coins, color) => coins.filter(c => colorOf(c.id) === color).length;
 const finishable = (coins) => !coins.some(c => c.id === 'q');
 
+/**
+ * Lucky Shot (the app's daily bonus): a few coins lie near the pockets, set out the same way for
+ * everyone on the same day (seed). Three shots; every coin in is worth ChitPlay coins.
+ */
+export const LUCKY = { w: 10, b: 5, q: 25, shots: 3 };
+function luckyRack(seed) {
+  let n = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
+  const rnd = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  const coins = [];
+  const ids = ['q', 'w1', 'w2', 'w3', 'b1', 'b2', 'b3'];
+  for (const id of ids) {
+    for (let tries = 0; tries < 200; tries++) {
+      // near a pocket (the far two more often), never on or behind the striker's line
+      const [px, py] = POCKETS[rnd() < 0.7 ? Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 2)];
+      const d = 0.16 + rnd() * 0.34, a = rnd() * Math.PI * 2;
+      const x = px + Math.cos(a) * d, y = py + Math.sin(a) * d;
+      if (Math.abs(x) > WALL - R * 1.5 || Math.abs(y) > WALL - R * 1.5 || y > BASE_Y - 0.14) continue;
+      if (POCKETS.some(([qx, qy]) => Math.hypot(x - qx, y - qy) < POCKET_R + R * 1.6)) continue;
+      if (coins.some(c => Math.hypot(c.x - x, c.y - y) < R * 2.6)) continue;
+      coins.push({ id, x, y });
+      break;
+    }
+  }
+  return coins;
+}
+function luckyShot(s, seat, r) {
+  const got = r.sunk.filter(id => id !== 'S');
+  const gained = got.reduce((t, id) => t + (id === 'q' ? LUCKY.q : LUCKY[colorOf(id)]), 0);
+  s.reward = (s.reward || 0) + gained;
+  s.note = r.sunk.includes('S') ? (gained ? `+${gained} · the striker went in` : 'The striker went in') : gained ? `+${gained}` : 'No coin that time';
+  const events = [{ k: 'shot', seat }];
+  if (got.includes('q')) events.push({ k: 'capture', seat });
+  if (s.turns >= LUCKY.shots || !s.coins.length) {
+    s.won = seat;
+    s.scoreOut = [s.reward, 0];
+  }
+  return events;
+}
+
+/** Freestyle's points: what each coin is worth, and what a foul costs. */
+export const FREE = { w: 20, b: 10, q: 50, foul: 10 };
+/**
+ * A Freestyle shot: every coin in scores for the shooter (white 20, black 10). The queen scores 50 once
+ * covered, by any coin on the same shot or the next; uncovered she goes back. Sinking the striker costs
+ * 10 and ends the turn. A coin in shoots again. When the coins are gone (or after 80 shots), most points wins.
+ */
+function freestyle(s, seat, r, rng) {
+  const events = [{ k: 'shot', seat }];
+  if (!Array.isArray(s.points)) s.points = [0, 0];
+  const putBack = (id) => { const at = freeSpot(s.coins, rng); s.coins.push({ id, ...at }); };
+  const coins = r.sunk.filter(id => id !== 'S' && id !== 'q');
+  const foul = r.sunk.includes('S');
+  const gotQueen = r.sunk.includes('q');
+  let gained = coins.reduce((t, id) => t + FREE[colorOf(id)], 0);
+  s.note = '';
+  if (gotQueen && !foul) {
+    // covered on the same shot, or nothing left on the board to cover her with: hers at once
+    if (coins.length || !s.coins.length) { gained += FREE.q; s.queen = seat; s.note = `Queen covered! +${FREE.q}`; events.push({ k: 'capture', seat }); }
+    else { s.cover = seat; s.note = 'Queen in: pocket any coin next shot to keep her (+50).'; }
+  } else if (gotQueen) putBack('q');
+  else if (s.cover === seat) {
+    if (coins.length && !foul) { gained += FREE.q; s.queen = seat; s.note = `Queen covered! +${FREE.q}`; events.push({ k: 'capture', seat }); }
+    else { putBack('q'); s.note = 'Not covered: the queen goes back.'; }
+    s.cover = -1;
+  }
+  if (foul) {
+    gained -= FREE.foul;
+    s.note = `Foul: the striker went in. −${FREE.foul}`;
+    events.push({ k: 'foul', seat });
+    if (s.cover === seat) { putBack('q'); s.cover = -1; }
+  }
+  s.points[seat] = Math.max(0, s.points[seat] + gained);
+  if (gained > 0 && !s.note) s.note = `+${gained}`;
+  const over = (!s.coins.length && s.cover < 0) || s.turns >= 80;
+  if (over) {
+    s.won = s.points[0] === s.points[1] ? seat : s.points[0] > s.points[1] ? 0 : 1;
+    s.scoreOut = s.points.slice();
+    return events;
+  }
+  if (!((coins.length || (gotQueen && !foul)) && !foul)) s.p = 1 - seat;
+  return events;
+}
+
 export default {
-  init: () => ({ coins: rack(), p: 0, queen: -1, cover: -1, won: -1, shot: 0, frames: null, ids: null, note: '', scoreOut: null, turns: 0 }),
+  // skill: the computer's level (easy, normal, hard), from the game's settings
+  init: ({ opts } = {}) => ({ coins: opts?.style === 'lucky' ? luckyRack(Number(opts?.seed) || 1) : rack(), p: 0, queen: -1, cover: -1, won: -1, shot: 0, frames: null, ids: null, note: '', scoreOut: null, turns: 0, skill: ['easy', 'normal', 'hard'].includes(opts?.level) ? opts.level : 'normal',
+    // Freestyle (as in Carrom Pool): any coin counts, white 20, black 10, the queen 50 once covered
+    // Lucky Shot: the app's daily bonus (see LUCKY)
+    style: ['free', 'lucky'].includes(opts?.style) ? opts.style : 'classic', points: [0, 0], reward: 0 }),
   active: (s) => (s.won >= 0 ? [] : [s.p]),
   moves: () => [{ aim: 1 }],
   // the shot is free-form: tidied up and kept within the rules here
@@ -126,6 +216,9 @@ export default {
     s.turns += 1;
     s.frames = r.frames;
     s.ids = r.ids;
+    s.hits = r.hits;
+    if (s.style === 'free') return freestyle(s, seat, r, rng);
+    if (s.style === 'lucky') return luckyShot(s, seat, r);
     const mine = mineColor(seat), foe = seat === 0 ? 'b' : 'w';
     const gotMine = r.sunk.filter(id => colorOf(id) === mine).length;
     const gotQueen = r.sunk.includes('q');
@@ -173,11 +266,13 @@ export default {
     if (!again) s.p = 1 - seat;
     return events;
   },
-  result: (s) => (s.won < 0 ? null : { scores: s.scoreOut, winners: [s.won], note: 'One point for each coin the loser has left, three for the queen.' }),
+  result: (s) => (s.won < 0 ? null : { scores: s.scoreOut, winners: [s.won], note: s.style === 'lucky' ? `Lucky Shot: +${s.reward || 0} coins. Come back tomorrow for another.` : s.style === 'free' ? `Freestyle: white ${FREE.w}, black ${FREE.b}, the queen ${FREE.q}. Most points wins.` : 'One point for each coin the loser has left, three for the queen.' }),
   // takes the shot a simple ghost-coin aim thinks is best, with a human-sized wobble
   bot(s, seat, rng) {
     const color = mineColor(seat);
-    const targets = s.coins.filter(c => colorOf(c.id) === color || (c.id === 'q' && s.queen < 0));
+    const free = s.style === 'free';
+    // Freestyle: every coin is a target (white first: it is worth more)
+    const targets = s.coins.filter(c => free || colorOf(c.id) === color || (c.id === 'q' && s.queen < 0));
     const options = [];
     const sy = baseY(seat);
     for (const c of targets) {
@@ -196,17 +291,66 @@ export default {
     }
     const blast = { x: (rng() - 0.5) * BASE_X, a: seat === 0 ? -Math.PI / 2 : Math.PI / 2, p: 0.85 };
     if (!options.length) return blast;
-    const top = best(options, o => o.value, rng);
-    return { x: top.x, a: top.a + (rng() - 0.5) * 0.06, p: top.p };
+    /*
+     * Then it plays the most promising shots out in its head (the same physics as the real shot) and
+     * keeps the one that does best: its own coins in, the queen taken when it can be covered, no foul,
+     * none of the other player's coins in. Thirty shots: quick enough on a phone (a few ms each).
+     */
+    const foe = color === 'w' ? 'b' : 'w';
+    const tryShots = options.sort((p, q) => q.value - p.value).slice(0, 24);
+    for (const o of tryShots.slice(0, 3)) for (let j = 0; j < 2; j++) tryShots.push({ x: o.x, a: o.a + (rng() - 0.5) * 0.05, p: Math.min(1, Math.max(0.2, o.p + (rng() - 0.5) * 0.2)), value: o.value });
+    tryShots.push(blast);
+    const mineLeft = count(s.coins, color);
+    const score = (shot) => {
+      const r = simulate(s.coins, seat, shot);
+      if (free) {
+        const got = r.sunk.filter(id => id !== 'S' && id !== 'q');
+        const foulF = r.sunk.includes('S');
+        let fv = got.reduce((t, id) => t + FREE[colorOf(id)], 0) / 10 - (foulF ? 3 : 0) + (r.touched ? 0 : -0.5);
+        if (r.sunk.includes('q') && !foulF) fv += got.length ? FREE.q / 10 : 2;
+        if (s.cover === seat && !got.length) fv -= FREE.q / 10;
+        return fv + o0(shot.value) * 0.3;
+      }
+      const mine = r.sunk.filter(id => colorOf(id) === color).length;
+      const theirs = r.sunk.filter(id => colorOf(id) === foe).length;
+      const queen = r.sunk.includes('q');
+      const foul = r.sunk.includes('S');
+      let v = mine * 10 - theirs * 6 - (foul ? 14 : 0) + (r.touched ? 0 : -2);
+      if (queen && !foul) v += mine ? 12 : mineLeft > 1 ? 5 : -3;   // covered at once is best; alone, it must be covered next shot
+      if (s.cover === seat && !mine) v -= 6;                        // the queen waiting to be covered goes back
+      if (mine && mine >= mineLeft && !finishable(r.left)) v -= 8;   // the last coin before the queen comes back
+      return v + o0(shot.value) * 0.5;
+    };
+    const o0 = (x) => (Number.isFinite(x) ? x : 0);
+    const ranked = tryShots.map(shot => ({ shot, v: score(shot) + rng() * 0.3 })).sort((p, q) => q.v - p.v);
+    // the level: easy often takes its second or third idea and has a shaky hand; hard is nearly exact
+    const skill = s.skill || 'normal';
+    const pick = skill === 'easy' ? ranked[Math.min(ranked.length - 1, Math.floor(rng() * 3))] : ranked[0];
+    const wobble = skill === 'easy' ? 0.16 : skill === 'hard' ? 0.025 : 0.06;
+    const top = pick.shot;
+    return { x: top.x, a: top.a + (rng() - 0.5) * wobble, p: top.p };
   },
   ui(v, ctx) {
     const left = [count(v.coins, 'w'), count(v.coins, 'b')];
     const queen = v.queen >= 0 ? `👑 ${who(ctx, v.queen)} has the queen` : v.cover >= 0 ? `👑 ${who(ctx, v.cover)} must cover the queen on this shot` : '👑 The queen is still on the board';
+    const free = v.style === 'free';
+    if (v.style === 'lucky') {
+      const shots = Math.max(0, LUCKY.shots - (v.turns || 0));
+      return {
+        title: `🍀 Lucky Shot · ${shots} shot${shots === 1 ? '' : 's'} left`,
+        lead: `${v.note ? `${v.note} · ` : ''}⚪ ${LUCKY.w} · ⚫ ${LUCKY.b} · 👑 ${LUCKY.q} coins`,
+        aim: ctx.active.includes(ctx.me),
+        // only you play: one card, with what you've won so far
+        players: strip(ctx, ['#f4ead5', '#3a2a1c'], () => `💰 ${v.reward || 0} · 🎯 ${shots} left`).slice(0, 1),
+      };
+    }
     return {
-      title: turnLine(ctx, 'aim and shoot'),
-      lead: `${v.note ? `${v.note} · ` : ''}${queen}`,
+      title: turnLine(ctx, free ? 'any coin counts' : 'aim and shoot'),
+      lead: `${v.note ? `${v.note} · ` : ''}${free ? `⚪ ${FREE.w} · ⚫ ${FREE.b} · 👑 ${FREE.q} · ` : ''}${queen}`,
       aim: ctx.active.includes(ctx.me),
-      players: strip(ctx, ['#f4ead5', '#3a2a1c'], p => `${p ? '⚫' : '⚪'} ${left[p]} left${v.queen === p ? ' · 👑' : ''}`),
+      players: free
+        ? strip(ctx, ['#f4ead5', '#3a2a1c'], p => `⭐ ${v.points?.[p] || 0} pts${v.queen === p ? ' · 👑' : ''}`)
+        : strip(ctx, ['#f4ead5', '#3a2a1c'], p => `${p ? '⚫' : '⚪'} ${left[p]} left${v.queen === p ? ' · 👑' : ''}`),
     };
   },
 };

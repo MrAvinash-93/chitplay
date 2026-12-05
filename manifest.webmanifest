@@ -1,13 +1,13 @@
 {
-  "name": "CHITPLAY",
-  "short_name": "CHITPLAY",
-  "description": "Ludo, Chess, Carrom, Call Break and 47 free games in 3D. Play the computer, online or with friends.",
+  "name": "ChitPlay — 46+ Free Games",
+  "short_name": "ChitPlay",
+  "description": "Play 46+ free board, card, arcade & puzzle games instantly in your browser vs AI Champions — plus official ChitPlay Android App.",
   "start_url": "./?source=pwa",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
-  "background_color": "#140b07",
-  "theme_color": "#140b07",
+  "background_color": "#08070a",
+  "theme_color": "#08070a",
   "categories": [
     "games",
     "entertainment"

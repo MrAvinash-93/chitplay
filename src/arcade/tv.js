@@ -5,7 +5,7 @@
  */
 import { hintsLeft, showHint } from './hint.js?v=20261120-0817';
 import { is2d } from './view-mode.js?v=20261120-0817';
-import { adBreak } from './ad-breaks.js?v=20261120-0817';
+import { adBreak } from './ad-breaks.js?v=20261124-0040';
 import { resultAd, sideAd } from './ads.js?v=20261120-0817';
 import { myTableSize } from '../net/party.js?v=20261120-0817';
 import { W, H, TICK } from './video/lib.js?v=20261120-0817';
@@ -15,17 +15,23 @@ import { MOMENT, linesFor } from './talk.js?v=20261120-0817';
 import { clearSaved, isReload, loadSaved, saveGame } from './resume.js?v=20261120-0817';
 import { ask, confirmSpend } from './dialog.js?v=20261120-0817';
 import { hotPrompt, resultImage, shareResult, suggestionRow } from './share.js?v=20261120-0817';
-import { profile } from '../persistence/profile-store.js?v=20261120-0817';
+import { formatCP, profile } from '../persistence/profile-store.js?v=20261120-0817';
+import { faceHtml } from './photo.js?v=20261205-2025';
+import { portraitSvg } from '../world/character-looks.js?v=20261124-0040';
+import { getBotsForCountry } from '../app/bots-data.js?v=20261124-0040';
 import { reminderSettings, reminderSupported, setReminder } from './reminder.js?v=20261120-0817';
+import { activeGameThemeMeta } from './game-cosmetics.js?v=20261120-0817';
+import { buildOpponentSocialCard, showRichRematchModal, showOpponentLeftModal } from '../app/match-social.js?v=20261124-0040';
 
 const V = '?v=20261120-0817';
-const SEND_EVERY = 3;
+const SEND_EVERY = 2;
 const PUBLIC_WAIT_MS = 15000;
 // the TV's picture: sharper on a computer, and sharper still on a big monitor where it is shown large
 // on a phone the picture follows the screen's sharpness too (a retina phone at 1 looked soft and jagged),
 // held back on phones with little memory so the game stays smooth
+const LOW_SPEC_MOBILE = !matchMedia('(pointer: fine)').matches && ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
 const SCALE = matchMedia('(pointer: fine)').matches ? (Math.max(screen.width, screen.height) >= 1600 ? 2 : 1.5)
-  : ((window.devicePixelRatio || 1) >= 2 && (navigator.deviceMemory || 4) >= 4 ? 2 : (window.devicePixelRatio || 1) >= 1.5 ? 1.5 : 1);       // ticks between pictures sent to friends: twenty a second
+  : (LOW_SPEC_MOBILE ? 1 : Math.min(1.25, window.devicePixelRatio || 1));       // capped on mobile for locked 60fps & battery life
 const KEYS = [
   { KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', Space: 'a', KeyF: 'a' },
   { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', Enter: 'a', KeyL: 'a' },
@@ -47,8 +53,19 @@ export async function runTv(ctx) {
   const lines = linesFor(game.slug, LANG);
 
   /* the screen itself: on the TV in the room, and on its own when a phone wants it bigger */
+  // the Android app: the picture is as wide as the phone (no black bars at the sides). The 3D scene is drawn
+  // that wide; the game's own drawing (W × H) stays in the middle, and taps are read the same way.
+  // Games answered on a keypad keep W × H: their keys sit beside the picture.
+  const WIDE = !(logic.keypad || logic.choices);
+  const isPortrait = innerHeight > innerWidth;
+  const long = Math.max(innerWidth, innerHeight), short = Math.max(1, Math.min(innerWidth, innerHeight));
+  const WW = WIDE ? (isPortrait ? W : Math.round(Math.min(W * 1.6, Math.max(W, H * long / short)))) : W;
+  const HH = (WIDE && isPortrait) ? Math.round(W * (long / short)) : H;
+  const OX = (WIDE && !logic.fullCanvas) ? (WW - W) / 2 : 0;
+  const OY = (WIDE && isPortrait && !logic.fullCanvas) ? Math.round((HH - H) / 2) : 0;
   const canvas = document.createElement('canvas');
-  canvas.width = W * SCALE; canvas.height = H * SCALE;
+  canvas.width = WW * SCALE; canvas.height = HH * SCALE;
+  if (!isPortrait && WIDE) canvas.style.aspectRatio = `${WW} / ${HH}`;
   canvas.className = `tvcanvas${logic.swipe ? ' tvcanvas--swipe' : ''}`;
   const g = canvas.getContext('2d');
   let r3 = null, view = null;
@@ -56,11 +73,11 @@ export async function runTv(ctx) {
     const THREE = await import('../vendor/three.chitplay.min.js');
     view = await viewing;
     if (view) {
-      r3 = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      r3 = new THREE.WebGLRenderer({ antialias: !LOW_SPEC_MOBILE, powerPreference: LOW_SPEC_MOBILE ? 'default' : 'high-performance' });
       r3.setPixelRatio(1);
-      r3.setSize(W * SCALE, H * SCALE, false);
+      r3.setSize(WW * SCALE, HH * SCALE, false);
       r3.outputColorSpace = THREE.SRGBColorSpace;
-      view.camera.aspect = W / H;
+      view.camera.aspect = WW / HH;
       view.camera.updateProjectionMatrix();
       // real shadows on the ground, where the phone has the power for them (the same phones that get the sharp picture)
       if (SCALE >= 1.5) { r3.shadowMap.enabled = true; r3.shadowMap.type = THREE.PCFSoftShadowMap ?? 2; }
@@ -71,7 +88,27 @@ export async function runTv(ctx) {
   // big on a computer, and on a phone held sideways, where the TV in the room would be too small to play
   // the house and hall games fill the screen: you play in the house, not on the TV in the room
   const roomGame = ['lapa-chupi', 'baraf-pani', 'pakda-padi'].includes(game?.slug);
-  let big = !story || roomGame || matchMedia('(pointer: fine) and (min-width: 900px)').matches || matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
+  // ChitPlay Website: always use full-screen responsive Android app-full layout for all TV/Arcade/Puzzle games
+  const APP = true;
+  document.body.classList.toggle('app-full', APP);
+  // the game's own colour glows in the strips beside the picture (arcade.css)
+  const applyTvCosmeticCss = () => {
+    const meta = activeGameThemeMeta(game.slug);
+    if (APP && (meta.accent || game.accent)) document.body.style.setProperty('--game-accent', meta.accent || game.accent);
+    canvas.style.filter = meta.canvasFilter || '';
+  };
+  const syncTvCosmetic = () => {
+    applyTvCosmeticCss();
+    if (state) paint(1.2); // Snap live 3D sky/tunnel/car/plane theme immediately even while paused!
+  };
+  const onCoinsUpdated = (e) => {
+    const val = e?.detail?.coins ?? profile.coins;
+    syncTvCpBadge(val);
+  };
+  applyTvCosmeticCss();
+  addEventListener('chitplay:cosmetic', syncTvCosmetic);
+  addEventListener('chitplay:coins-changed', onCoinsUpdated);
+  let big = !story || roomGame || APP ||matchMedia('(pointer: fine) and (min-width: 900px)').matches || matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
   if (big) document.body.classList.add('tv-full');
   document.body.classList.toggle('tv-roomgame', roomGame);
   const setBig = (on) => {
@@ -150,7 +187,25 @@ export async function runTv(ctx) {
         case 'fire': if (game.slug === 'bull-fight') { audio('whoosh'); seatAct(ev.seat, null, '💨'); } else if (game.slug === 'spin-duel' || game.slug === 'pen-fight') { if (localSeats().includes(ev.seat)) { audio('whoosh'); haptic('tap'); } } else if (localSeats().includes(ev.seat)) audio('flap'); break;
         case 'pass': audio('select'); break;
         case 'star': audio(ev.combo > 2 ? 'combo' : 'score'); if (ev.combo > 2) seatAct(ev.seat, 'cheer', '🔥'); else seatAct(ev.seat, 'clap', '⭐'); botSays(ev.seat, 'good'); break;
-        case 'hit': audio('wrong'); if (localSeats().includes(ev.victim)) haptic('hit'); seatAct(ev.victim, null, '😵'); botSays(ev.victim, 'bad'); break;
+        case 'cpcoin':
+          if (localSeats().includes(ev.seat)) {
+            const add = ev.n || 1;
+            profile.addCoins(add, { reason: `${game.name || 'Tunnel Race'} CP Coins`, merge: true });
+            pulseTvCpBadge(add);
+            audio(ev.combo > 2 ? 'combo' : 'score');
+            haptic('tap');
+          }
+          if (ev.combo > 2) seatAct(ev.seat, 'cheer', '🪙'); else seatAct(ev.seat, 'clap', '🪙');
+          botSays(ev.seat, 'good');
+          break;
+        case 'hit': {
+          audio('wrong');
+          const here = guestLink ? [guestSeat] : localSeats();
+          if (here.includes(ev.victim) || here.includes(ev.seat)) haptic('hit');
+          seatAct(ev.victim, null, '😵');
+          botSays(ev.victim, 'bad');
+          break;
+        }
         // the playground shouts: "Baraf!" from the tagger, a groan from whoever is caught, "Pani!" from a rescue
         case 'tag': case 'freeze': audio('wrong'); if (localSeats().includes(ev.victim)) haptic('hit'); seatAct(ev.victim, null, ev.k === 'freeze' ? '🧊' : '🏃'); botSays(ev.seat, 'good'); botSays(ev.victim, 'bad'); break;
         case 'thaw': audio('confirm'); if (localSeats().includes(ev.victim)) haptic('win'); seatAct(ev.victim, 'cheer', '💧'); botSays(ev.seat, 'good'); break;
@@ -167,6 +222,24 @@ export async function runTv(ctx) {
         // a new level in the endless games: a fanfare, and the players cheer (the TV shows the banner)
         case 'level': audio('achieve'); if (ev.seat >= 0) seatAct(ev.seat, 'cheer', '⬆️'); else players.forEach((_, i) => seatAct(i, 'cheer', i === 0 ? '⬆️' : null)); break;
         case 'crash': audio('crash'); if (localSeats().includes(ev.seat)) haptic('hit'); seatAct(ev.seat, 'facepalm', '😱'); botSays(ev.seat, 'bad'); break;
+        // Road Dash in the app: a jump, a leap over something, a power-up, the helmet saving you, a close call
+        case 'jump': if (localSeats().includes(ev.seat)) { audio('whoosh'); haptic('tap'); } break;
+        case 'leap': if (localSeats().includes(ev.seat)) audio('confirm'); break;
+        case 'power': if (localSeats().includes(ev.seat)) { audio('achieve'); haptic('win'); } break;
+        case 'smash': if (localSeats().includes(ev.seat)) { audio('confirm'); haptic('hit'); } seatAct(ev.seat, 'cheer', '💥'); break;
+        case 'shield': if (localSeats().includes(ev.seat)) { audio('crash'); haptic('hit'); } break;
+        case 'close': if (localSeats().includes(ev.seat)) { audio('select'); haptic('tap'); } break;
+        // Backyard Rally in the app: a hit with spin on it
+        case 'spin': audio('whoosh'); if (localSeats().includes(ev.seat)) haptic('tap'); break;
+        // Pin Spin in the app: a pin right in the middle of a gap, and a pin that only just missed
+        case 'perfect': if (localSeats().includes(ev.seat)) { audio(ev.n > 2 ? 'combo' : 'confirm'); haptic('tap'); } break;
+        case 'phew': if (localSeats().includes(ev.seat)) audio('select'); break;
+        // Ship Fight in the app: a dash
+        case 'dash': audio('whoosh'); if (localSeats().includes(ev.seat)) haptic('tap'); break;
+        // Road Dash Nitro Boost ignition
+        case 'boost': audio('whoosh'); if (localSeats().includes(ev.seat)) haptic('hit'); seatAct(ev.seat, 'cheer', '🔥'); break;
+        // Spin Duel in the app: a rush in the battle
+        case 'rush': audio('whoosh'); if (localSeats().includes(ev.seat)) haptic('hit'); break;
         default:
       }
     }
@@ -216,9 +289,18 @@ export async function runTv(ctx) {
   };
   const inputOf = (seat) => {
     const a = held[seat] || {}, b = padHeld[seat] || {};
-    const o = turn({ a: a.a || b.a, u: a.u || b.u, d: a.d || b.d, l: a.l || b.l, r: a.r || b.r });
+    const o = turn({ a: a.a || a.aLatch || b.a, u: a.u || b.u, d: a.d || b.d, l: a.l || b.l, r: a.r || b.r });
+    delete a.aLatch;
+    if (a.tapAns) { o.tapAns = a.tapAns; delete a.tapAns; }
     if (a.swipe) { o.swipe = a.swipe; delete a.swipe; }
     if (a.drag) { o.drag = a.drag; delete a.drag; }
+    if (a.delivery) { o.delivery = a.delivery; }
+    if (Number.isFinite(a.bowlPower)) { o.bowlPower = a.bowlPower; delete a.bowlPower; }
+    if (Number.isFinite(a.shotPower)) { o.shotPower = a.shotPower; delete a.shotPower; }
+    if (typeof a.shotType === 'string') { o.shotType = a.shotType; delete a.shotType; }
+    // a bat that follows the finger: where it should be (logic.follow)
+    if (logic.follow && Number.isFinite(a.to)) o.to = a.to;
+    if (logic.cricketControls && Number.isFinite(a.x)) o.x = a.x;
     if (logic.analog) {
       o.x = Number.isFinite(a.x) ? a.x : Number.isFinite(b.x) ? b.x : (o.r ? 1 : 0) - (o.l ? 1 : 0);
       o.y = Number.isFinite(a.y) ? a.y : Number.isFinite(b.y) ? b.y : (o.d ? 1 : 0) - (o.u ? 1 : 0);
@@ -280,7 +362,18 @@ export async function runTv(ctx) {
     keypad.views.forEach((view, seat) => {
       const sent = keypad.sent.get(seat);
       const done = sent && sent.rr === keypad.round;
-      view.textContent = done ? `✓ ${sent.ans}` : (keypad.buf.get(seat) || '');
+      if (view.tagName === 'INPUT') {
+        if (done) {
+          view.value = `✓ ${sent.ans}`;
+          view.disabled = true;
+        } else {
+          view.disabled = false;
+          const currentBuf = keypad.buf.get(seat) || '';
+          if (view.value !== currentBuf) view.value = currentBuf;
+        }
+      } else {
+        view.textContent = done ? `✓ ${sent.ans}` : (keypad.buf.get(seat) || '');
+      }
       view.classList.toggle('keypad__show--sent', !!done);
     });
   }
@@ -320,7 +413,11 @@ export async function runTv(ctx) {
   const aimFrom = (dx, dy, seat) => {
     const distance = Math.hypot(dx, dy);
     if (distance < 18) return null;
-    return { seat, x: Math.round(dx / distance * 1000) / 1000, y: Math.round(dy / distance * 1000) / 1000, power: Math.round(clamp(distance / AIM_FULL, 0.12, 1) * 1000) / 1000 };
+    const sign = logic.pullBack ? -1 : 1;
+    let rx = isPortrait && logic.rotateSwipe ? -dy : dx;
+    let ry = isPortrait && logic.rotateSwipe ? dx : dy;
+    if (isPortrait && logic.rotateSwipe && seat === 1) { rx = -rx; ry = -ry; }
+    return { seat, x: Math.round((rx * sign) / distance * 1000) / 1000, y: Math.round((ry * sign) / distance * 1000) / 1000, power: Math.round(clamp(distance / AIM_FULL, 0.12, 1) * 1000) / 1000 };
   };
   function bindSwipe(element, seatFor) {
     if (!logic.swipe) return () => {};
@@ -329,6 +426,8 @@ export async function runTv(ctx) {
       if (pointerId != null || (e.pointerType === 'mouse' && e.button !== 0)) return;
       e.preventDefault();
       pointerId = e.pointerId;
+      // waiting for the first touch (the app): this swipe starts the game and counts
+      if (waitingFirst) firstPress();
       start = { x: e.clientX, y: e.clientY, at: performance.now(), eligible: countdown === 0 && !result };
       element.setPointerCapture?.(pointerId);
       element.classList.add('swipe--on');
@@ -346,15 +445,15 @@ export async function runTv(ctx) {
       element.classList.remove('swipe--on');
       // aiming takes as long as it takes (the turn's own clock still runs); a quick swipe has three seconds
       if (!from.eligible || countdown > 0 || result || (!logic.aim && elapsed > 3000) || distance < 18) return;
+      const seat = seatFor();
+      if (!Number.isInteger(seat) || seat < 0) return;
       const speed = distance / Math.max(1, elapsed);
-      const swipe = logic.aim ? aimFrom(dx, dy, 0) : {
+      const swipe = logic.aim ? aimFrom(dx, dy, seat) : {
         x: Math.round(dx / distance * 1000) / 1000,
         y: Math.round(dy / distance * 1000) / 1000,
         power: Math.round(clamp(speed / 1.25, 0.12, 1) * 1000) / 1000,
       };
       if (logic.aim) delete swipe.seat;
-      const seat = seatFor();
-      if (!Number.isInteger(seat) || seat < 0) return;
       if (guestLink) {
         guestHeld.set('swipe', swipe);
         guestSendInput();
@@ -380,16 +479,36 @@ export async function runTv(ctx) {
       element.removeEventListener('pointercancel', cancel);
     };
   }
-  const swipeCanvasCleanup = bindSwipe(canvas, () => guestLink ? guestSeat : localSeats()[0]);
+  // the app: the game fills the screen, so a swipe anywhere on it counts, the dark strips beside it too
+  const swipeCanvasCleanup = bindSwipe(APP ? bigBox : canvas, () => guestLink ? guestSeat : localSeats()[0]);
   /*
    * Drag on the TV picture (logic.drag): press on something, let go somewhere else. The two points are
    * sent in the picture's own units (W × H), so every screen size means the same thing. A game showing
    * more than one board here says whose board a point is on (logic.dragSeat).
    */
+  function canvasLocalPoint(e) {
+    const r = canvas.getBoundingClientRect();
+    const natRatio = canvas.width / Math.max(1, canvas.height);
+    const boxRatio = r.width / Math.max(1, r.height);
+    let drawW = r.width, drawH = r.height, offX = 0, offY = 0;
+    if (Math.abs(natRatio - boxRatio) > 0.002) {
+      if (boxRatio > natRatio) {
+        drawW = r.height * natRatio;
+        offX = (r.width - drawW) / 2;
+      } else {
+        drawH = r.width / natRatio;
+        offY = (r.height - drawH) / 2;
+      }
+    }
+    return {
+      x: Math.round((e.clientX - r.left - offX) / Math.max(1, drawW) * WW - OX),
+      y: Math.round((e.clientY - r.top - offY) / Math.max(1, drawH) * HH - OY),
+    };
+  }
   const dragCleanup = (() => {
     if (!logic.drag) return () => {};
     let from = null;
-    const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: Math.round((e.clientX - r.left) / r.width * W), y: Math.round((e.clientY - r.top) / r.height * H) }; };
+    const at = (e) => canvasLocalPoint(e);
     const down = (e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); from = { ...at(e), id: e.pointerId }; canvas.setPointerCapture?.(e.pointerId); };
     const up = (e) => {
       if (!from || e.pointerId !== from.id) return;
@@ -408,17 +527,160 @@ export async function runTv(ctx) {
     if (logic.drag) canvas.style.touchAction = 'none';
     return () => { canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel); };
   })();
-  function firstPress() { if (waitingFirst) { waitingFirst = false; countdown = 0; } }
+  // a reaction game gets a moment after the touch that starts it, so that touch isn't taken as a (far too early) reaction
+  function firstPress() { if (waitingFirst) { waitingFirst = false; countdown = APP && reflex ? 45 : 0; } }
+  // the app: the first touch anywhere on the game (not the menu bar or a sheet) starts a game that is waiting
+  if (APP) addEventListener('pointerdown', (e) => { if (waitingFirst && !e.target.closest?.('.bar, .sheet, .dlg, a')) firstPress(); }, true);
   // tap anywhere on the room or the TV: the first player's main button, in one-button games
   const oneButton = logic.pad.length === 1;
   const tapDown = (e) => {
     if (!oneButton || logic.swipe || e.target.closest?.('.panel, .bar, .sheet, a, button')) return;
     const seat = localSeats()[0];
-    if (seat != null) { held[seat].a = true; firstPress(); }
+    if (seat != null) { held[seat].a = true; held[seat].aLatch = true; firstPress(); }
   };
   const tapUp = () => { const seat = localSeats()[0]; if (seat != null && oneButton && !logic.swipe) held[seat].a = false; };
   addEventListener('pointerdown', tapDown);
   addEventListener('pointerup', tapUp);
+  if (typeof logic.tapCard === 'function') {
+    canvas.style.touchAction = 'none';
+    let cardPointer = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      cardPointer = e.pointerId;
+      canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== cardPointer) return;
+      cardPointer = null;
+      if (countdown > 0 || result || !state || waitingFirst) return;
+      const { x, y } = canvasLocalPoint(e);
+      const here = guestLink ? [guestSeat] : localSeats();
+      const res = logic.tapCard(state, x, y, here);
+      if (!res) return;
+      e.preventDefault();
+      if (guestLink) {
+        guestHeld.set('rr', res.rr); guestHeld.set('ans', res.ans);
+        if (res.mark) guestHeld.set('mark', true);
+        guestSendInput();
+        guestHeld.delete('rr'); guestHeld.delete('ans');
+        guestHeld.delete('mark');
+      } else if (held[res.seat ?? here[0]]) {
+        held[res.seat ?? here[0]].tapAns = { rr: res.rr, ans: res.ans, mark: !!res.mark };
+      }
+    });
+    canvas.addEventListener('pointercancel', () => { cardPointer = null; });
+  }
+
+  /** Steering from a stick (x, y from -1 to 1): the on-screen stick and the app's touch steering. */
+  function steerSeat(seat, axes, x, y, release) {
+    if (axes === 'x') y = 0;
+    if (axes === 'y') x = 0;
+    let l = x < -0.35, r = x > 0.35, u = y < -0.35, d = y > 0.35;
+    // four-way games take the stronger direction only
+    if (!logic.analog && axes === 'xy') { if (Math.abs(x) > Math.abs(y)) u = d = false; else l = r = false; }
+    const v = { l, r, u, d };
+    if (logic.analog && !release) { v.x = Math.round(x * 100) / 100; v.y = Math.round(y * 100) / 100; }
+    if (guestLink) {
+      Object.entries(v).forEach(([k, val]) => guestHeld.set(k, val));
+      if (release) { guestHeld.delete('x'); guestHeld.delete('y'); }
+      guestSendInput();
+      return;
+    }
+    if (!held[seat]) return;
+    Object.assign(held[seat], v);
+    if (release) { delete held[seat].x; delete held[seat].y; } else firstPress();
+  }
+  /** Which way a game steers: both ways, or only across (x) or only up and down (y). */
+  function axesOf() {
+    const dirs = logic.pad.map(p => p[0]).filter(k => 'udlr'.includes(k));
+    let axes = logic.analog === true ? 'xy' : logic.analog || (dirs.includes('l') ? (dirs.includes('u') ? 'xy' : 'x') : 'y');
+    if (turned() && axes === 'x') axes = 'y';   // see turn(): the same steering, shown the way the picture runs
+    return axes;
+  }
+  /*
+   * The Android app: no stick and no buttons on the screen. Drag anywhere to steer (a faint ring shows
+   * where the finger landed), tap quickly for the game's action, or hold a second finger down for it.
+   * Games that grab while steering (Unblock Puzzle) hold the action for as long as the finger drags.
+   * Swipe games swipe on the whole screen, one-button games take a tap anywhere (both above).
+   */
+  const touchDirs = logic.pad.some(p => 'udlr'.includes(p[0]));
+  const touchAction = logic.pad.some(p => p[0] === 'a') && !logic.boostBtn && !logic.cricketControls;
+  const TOUCH = APP && touchDirs && !keypad && !logic.choices && !logic.swipe && !logic.drag && !logic.cricketControls;
+  const GRAB = TOUCH && touchAction && game.slug === 'unblock-puzzle';
+  // no buttons on screen in the app, except the keys of a typed answer and the answer buttons: one-button
+  // games take a tap anywhere and swipe games a swipe on the whole screen (both above), drags are below
+  document.body.classList.toggle('app-touch', APP && !keypad && !logic.choices);
+  if (TOUCH) {
+    const R = 44;   // this far from where the finger landed is full tilt
+    const ring = h('div', { class: 'touchring', hidden: true }, [h('span', { class: 'touchring__dot' })]);
+    document.body.append(ring);
+    let steerId = null, actionId = null, origin = null, downAt = 0, moved = 0;
+    const seatNow = () => (guestLink ? guestSeat : localSeats()[0]);
+    const setAction = (on) => {
+      if (guestLink) { guestHeld.set('a', on); guestSendInput(); return; }
+      const s = seatNow();
+      if (s != null && held[s]) { held[s].a = on; if (on) firstPress(); }
+    };
+    const skip = (e) => !!e.target.closest?.('.panel, .pad, .bar, .sheet, a, button, input') || (e.pointerType === 'mouse' && e.button !== 0);
+    // a game whose bat follows the finger (logic.follow): the finger's travel moves it, one to one
+    let follow = null;
+    const setTo = (v) => {
+      if (guestLink) { if (v == null) guestHeld.delete('to'); else guestHeld.set('to', v); guestSendInput(); return; }
+      const s = seatNow();
+      if (s == null || !held[s]) return;
+      if (v == null) delete held[s].to; else held[s].to = v;
+    };
+    addEventListener('pointerdown', (e) => {
+      if (skip(e) || seatNow() == null || seatNow() < 0) return;
+      if (steerId == null && logic.follow && logic.followAt && state) {
+        steerId = e.pointerId; origin = { x: e.clientX, y: e.clientY }; downAt = performance.now(); moved = 0;
+        const r = canvas.getBoundingClientRect();
+        const useX = logic.follow === 'xOnPort' && isPortrait;
+        follow = { useX, p0: useX ? e.clientX : e.clientY, from: logic.followAt(state, seatNow()), k: (H / Math.max(1, useX ? r.width : r.height)) * (useX ? 1.15 : 1.5) };
+        firstPress();
+        return;
+      }
+      if (steerId == null) {
+        steerId = e.pointerId; origin = { x: e.clientX, y: e.clientY }; downAt = performance.now(); moved = 0;
+        ring.hidden = false; ring.style.left = `${origin.x}px`; ring.style.top = `${origin.y}px`; ring.firstChild.style.transform = '';
+        if (GRAB) setAction(true);
+        firstPress();
+        return;
+      }
+      if (touchAction && actionId == null) { actionId = e.pointerId; setAction(true); }
+    });
+    addEventListener('pointermove', (e) => {
+      if (e.pointerId !== steerId || !origin) return;
+      const dx = e.clientX - origin.x, dy = e.clientY - origin.y;
+      moved = Math.max(moved, Math.hypot(dx, dy));
+      if (follow) { setTo(Math.round(follow.from + ((follow.useX ? e.clientX : e.clientY) - follow.p0) * follow.k)); return; }
+      let x = dx / R, y = dy / R;
+      const len = Math.hypot(x, y);
+      if (len > 1) {
+        x /= len; y /= len;
+        // the ring follows a finger that goes past it, so turning back never needs a long drag
+        origin = { x: e.clientX - x * R, y: e.clientY - y * R };
+        ring.style.left = `${origin.x}px`; ring.style.top = `${origin.y}px`;
+      }
+      ring.firstChild.style.transform = `translate(${x * R}px, ${y * R}px)`;
+      steerSeat(seatNow(), axesOf(), x, y, false);
+    });
+    const lift = (e) => {
+      if (e.pointerId === actionId) { actionId = null; setAction(false); return; }
+      if (e.pointerId !== steerId) return;
+      steerId = null; origin = null; ring.hidden = true;
+      if (follow) { follow = null; setTo(null); return; }
+      steerSeat(seatNow(), axesOf(), 0, 0, true);
+      if (GRAB) setAction(false);
+      else if (touchAction && moved < 12 && performance.now() - downAt < 260) {
+        // a quick tap: the action, pressed long enough for the game to see it
+        setAction(true);
+        setTimeout(() => setAction(false), 120);
+      }
+    };
+    addEventListener('pointerup', lift);
+    addEventListener('pointercancel', lift);
+  }
 
   /** A thumb stick: drag it any way. Arrow keys and gamepads do the same. */
   function stick(seat, axes) {
@@ -429,19 +691,7 @@ export async function runTv(ctx) {
       if (axes === 'x') y = 0;
       if (axes === 'y') x = 0;
       knob.style.transform = `translate(${x * 34}px, ${y * 34}px)`;
-      let l = x < -0.35, r = x > 0.35, u = y < -0.35, d = y > 0.35;
-      // four-way games take the stronger direction only
-      if (!logic.analog && axes === 'xy') { if (Math.abs(x) > Math.abs(y)) u = d = false; else l = r = false; }
-      const v = { l, r, u, d };
-      if (logic.analog && !release) { v.x = Math.round(x * 100) / 100; v.y = Math.round(y * 100) / 100; }
-      if (guestLink) {
-        Object.entries(v).forEach(([k, val]) => guestHeld.set(k, val));
-        if (release) { guestHeld.delete('x'); guestHeld.delete('y'); }
-        guestSendInput();
-        return;
-      }
-      Object.assign(held[seat], v);
-      if (release) { delete held[seat].x; delete held[seat].y; } else firstPress();
+      steerSeat(seat, axes, x, y, release);
     };
     const move = (e) => {
       if (e.pointerId !== id) return;
@@ -459,19 +709,56 @@ export async function runTv(ctx) {
     return base;
   }
   function padFor(seat, label) {
-    // a keypad for typed answers: what you type shows above it, OK sends it
+    // a keypad for typed answers: native mobile keyboard or on-screen keypad buttons
     if (keypad) {
-      const view = h('output', { class: 'keypad__show', 'aria-live': 'polite' });
+      const view = h('input', {
+        type: 'text',
+        class: 'keypad__show keypad__native-input',
+        'aria-label': 'Answer input',
+        placeholder: logic.keypad === 'digits' ? 'Tap for number keypad…' : 'Tap for mobile keyboard… ⌨️',
+        autocapitalize: 'characters',
+        autocomplete: 'off',
+        autocorrect: 'off',
+        spellcheck: 'false',
+        enterkeyhint: 'go',
+        inputmode: logic.keypad === 'digits' ? 'numeric' : 'text'
+      });
+      view.addEventListener('input', () => {
+        let val = view.value.toUpperCase();
+        if (logic.keypad === 'digits') val = val.replace(/[^0-9]/g, '');
+        else if (logic.keypad === 'letters') val = val.replace(/[^A-Z]/g, '');
+        val = val.slice(0, KEYPAD_MAX);
+        keypad.buf.set(seat, val);
+        paintKeypads();
+      });
+      view.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          keypadType(seat, 'ok');
+        }
+      });
       keypad.views.set(seat, view);
       const key = (ch, text, extra = '') => h('button', { type: 'button', class: `keypad__key${extra}`, 'aria-label': ch === 'back' ? 'Delete' : ch === 'ok' ? 'Send answer' : text,
         onpointerdown: (e) => { e.preventDefault(); keypadType(seat, ch); } }, [text]);
       const rows = logic.keypad === 'digits'
         ? ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => key(d, d)).concat([key('back', '⌫', ' keypad__key--soft'), key('0', '0'), key('ok', '✓', ' keypad__key--ok')])
         // a phone keyboard's rows: the second and third start half a key in
-        : 'QWERTYUIOPASDFGHJKLZXCVBNM'.split('').map(c => key(c, c, c === 'A' || c === 'Z' ? ' keypad__key--indent' : '')).concat([key('back', '⌫', ' keypad__key--soft'), key('ok', '✓', ' keypad__key--ok')]);
-      setTimeout(paintKeypads);
+        : 'QWERTYUIOPASDFGHJKLZXCVBNM'.split('').map(c => key(c, c, c === 'A' || c === 'Z' ? ' keypad__key--indent' : '')).concat([key('back', '⌫', ' keypad__key--soft keypad__key--wide'), key('ok', '✓', ' keypad__key--ok keypad__key--wide')]);
+      const sendNativeBtn = h('button', {
+        type: 'button',
+        class: 'keypad__native-send',
+        'aria-label': 'Send answer',
+        onpointerdown: (e) => { e.preventDefault(); keypadType(seat, 'ok'); }
+      }, ['✓']);
+      const nativeRow = h('div', { class: 'keypad__native-row' }, [view, sendNativeBtn]);
+      setTimeout(() => {
+        paintKeypads();
+        if (typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 0) {
+          try { view.focus(); } catch {}
+        }
+      }, 220);
       return h('div', { class: `pad pad--keypad pad--keypad-${logic.keypad}`, 'data-seat': seat }, [
-        label ? h('span', { class: 'pad__who' }, [label]) : null, view, h('div', { class: 'keypad' }, rows),
+        label ? h('span', { class: 'pad__who' }, [label]) : null, nativeRow, h('div', { class: 'keypad' }, rows),
       ]);
     }
     // answer buttons (a Stroop-style quiz): big coloured buttons, each held like a key while pressed
@@ -501,7 +788,7 @@ export async function runTv(ctx) {
     };
     return h('div', { class: `pad${dirs.length && action ? ' pad--both' : ''}${logic.swipe ? ' pad--swipe' : ''}`, 'data-seat': seat }, [
       label ? h('span', { class: 'pad__who' }, [label]) : null,
-      dirs.length ? stick(seat, axes) : null,
+      dirs.length && !TOUCH ? stick(seat, axes) : null,
       logic.swipe ? (() => {
         const zone = h('div', { class: 'swipe-zone', role: 'application', 'aria-label': logic.swipeHint || 'Swipe quickly to launch' }, [
           h('strong', {}, [logic.swipeHint || 'Swipe quickly to launch']),
@@ -513,12 +800,119 @@ export async function runTv(ctx) {
       action ? h('button', { type: 'button', class: 'padbtn padbtn--a', 'aria-label': action[1], onpointerdown: set(true), onpointerup: set(false), onpointercancel: set(false), onpointerleave: set(false), oncontextmenu: (e) => e.preventDefault() }, [action[1]]) : null,
     ]);
   }
+  /* ─── in-game chat toasts & animated delivery ─── */
+  function showInGameMessageNotification(senderName, text, isOutgoing = false) {
+    let toastContainer = document.querySelector('.ingame-toast-container');
+    if (!toastContainer) {
+      toastContainer = h('div', { class: 'ingame-toast-container' });
+      document.body.append(toastContainer);
+    }
+    const toast = h('div', { class: `ingame-toast-msg ${isOutgoing ? 'outgoing' : 'incoming'}` }, [
+      h('div', { class: 'ingame-toast-content' }, [
+        h('div', { class: 'ingame-toast-header' }, [
+          h('span', { class: 'ingame-toast-avatar' }, [isOutgoing ? '📨' : '💬']),
+          h('strong', { class: 'ingame-toast-name' }, [isOutgoing ? 'You' : senderName]),
+          h('span', { class: 'ingame-toast-tag' }, [isOutgoing ? '✓ Sent' : 'Opponent']),
+        ]),
+        h('p', { class: 'ingame-toast-text' }, [text]),
+      ])
+    ]);
+    toastContainer.append(toast);
+    setTimeout(() => {
+      toast.classList.add('ingame-toast--fadeout');
+      setTimeout(() => toast.remove(), 400);
+    }, 4500);
+  }
+
+  function showInGameGiftNotification(senderName, gift) {
+    let toastContainer = document.querySelector('.ingame-toast-container');
+    if (!toastContainer) {
+      toastContainer = h('div', { class: 'ingame-toast-container' });
+      document.body.append(toastContainer);
+    }
+    const toast = h('div', { class: 'ingame-toast-msg ingame-toast-gift' }, [
+      h('span', { class: 'ingame-toast-gift-icon' }, [gift.icon || '🎁']),
+      h('div', { class: 'ingame-toast-content' }, [
+        h('strong', { class: 'ingame-toast-name' }, [`${senderName} sent a Gift! ✨`]),
+        h('p', { class: 'ingame-toast-text' }, [`${gift.name} (🪙 ${gift.coins || 0})`]),
+      ])
+    ]);
+    toastContainer.append(toast);
+    setTimeout(() => {
+      toast.classList.add('ingame-toast--fadeout');
+      setTimeout(() => toast.remove(), 400);
+    }, 5000);
+  }
+
+  function saveTvChatHistory(opp, text, isOutgoing) {
+    try {
+      if (!opp || !text) return;
+      let arenaOpp = null;
+      try { arenaOpp = JSON.parse(localStorage.getItem('chitplay.arena.opponent') || 'null'); } catch {}
+      const oppName = opp.name || arenaOpp?.name || 'Opponent';
+      const oppCpid = opp.cpid || opp.acct?.cpid || (arenaOpp?.name === oppName ? arenaOpp?.cpid : '') || '';
+      const oppUid = opp.uid || opp.acct?.uid || (arenaOpp?.name === oppName ? arenaOpp?.uid : '') || '';
+      const oppPhoto = opp.photo || opp.acct?.photo || (arenaOpp?.name === oppName ? arenaOpp?.photo : '') || '';
+      const canonicalId = oppCpid || oppUid || oppName;
+      if (!canonicalId) return;
+      let myCpid = 'me';
+      try { myCpid = JSON.parse(localStorage.getItem('chitplay.account.v1') || 'null')?.id || 'me'; } catch {}
+      const cacheKey = `chitplay.chat.cache.${canonicalId}`;
+      let msgs = [];
+      try { msgs = JSON.parse(localStorage.getItem(cacheKey) || '[]'); if (!Array.isArray(msgs)) msgs = []; } catch { msgs = []; }
+      msgs.push({ id: `tv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, from: isOutgoing ? myCpid : canonicalId, text: String(text), at: Date.now() });
+      localStorage.setItem(cacheKey, JSON.stringify(msgs.slice(-60)));
+      localStorage.setItem(`chitplay.chat.touch.${canonicalId}`, String(Date.now()));
+      if (oppPhoto) {
+        if (oppCpid) localStorage.setItem(`chitplay.avatar.cache.${oppCpid}`, oppPhoto);
+        if (oppUid) localStorage.setItem(`chitplay.avatar.cache.${oppUid}`, oppPhoto);
+        localStorage.setItem(`chitplay.avatar.cache.${oppName}`, oppPhoto);
+      }
+      if (oppName) localStorage.setItem(`chitplay.name.cache.${canonicalId}`, oppName);
+    } catch {}
+  }
+
+  function openInGameGifts() {
+    document.querySelector('.sheet')?.remove();
+    const me = guestLink ? guestSeat : (localSeats()[0] ?? 0);
+    const opp = players.find((p, i) => i !== me);
+    if (!opp) return;
+
+    if (!document.querySelector('link[href*="hub.css"]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '../src/app/hub.css?v=20261124-0040';
+      document.head.append(link);
+    }
+
+    import('../app/chat.js?v=20261124-0040').then(m => {
+      m.openGiftSheet(opp, (gift) => {
+        showInGameGiftNotification('You', gift);
+        story?.emojiPop?.(gift.icon || '🎁', `${gift.name} sent to ${opp.name}! ✨`);
+        saveTvChatHistory(opp, `[GIFT:${gift.id || 'gift'}:${gift.icon || '🎁'}:${gift.name}:${gift.coins || 0}]`, true);
+        room?.broadcast?.({ t: 'inGameGift', seat: me, gift, txId: gift.txId, name: players[me]?.name || 'Player' });
+        guestLink?.send?.({ t: 'inGameGift', seat: me, gift, txId: gift.txId, name: players[me]?.name || 'Player' });
+        if (opp.kind === 'bot' && !guestLink && !room) {
+          import('../app/bots-data.js?v=20261124-0040').then(bd => {
+            const reply = bd.getBotGiftResponse(gift.name, gift.icon);
+            setTimeout(() => {
+              showInGameMessageNotification(opp.name, reply);
+              story?.say?.(players.indexOf(opp), reply);
+              saveTvChatHistory(opp, reply, false);
+            }, 1400);
+          }).catch(() => {});
+        }
+      }, { mode: 'arena' });
+    }).catch(e => console.error('Failed to open gift sheet:', e));
+  }
+
   /* troll bar: emojis in front of everyone */
   let emojiAt = 0;
   let emojiTo = null;
   function trollRow() {
     const me = guestLink ? guestSeat : (localSeats()[0] ?? 0);
     const others = players.map((p, i) => (i === me ? null : i)).filter(i => i != null);
+    if (!others.length) return null;
     if (emojiTo != null && !others.includes(emojiTo)) emojiTo = null;
     const order = [null, ...others];
     const nameOf = (i) => (i == null ? '👥 All' : players[i]?.name || '');
@@ -527,18 +921,78 @@ export async function runTv(ctx) {
       e.currentTarget.firstChild.textContent = nameOf(emojiTo);
       e.currentTarget.setAttribute('aria-label', `Send to: ${nameOf(emojiTo)}. Tap to change.`);
     } }, [h('span', {}, [nameOf(emojiTo)]), h('b', { 'aria-hidden': 'true' }, ['▾'])]);
-    // and a message: one of the game's ready-made lines, said by your character for everyone to see
-    const msgBtn = h('button', { type: 'button', class: 'chatbtn', 'aria-label': say.chat, title: say.chat, onclick: () => openTalk() }, ['💬']);
-    return h('div', { class: 'chatrow' }, [who, trollButtons(), msgBtn]);
+    return null;
   }
   function openTalk() {
     document.querySelector('.sheet')?.remove();
     const close = () => sheet.remove();
+    const me = guestLink ? guestSeat : (localSeats()[0] ?? 0);
+    const opp = players.find((p, i) => i !== me);
+    if (!opp) return;
+
+    const sendCustomMsg = (txt) => {
+      const clean = String(txt || '').trim().slice(0, 80);
+      if (!clean) return;
+      let myAge = 0;
+      try { myAge = Number(JSON.parse(localStorage.getItem('chitplay.account.v1') || 'null')?.age || 0); } catch {}
+      const oppAge = Number(opp?.age || opp?.acct?.age || 0);
+      if ((myAge > 0 && myAge < 18) || (oppAge > 0 && oppAge < 18)) {
+        const warn = (myAge > 0 && myAge < 18)
+          ? 'Free-text chat unlocks at 18+. Use quick game emotes!'
+          : 'Opponent is under 18 — free-text chat is disabled. Use quick emotes!';
+        showInGameMessageNotification('🛡️ Safe Mode', warn, true);
+        return;
+      }
+      story?.say?.(me, clean);
+      story?.emojiPop?.('💬', `${players[me]?.name || 'You'}: ${clean}`);
+      showInGameMessageNotification('You', clean, true);
+      saveTvChatHistory(opp, clean, true);
+      room?.broadcast?.({ t: 'say', seat: me, text: clean, name: players[me]?.name || 'Player' });
+      guestLink?.send?.({ t: 'say', seat: me, text: clean, name: players[me]?.name || 'Player' });
+    };
+
+    const quickBattleLines = [
+      'Good luck! 🔥',
+      'Nice move! 👏',
+      'Bring it on! ⚔️',
+      'GG! Well played! 🏆',
+      'Oops! 😅',
+      'Rematch soon? 🎯',
+      'Almost had you! ⚡'
+    ];
+
+    const linesRow = h('div', { class: 'talklines', style: 'margin: 10px 0; max-height: 140px; overflow-y: auto;' },
+      quickBattleLines.map(line => h('button', {
+        type: 'button',
+        class: 'btn',
+        onclick: () => {
+          close();
+          sendCustomMsg(line);
+        }
+      }, [line]))
+    );
+
+    const emojiRow = h('div', { class: 'troll', style: 'margin-bottom: 12px;' },
+      emojis().map(e => h('button', {
+        type: 'button',
+        'aria-label': e,
+        onclick: () => {
+          close();
+          sendCustomMsg(e);
+        }
+      }, [e]))
+    );
+
     const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': say.chat, onclick: (e) => { if (e.target === sheet) close(); } }, [
-      h('div', { class: 'sheet__box' }, [
-        h('div', { class: 'talklines' }, lines.map((line, i) => h('button', { type: 'button', class: 'btn', onclick: () => { close(); sendLine(i); } }, [line]))),
+      h('div', { class: 'sheet__box', style: 'padding: 18px 16px; border-radius: 24px; max-width: min(400px, 92vw);' }, [
+        h('div', { style: 'display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;' }, [
+          h('strong', { style: 'font-size: 16px; color: #ffe082;' }, [`🎮 Play reactions with ${opp.name}`]),
+          h('button', { type: 'button', class: 'hub-sheet__x', onclick: close }, ['✕'])
+        ]),
+        linesRow,
+        emojiRow,
         btn(say.close, close),
-      ]),
+      ])
     ]);
     document.body.append(sheet);
   }
@@ -573,7 +1027,7 @@ export async function runTv(ctx) {
     story.emojiPop(e, target != null ? `${players[seat]?.name || ''} → ${players[target].name}` : players[seat]?.name || '');
   }
   function bigToggle() {
-    if (!story || roomGame) return null;   // the house and hall games are always full screen
+    if (!story || roomGame || APP) return null;   // the house and hall games, and the app, are always full screen
     return h('button', { type: 'button', class: 'btn bigbtn', onclick: () => {
       setBig(!big);
       if (!big) story.tvCanvasBack(canvas);
@@ -592,6 +1046,10 @@ export async function runTv(ctx) {
   function controlHint() {
     if (localSeats().length !== 1 || !hintsLeft(game.slug, 2)) return;
     setTimeout(() => {
+      // games played by dragging on the picture (Unblock Puzzle): show that, in the middle of the screen
+      if (APP && logic.drag) { showHint(game.slug, { x: innerWidth / 2, y: innerHeight * 0.55 }, logic.dragHint || 'Drag a car to slide it', { drag: true, max: 2 }); return; }
+      // the app has no stick to point at: the hand shows the drag in the middle of the screen
+      if (TOUCH) { showHint(game.slug, { x: innerWidth / 2, y: innerHeight * 0.62 }, touchAction ? (GRAB ? 'Drag to move · lift to let go' : 'Drag anywhere to steer · tap for the action') : 'Drag anywhere to steer', { drag: true, max: 2 }); return; }
       const stickEl = document.querySelector('.tvpanel .stick');
       const a = document.querySelector('.tvpanel .padbtn--a');
       const tip = turned() && logic.flatHint ? logic.flatHint : logic.hint;
@@ -600,7 +1058,434 @@ export async function runTv(ctx) {
       else if (a) showHint(game.slug, a, logic.tapToPlay ? 'Tap here, or anywhere on the TV' : `Tap to ${(logic.pad.find(p => p[0] === 'a')?.[1] || 'play').replace(/^\P{L}+/u, '').toLowerCase()}`, { max: 2 });
     }, 700);
   }
+  let cpPopTimer = 0;
+  function syncTvCpBadge(coins = profile.coins) {
+    const val = document.querySelector('.tv-vs-cp__val');
+    if (val) val.textContent = formatCP(coins);
+  }
+  function pulseTvCpBadge(delta = 1) {
+    const pill = document.querySelector('.tv-vs-cp');
+    if (!pill) return;
+    syncTvCpBadge(profile.coins);
+    pill.classList.remove('tv-vs-cp--pop');
+    void pill.offsetWidth;
+    pill.classList.add('tv-vs-cp--pop');
+    clearTimeout(cpPopTimer);
+    cpPopTimer = setTimeout(() => pill.classList.remove('tv-vs-cp--pop'), 320);
+    if (delta > 0) {
+      const pop = h('span', { class: 'tv-vs-cp__delta' }, [`+${delta}`]);
+      pill.append(pop);
+      setTimeout(() => pop.remove(), 650);
+    }
+  }
+  const onTvCoinsChanged = (e) => syncTvCpBadge(e?.detail?.coins ?? profile.coins);
+  addEventListener('chitplay:coins-changed', onTvCoinsChanged);
+
+  function mountTvVsStrip() {
+    document.querySelector('.tv-vs-strip')?.remove();
+    document.querySelector('.tv-vs-cp--top')?.remove();
+    if (!APP || players.length < 1) return;
+    const compactStrip = players.length > 2;
+    let arenaOpp = null;
+    try { arenaOpp = JSON.parse(localStorage.getItem('chitplay.arena.opponent') || 'null'); } catch {}
+    let myAcctData = null;
+    try { myAcctData = JSON.parse(localStorage.getItem('chitplay.account.v1') || 'null'); } catch {}
+    const myPhoto = localStorage.getItem('chitplay.photo') || '';
+    const meSeat = guestLink ? guestSeat : Math.max(0, players.findIndex(p => p.kind === 'me'));
+    const COLORS_TV = ['#ffd27a', '#38bdf8', '#ff6b9d', '#4ade80'];
+
+    const _tvCpfBadgeUri = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon points="32,3 55,18 55,46 32,61 9,46 9,18" fill="#0ea5e9" stroke="#fde047" stroke-width="4"/><polygon points="32,10 47,21 47,43 32,54 17,43 17,21" fill="#4c1d95"/><text x="32" y="38" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="16">CPF</text></svg>');
+    const ul = h('ul', { class: 'tv-vs-strip' }, players.slice(0, 4).map((p, idx) => {
+      const isMe = idx === meSeat;
+      const cp = p.cpid || p.acct?.cpid || (!isMe && arenaOpp?.name === p.name ? arenaOpp?.cpid : '');
+      const uid = p.uid || p.acct?.uid || (!isMe && arenaOpp?.name === p.name ? arenaOpp?.uid : '');
+      const photo = isMe
+        ? myPhoto
+        : (p.photo || p.acct?.photo || (cp ? localStorage.getItem(`chitplay.avatar.cache.${cp}`) : null) || (uid ? localStorage.getItem(`chitplay.avatar.cache.${uid}`) : null) || (p.name ? localStorage.getItem(`chitplay.avatar.cache.${p.name}`) : null) || (arenaOpp && arenaOpp.name === p.name ? arenaOpp.photo : null));
+      const g = isMe ? (myAcctData?.gender || profile.gender || 'm') : (p.gender || p.acct?.gender || (arenaOpp?.name === p.name ? arenaOpp?.gender : '') || (p.look?.gender === 'f' ? 'f' : 'm'));
+      const gColor = g === 'f' ? '#e91e63' : '#2196f3';
+      const gSym = g === 'f' ? '♀' : '♂';
+      const customWebAv = isMe ? (() => { try { return localStorage.getItem('chitplay.web.avatar.v1') || ''; } catch { return ''; } })() : '';
+      const face = faceHtml(portraitSvg(isMe ? profile.look : (p.look || myLook())), customWebAv || photo, isMe);
+
+      const avatarWrap = h('span', { class: 'strip-avatar-wrap', style: 'position:relative; display:inline-flex; align-items:center; flex-shrink:0;' }, [
+        h('span', { class: 'strip-avatar', html: face }),
+        h('span', { style: `position:absolute; bottom:-2px; right:-2px; width:13px; height:13px; border-radius:50%; background:${gColor}; color:#fff; font-size:9px; font-weight:900; display:flex; align-items:center; justify-content:center; border:1.5px solid #1a0e09; line-height:1;` }, [gSym])
+      ]);
+      const li = h('li', {
+        style: `--who:${COLORS_TV[idx % COLORS_TV.length]}; cursor:${isMe ? 'default' : 'pointer'};`,
+        'data-tv-seat': String(idx),
+        onclick: isMe ? null : () => {
+          import('../app/profile-modal.js?v=20261124-0040').then(pm => pm.openUserProfileModal({
+            name: p.name, cpid: cp, uid, photo, gender: g, country: p.country || p.acct?.country || 'IN',
+            isBot: p.kind === 'bot' || p.isBot,
+          }, {
+            onChat: () => openTalk(),
+            onGift: () => openInGameGifts(idx),
+          })).catch(() => {});
+        }
+      }, [
+        avatarWrap,
+        h('div', { style: 'min-width:0; flex:1;' }, [
+          h('strong', {}, [isMe ? (profile.name || 'ChitPlay Player') : p.name]),
+          h('span', { class: 'tv-vs-score' }, ['Score: 0'])
+        ]),
+        (isMe && !compactStrip) ? h('button', {
+          type: 'button',
+          class: 'tv-vs-cp',
+          title: `${(profile.coins || 0).toLocaleString()} CP — Tap for full balance`,
+          onclick: (e) => {
+            e.stopPropagation();
+            document.querySelector('.cp-full-pop')?.remove();
+            const m = h('div', { class: 'sheet cp-full-pop', role: 'dialog', 'aria-modal': 'true', onclick: (ev) => { if (ev.target === m) m.remove(); } }, [
+              h('div', { class: 'sheet__box', style: 'max-width:340px; text-align:center;' }, [
+                h('h2', { style: 'margin:0 0 8px; color:#fde047;' }, ['🪙 Your CP Coin Balance']),
+                h('div', { style: 'font:900 30px/1.15 system-ui,sans-serif; color:#fff; margin:10px 0;' }, [`${Math.max(0, Number(profile.coins) || 0).toLocaleString()} CP`]),
+                h('p', { style: 'margin:0 0 14px; font-size:13px; color:#d6d3d1;' }, ['Saved locally on this device and synced across all 46 ChitPlay games.']),
+                h('button', { type: 'button', class: 'btn primary', onclick: () => m.remove() }, ['OK']),
+              ]),
+            ]);
+            document.body.append(m);
+          },
+        }, [
+          h('span', { class: 'tv-vs-cp__coin' }, ['CP']),
+          h('strong', { class: 'tv-vs-cp__val' }, [formatCP(profile.coins)])
+        ]) : null
+      ]);
+      const attachTvBadge = () => {
+        if (li.querySelector('.strip-cpf-badge')) return;
+        li.append(h('span', {
+          class: 'strip-cpf-badge',
+          title: 'Shining CPF Badge',
+          style: 'margin-left:auto; flex:none; width:20px; height:20px; border-radius:50%; background:#130b2c; border:1.5px solid #fde047; display:flex; align-items:center; justify-content:center; box-shadow:0 0 8px rgba(56,189,248,.8);'
+        }, [h('img', { src: _tvCpfBadgeUri, alt: 'CPF', style: 'width:14px; height:14px; display:block;' })]));
+      };
+      if (isMe) {
+        let myInf = localStorage.getItem('chitplay.my.cpfBadge') === '1';
+        if (!myInf) {
+          try { myInf = Number(JSON.parse(localStorage.getItem('chitplay.cpf.vault') || '{}').totalInfluenceCpf || 0) >= 100; } catch {}
+        }
+        if (myInf) attachTvBadge();
+      } else {
+        const cleanCp = cp ? String(cp).toUpperCase() : '';
+        const cleanUid = (uid && !/^CP\d{8}$/i.test(String(uid))) ? uid : '';
+        if ((cleanCp && localStorage.getItem(`chitplay.badge.cache.${cleanCp}`) === '1') || (cleanUid && localStorage.getItem(`chitplay.badge.cache.${cleanUid}`) === '1') || p.isInfluencer) {
+          attachTvBadge();
+        } else if ((cleanUid || cleanCp) && p.kind !== 'bot' && !p.isBot) {
+          import('../app/firebase.js?v=20261124-0040').then(async fb => {
+            const u = cleanUid ? await fb.userById?.(cleanUid).catch(() => null) : await fb.findByCpid?.(cleanCp).catch(() => null);
+            if (u?.isInfluencer && document.body.contains(li)) attachTvBadge();
+          }).catch(() => {});
+        }
+      }
+      return li;
+    }));
+    document.body.append(ul);
+    if (compactStrip) {
+      document.body.append(h('button', {
+        type: 'button',
+        class: 'tv-vs-cp tv-vs-cp--top',
+        title: `${(profile.coins || 0).toLocaleString()} CP — Tap for full balance`,
+        onclick: (e) => {
+          e.stopPropagation();
+          document.querySelector('.cp-full-pop')?.remove();
+          const m = h('div', { class: 'sheet cp-full-pop', role: 'dialog', 'aria-modal': 'true', onclick: (ev) => { if (ev.target === m) m.remove(); } }, [
+            h('div', { class: 'sheet__box', style: 'max-width:340px; text-align:center;' }, [
+              h('h2', { style: 'margin:0 0 8px; color:#fde047;' }, ['🪙 Your CP Coin Balance']),
+              h('div', { style: 'font:900 30px/1.15 system-ui,sans-serif; color:#fff; margin:10px 0;' }, [`${Math.max(0, Number(profile.coins) || 0).toLocaleString()} CP`]),
+              h('p', { style: 'margin:0 0 14px; font-size:13px; color:#d6d3d1;' }, ['Saved locally on this device and synced across all 46 ChitPlay games.']),
+              h('button', { type: 'button', class: 'btn primary', onclick: () => m.remove() }, ['OK']),
+            ]),
+          ]);
+          document.body.append(m);
+        },
+      }, [
+        h('span', { class: 'tv-vs-cp__coin' }, ['CP']),
+        h('strong', { class: 'tv-vs-cp__val' }, [formatCP(profile.coins)])
+      ]));
+    }
+  }
+
+  function mountBoostBtn() {
+    document.getElementById('tv-boost-wrap')?.remove();
+    document.getElementById('tv-boost-btn')?.remove();
+    if (!logic.boostBtn) return;
+    let side = 'right';
+    try { side = localStorage.getItem('chitplay.roadDash.boostSide') === 'left' ? 'left' : 'right'; } catch {}
+    const setBoost = (on) => (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (guestLink) {
+        guestHeld.set('a', on);
+        guestSendInput();
+        return;
+      }
+      const seat = localSeats()[0];
+      if (seat != null && held[seat]) {
+        held[seat].a = on;
+        if (on) firstPress();
+      }
+    };
+    const fillEl = h('span', { class: 'tv-boost-btn__fill', style: 'width:100%;' });
+    const txtEl = h('span', { class: 'tv-boost-btn__txt' }, ['🔥 BOOST']);
+    const btnEl = h('button', {
+      id: 'tv-boost-btn',
+      type: 'button',
+      class: 'tv-boost-btn is-ready',
+      'aria-label': 'Nitro Boost',
+      onpointerdown: setBoost(true),
+      onpointerup: setBoost(false),
+      onpointercancel: setBoost(false),
+      onpointerleave: setBoost(false),
+      oncontextmenu: (e) => e.preventDefault(),
+    }, [
+      h('span', { class: 'tv-boost-btn__track', 'aria-hidden': 'true' }, [fillEl]),
+      txtEl,
+    ]);
+    const flipLabel = (s) => (s === 'right' ? '⇄ Left' : 'Right ⇄');
+    const flipBtn = h('button', {
+      id: 'tv-boost-flip',
+      type: 'button',
+      class: 'tv-boost-flip',
+      title: 'Switch Boost button to opposite hand',
+      'aria-label': 'Switch Boost button side',
+      onpointerdown: (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        side = side === 'right' ? 'left' : 'right';
+        wrap.dataset.side = side;
+        flipBtn.textContent = flipLabel(side);
+        audio('select');
+        haptic('tap');
+        try { localStorage.setItem('chitplay.roadDash.boostSide', side); } catch {}
+      },
+      oncontextmenu: (e) => e.preventDefault(),
+    }, [flipLabel(side)]);
+    const wrap = h('div', { id: 'tv-boost-wrap', class: 'tv-boost-wrap', 'data-side': side }, [
+      btnEl,
+      flipBtn,
+    ]);
+    document.body.append(wrap);
+  }
+
+  let cricketCanvasTapBound = false;
+  function mountCricketDock() {
+    document.getElementById('tv-cricket-dock')?.remove();
+    if (!logic.cricketControls) return;
+    let bowlTypeKey = 'yorker';
+    const battingViewBtn = h('button', {
+      type: 'button',
+      class: 'tv-cricket-view-toggle',
+      'aria-label': 'Switch batting camera',
+      onclick: () => {
+        const next = localStorage.getItem('chitplay.cricket.battingView') === 'tpp' ? 'fpp' : 'tpp';
+        localStorage.setItem('chitplay.cricket.battingView', next);
+        battingViewBtn.textContent = next === 'fpp' ? 'FPP' : 'TPP';
+        audio('select');
+      },
+    }, [localStorage.getItem('chitplay.cricket.battingView') === 'tpp' ? 'TPP' : 'FPP']);
+    const pulseKey = (key) => {
+      if (guestLink) {
+        guestHeld.set(key, true);
+        guestSendInput();
+        setTimeout(() => { guestHeld.set(key, false); guestSendInput(); }, 95);
+        return;
+      }
+      const seat = localSeats()[0];
+      if (seat != null && held[seat]) {
+        held[seat][key] = true;
+        firstPress();
+        haptic('tap');
+        setTimeout(() => { if (held[seat]) held[seat][key] = false; }, 95);
+      }
+    };
+    const setAxisX = (val) => {
+      const clamped = Math.max(-1, Math.min(1, Math.round(val * 100) / 100));
+      if (guestLink) {
+        guestHeld.set('x', clamped);
+        guestSendInput();
+        return;
+      }
+      const seat = localSeats()[0];
+      if (seat != null && held[seat]) {
+        held[seat].x = clamped;
+        firstPress();
+      }
+    };
+    const setBowlPower = (val) => {
+      const clamped = Math.max(0.25, Math.min(1, Math.round(val * 100) / 100));
+      if (guestLink) {
+        guestHeld.set('bowlPower', clamped);
+        return;
+      }
+      const seat = localSeats()[0];
+      if (seat != null && held[seat]) held[seat].bowlPower = clamped;
+    };
+
+    // Ultra-clean minimalist floating UI: ZERO text clutter! Play directly by swiping on screen OR 1 clean icon button!
+    const hintEl = h('div', { class: 'tv-cricket-hint', id: 'tv-cricket-role' }, ['Swipe to Hit']);
+    const batHitBtn = h('button', {
+      type: 'button',
+      id: 'tv-cr-bat-btn',
+      class: 'tv-cricket-orb tv-cricket-orb--bat',
+      'aria-label': 'Hit',
+      onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); pulseKey('a'); },
+      oncontextmenu: (e) => e.preventDefault(),
+    }, ['🏏']);
+
+    const selectBowlType = (k) => (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      bowlTypeKey = k;
+      document.querySelectorAll('.tv-cricket-pill').forEach(el => el.classList.toggle('is-active', el.dataset.delivery === k));
+      audio('select');
+      haptic('tap');
+    };
+    const bowlMini = h('div', { class: 'tv-cricket-mini', id: 'tv-cr-bowl', hidden: true }, [
+      h('div', { class: 'tv-cricket-pills' }, [
+        ...[
+          ['fast', '🔥', 'Fast', '151'], ['outswing', '🌪️', 'Outswing', '139'], ['yorker', '🎯', 'Yorker', '143'],
+          ['legspin', '🌀', 'Leg Spin', '92'], ['offspin', '↪', 'Off Spin', '88'],
+        ].map(([id, icon, label, speed]) => h('button', {
+          type: 'button', class: `tv-cricket-pill${id === bowlTypeKey ? ' is-active' : ''}`,
+          'data-delivery': id, 'aria-label': `${label}, ${speed} kilometres per hour`,
+          title: `${label} · ${speed} km/h`, onpointerdown: selectBowlType(id),
+        }, [h('b', {}, [icon]), h('span', {}, [label]), h('small', {}, [`${speed}`])])),
+      ]),
+      h('button', {
+        type: 'button',
+        id: 'tv-cr-bowl-btn',
+        class: 'tv-cricket-orb tv-cricket-orb--bowl',
+        'aria-label': 'Bowl',
+        onpointerdown: (e) => {
+          e.preventDefault(); e.stopPropagation();
+          setBowlPower(0.78);
+          if (guestLink) { guestHeld.set('delivery', bowlTypeKey); pulseKey('a'); }
+          else {
+            const seat = localSeats()[0];
+            if (seat != null && held[seat]) held[seat].delivery = bowlTypeKey;
+            pulseKey('a');
+          }
+        },
+        oncontextmenu: (e) => e.preventDefault(),
+      }, ['⚾']),
+    ]);
+
+    const dock = h('div', { id: 'tv-cricket-dock', class: 'tv-cricket-dock' }, [hintEl, battingViewBtn, batHitBtn, bowlMini]);
+    document.body.append(dock);
+
+    // Direct Full-Screen Touch & Swipe Controls (Play straight on the 3D pitch!)
+    if (!cricketCanvasTapBound) {
+      cricketCanvasTapBound = true;
+      let pid = null, sx = 0, sy = 0, startedAt = 0, swipedHit = false;
+      canvas.style.touchAction = 'none';
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!logic.cricketControls || !state || result) return;
+        const me = guestLink ? guestSeat : (localSeats()[0] ?? 0);
+        pid = e.pointerId;
+        sx = e.clientX;
+        sy = e.clientY;
+        startedAt = performance.now();
+        swipedHit = false;
+        // Bowling: tapping/touching the pitch immediately aims the glowing 3D target ring there!
+        if (me === state.bowlSeat && state.phase === 'choose') {
+          const r = canvas.getBoundingClientRect();
+          const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 3.2;
+          setAxisX(-nx); // Mirrored for bowler's perspective
+        }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid || !logic.cricketControls || !state || result) return;
+        const me = guestLink ? guestSeat : (localSeats()[0] ?? 0);
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        const dist = Math.hypot(dx, dy);
+        if (me === state.bowlSeat && state.phase === 'choose') {
+          // Drag horizontally on screen to slide the glowing 3D target ring on the pitch!
+          const r = canvas.getBoundingClientRect();
+          const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 3.2;
+          setAxisX(-nx);
+          if (dy < -35 && Math.abs(dy) > Math.abs(dx) * 0.8) {
+            const elapsed = Math.max(45, performance.now() - startedAt);
+            const velocity = Math.abs(dy) / elapsed;
+            const releasePower = Math.max(0.3, Math.min(1, Math.abs(dy) / 165 * 0.58 + Math.min(1, velocity / 1.5) * 0.42));
+            setBowlPower(releasePower);
+            const hint = document.getElementById('tv-cricket-role');
+            if (hint) hint.textContent = `${bowlTypeKey.toUpperCase()} · ${Math.round(releasePower * 100)}% RELEASE`;
+          }
+          return;
+        }
+        if (me === state.batSeat && state.phase === 'pitch' && !state.swung && !swipedHit && dist >= 12) {
+          setAxisX(Math.max(-1, Math.min(1, dx / 70)));
+          const elapsed = Math.max(40, performance.now() - startedAt);
+          const velocity = dist / elapsed;
+          const shotPower = Math.max(0.12, Math.min(1, dist / 125 * 0.65 + Math.min(1, velocity / 1.4) * 0.35));
+          const shotType = dy < -22 ? 'loft' : 'ground';
+          const hint = document.getElementById('tv-cricket-role');
+          if (hint) hint.textContent = `${shotType === 'loft' ? '🏏 LOFT' : '🎯 GROUND'} · ${Math.round(shotPower * 100)}% POWER · ${Math.abs(dx) < 16 ? 'STRAIGHT' : dx < 0 ? 'LEG SIDE' : 'OFF SIDE'}`;
+          if (guestLink) {
+            guestHeld.set('shotPower', shotPower);
+            guestHeld.set('shotType', shotType);
+            guestSendInput();
+          } else if (held[me]) {
+            held[me].shotPower = shotPower;
+            held[me].shotType = shotType;
+          }
+        }
+      });
+      const endTouch = (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        const dist = Math.hypot(dx, dy);
+        pid = null;
+        if (!logic.cricketControls || !state || result) return;
+        const me = guestLink ? guestSeat : (localSeats()[0] ?? 0);
+        if (me === state.bowlSeat && state.phase === 'choose' && dy < -45 && Math.abs(dy) > Math.abs(dx) * 0.75) {
+          swipedHit = true;
+          const elapsed = Math.max(45, performance.now() - startedAt);
+          const velocity = Math.abs(dy) / elapsed;
+          const releasePower = Math.max(0.3, Math.min(1, Math.abs(dy) / 165 * 0.58 + Math.min(1, velocity / 1.5) * 0.42));
+          setBowlPower(releasePower);
+          if (guestLink) guestHeld.set('delivery', bowlTypeKey);
+          else {
+            const seat = localSeats()[0];
+            if (seat != null && held[seat]) held[seat].delivery = bowlTypeKey;
+          }
+          const r = canvas.getBoundingClientRect();
+          const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 3.2;
+          setAxisX(-nx);
+          pulseKey('a');
+          return;
+        }
+        // Quick tap anywhere on screen while batting -> instant clean shot!
+        if (me === state.batSeat && state.phase === 'pitch' && !state.swung && dist >= 24) {
+          swipedHit = true;
+          const elapsed = Math.max(40, performance.now() - startedAt);
+          const velocity = dist / elapsed;
+          const shotPower = Math.max(0.12, Math.min(1, dist / 125 * 0.65 + Math.min(1, velocity / 1.4) * 0.35));
+          const shotType = dy < -22 ? 'loft' : 'ground';
+          if (guestLink) {
+            guestHeld.set('shotPower', shotPower);
+            guestHeld.set('shotType', shotType);
+          } else if (held[me]) {
+            held[me].shotPower = shotPower;
+            held[me].shotType = shotType;
+          }
+          setAxisX(Math.max(-1, Math.min(1, dx / 70)));
+          pulseKey(shotType === 'loft' ? 'a' : 'u');
+        } else if (me === state.batSeat && state.phase === 'pitch' && !state.swung && !swipedHit && dist < 24) {
+          const r = canvas.getBoundingClientRect();
+          const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2.4;
+          setAxisX(nx);
+          pulseKey('a');
+        }
+      };
+      canvas.addEventListener('pointerup', endTouch);
+      canvas.addEventListener('pointercancel', endTouch);
+    }
+  }
+
   function playPanel() {
+    document.body.classList.remove('tv-overlay-card');
     const seatsHere = localSeats();
     const twoHere = seatsHere.length > 1;
     show(topBar(game), h('section', { class: 'panel panel--tight tvpanel' }, [
@@ -611,21 +1496,139 @@ export async function runTv(ctx) {
       bigToggle(),
       players.length > 1 || room ? trollRow() : null,
     ]));
+
+    mountTvVsStrip();
+    mountBoostBtn();
+    mountCricketDock();
+
+    // In-game Gifts & Chat removed on ChitPlay Website
     story?.tvPanel(panelNow());
   }
 
+  let tvLevel = ['easy', 'normal', 'hard'].includes(ctx.level) ? ctx.level : 'normal';
+  const tvStyle = ctx.style || new URLSearchParams(location.search).get('style') || undefined;
+  /* ─── Ludo-style live studio preview behind online / room lobbies ─── */
+  let lobbyPreviewRaf = 0;
+  let lobbyHas3d = false;
+  function stopLobbyPreview() {
+    if (lobbyPreviewRaf) {
+      cancelAnimationFrame(lobbyPreviewRaf);
+      lobbyPreviewRaf = 0;
+    }
+  }
+  function startLobbyPreview() {
+    if (state) return;
+    stopLobbyPreview();
+    let previewState = null;
+    try {
+      previewState = logic.init({ n: Math.max(game.min || 1, 2), seed: 42, level: tvLevel, style: tvStyle });
+    } catch { previewState = null; }
+    lobbyHas3d = !!(view && r3 && !is2d() && previewState);
+
+    const drawStudioBg = () => {
+      g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      const bgGrad = g.createRadialGradient(WW * 0.5, HH * 0.38, 12, WW * 0.5, HH * 0.45, Math.max(WW, HH) * 0.8);
+      bgGrad.addColorStop(0, '#3e2b6b');
+      bgGrad.addColorStop(0.52, '#241744');
+      bgGrad.addColorStop(1, '#110b22');
+      g.fillStyle = bgGrad;
+      g.fillRect(0, 0, WW, HH);
+      if (game.accent) {
+        g.save();
+        g.globalAlpha = 0.24;
+        const glow = g.createRadialGradient(WW * 0.5, HH * 0.36, 10, WW * 0.5, HH * 0.36, WW * 0.65);
+        glow.addColorStop(0, game.accent);
+        glow.addColorStop(1, 'transparent');
+        g.fillStyle = glow;
+        g.fillRect(0, 0, WW, HH);
+        g.restore();
+      }
+    };
+
+    const drawVignette = () => {
+      g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      const topFade = g.createLinearGradient(0, 0, 0, HH * 0.24);
+      topFade.addColorStop(0, 'rgba(15, 10, 32, 0.72)');
+      topFade.addColorStop(1, 'rgba(15, 10, 32, 0)');
+      g.fillStyle = topFade;
+      g.fillRect(0, 0, WW, HH * 0.24);
+      const botFade = g.createLinearGradient(0, HH * 0.56, 0, HH);
+      botFade.addColorStop(0, 'rgba(13, 9, 28, 0)');
+      botFade.addColorStop(0.65, 'rgba(13, 9, 28, 0.68)');
+      botFade.addColorStop(1, 'rgba(11, 7, 24, 0.94)');
+      g.fillStyle = botFade;
+      g.fillRect(0, HH * 0.56, WW, HH * 0.44);
+    };
+
+    if (!lobbyHas3d) {
+      drawStudioBg();
+      story?.tvRefresh?.();
+      window.__hideChitPlaySplash?.();
+      return;
+    }
+
+    let prevT = performance.now();
+    let splashHidden = false;
+    const tickPreview = (now) => {
+      if (state) { stopLobbyPreview(); return; }
+      const dt = Math.min(0.05, Math.max(0.008, (now - prevT) / 1000));
+      prevT = now;
+      try {
+        view.update(previewState, dt, 0, 0);
+        r3.render(view.scene, view.camera);
+        g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        g.drawImage(r3.domElement, 0, 0, WW, HH);
+        drawVignette();
+        story?.tvRefresh?.();
+        if (!splashHidden) { splashHidden = true; window.__hideChitPlaySplash?.(); }
+        lobbyPreviewRaf = requestAnimationFrame(tickPreview);
+      } catch {
+        lobbyHas3d = false;
+        stopLobbyPreview();
+        drawStudioBg();
+        window.__hideChitPlaySplash?.();
+      }
+    };
+    tickPreview(prevT);
+  }
+  function lobbyHero(modeLabel = 'Online Match') {
+    if (!APP) return null;
+    if (lobbyHas3d) {
+      return h('div', { class: 'tv-lobby-hero tv-lobby-hero--compact' }, [
+        h('span', { class: 'tv-lobby-hero__ico', 'aria-hidden': 'true' }, [game.icon || '🎮']),
+        h('div', { class: 'tv-lobby-hero__meta' }, [
+          h('strong', {}, [game.name]),
+          h('small', {}, [`${game.kind || 'Arcade'} · ${modeLabel}`]),
+        ]),
+      ]);
+    }
+    return h('div', { class: 'tv-lobby-hero tv-lobby-hero--stage' }, [
+      h('div', { class: 'tv-lobby-hero__emblem', 'aria-hidden': 'true' }, [game.icon || '🎮']),
+      h('strong', { class: 'tv-lobby-hero__title' }, [game.name]),
+      h('span', { class: 'tv-lobby-hero__pill' }, [`${game.kind || 'Arcade'} · ${modeLabel}`]),
+      game.blurb ? h('p', { class: 'tv-lobby-hero__blurb' }, [game.blurb]) : null,
+    ]);
+  }
   /* ─── the game ─── */
   function start(resumeState = null) {
+    stopLobbyPreview();
+    clearTimeout(aiTvRematchTimer);
     sideAd();   // on a computer, the ad waits above the controls while playing (src/arcade/ads.js)
     music(true);
-    state = resumeState || logic.init({ n: players.length, seed: (Math.random() * 2 ** 31) | 0 });
+    state = resumeState || logic.init({ n: players.length, seed: (Math.random() * 2 ** 31) | 0, level: tvLevel, style: tvStyle });
     result = null;
     tick = 0;
-    if (!resumeState) revives = 0;
+    if (!resumeState) { revives = 0; unfreezeAdUsed = false; unfreezeInFlight = false; }
     toldBest = false; toldNear = false; medalsTold = 0; bestAtStart = bestOf(game.slug); liveShown = 0; ctx.refreshBest?.();
     holdPopups(true);
-    waitingFirst = !resumeState && !!logic.tapToPlay && players.length === 1 && players[0].kind === 'me';
-    countdown = waitingFirst ? 1 : 150;
+    // alone in the app, a game you steer or swipe waits for your first touch too (it never runs off
+    // into a wall while you are still getting ready)
+    // every game, in the app: whatever the controls, the first touch on the game starts it
+    const appWaits = APP && !logic.noWait;
+    // (also against the computer: one of you here, the rest bots, so round one isn't lost while the page opens)
+    const meAlone = players.filter(p => p.kind === 'me').length === 1 && players.every(p => p.kind === 'me' || (APP && p.kind === 'bot'));
+    waitingFirst = !resumeState && !logic.noWait && (!!logic.tapToPlay || appWaits) && meAlone;
+    countdown = logic.noWait ? 0 : (waitingFirst ? 1 : 150);
     sit();
     if (!resumeState) controlHint();
     players.forEach((_, i) => seatAct(i, 'hold'));
@@ -640,15 +1643,23 @@ export async function runTv(ctx) {
     last = performance.now();
     acc = 0;
     loop = requestAnimationFrame(frame);
+    requestAnimationFrame(() => requestAnimationFrame(() => window.__hideChitPlaySplash?.()));
   }
   let last = 0, acc = 0, paused = false;
   // the pause menu: alone the game stops where it is; with people on other phones it can't, so it goes on
   window.__tvOnline = false;
   addEventListener('chitplay:pause', (e) => { if (!room && !guestLink) paused = !!e.detail?.on; });
+  let wasPausedPainted = false;
   function frame(now) {
     loop = requestAnimationFrame(frame);
+    if (document.visibilityState !== 'visible') { last = now; return; }
     window.__tvOnline = !!(room || guestLink);
-    if (paused) { last = now; readPads(); paint(); return; }
+    if (paused) {
+      last = now;
+      if (!wasPausedPainted) { wasPausedPainted = true; paint(); }
+      return;
+    }
+    wasPausedPainted = false;
     acc += Math.min(0.1, (now - last) / 1000);
     last = now;
     readPads();
@@ -661,7 +1672,11 @@ export async function runTv(ctx) {
       }
       const inputs = players.map((p, i) => {
         if (p.kind === 'bot' || (p.kind === 'guest' && !guestLive(p))) return logic.bot(state, i);
-        if (p.kind !== 'guest') { const own = inputOf(i); return reflex ? { ...own, ...(keypad ? keypadFields(i) : reflexStamp(i, own)) } : own; }
+        if (p.kind !== 'guest') {
+          const own = inputOf(i);
+          if (own.tapAns) return { ...own, ...own.tapAns };
+          return reflex ? { ...own, ...(keypad ? keypadFields(i) : reflexStamp(i, own)) } : own;
+        }
         const input = guestInputs.get(p.token) || {};
         if (input.swipe || input.drag) guestInputs.set(p.token, { ...input, swipe: null, drag: null });
         return input;
@@ -714,12 +1729,13 @@ export async function runTv(ctx) {
   }
   const namesNow = () => players.map(p => p.name);
   let lastPaint = performance.now();
-  function paint() {
+  function paint(forcedDt = null) {
     if (!state) return;
     const now = performance.now();
-    const dt = paused ? 0 : Math.min(0.1, (now - lastPaint) / 1000);   // paused: the picture holds still too
+    const dt = forcedDt != null ? forcedDt : (paused ? 0 : Math.min(0.1, (now - lastPaint) / 1000));   // paused: holds still unless live cosmetic preview repaints
     lastPaint = now;
     g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    if (OX) { g.fillStyle = '#05060a'; g.fillRect(0, 0, WW, HH); }
     let flat = true;
     // a game that aims: where this flick would go, while the finger is still down
     let aimed = null;
@@ -732,28 +1748,181 @@ export async function runTv(ctx) {
         view.setAim?.(aimed);
         if (r3.shadowMap.enabled && (shadeTick++ % 30 === 0)) shadeScene(view.scene);
         r3.render(view.scene, view.camera);
-        g.drawImage(r3.domElement, 0, 0, W, H);
-        (logic.hud || (() => {})).call(logic, g, state, namesNow());
+        g.drawImage(r3.domElement, 0, 0, WW, HH);
+        g.setTransform(SCALE, 0, 0, SCALE, SCALE * OX, 0);   // the game's own drawing: in the middle
+        (logic.hud || (() => {})).call(logic, g, state, namesNow(), guestLink ? [guestSeat] : localSeats());
         flat = false;
       } catch (e) { console.warn('[tv] 3D frame failed, using the flat picture', e); view = null; }
     }
     // the seats played on this screen, for games with private things to show (a Bingo card)
-    if (flat) { logic.draw(g, state, namesNow(), guestLink ? [guestSeat] : localSeats()); if (aimed) logic.drawAim?.(g, aimed); }
+    if (flat) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, WW * SCALE, HH * SCALE);
+      g.setTransform(SCALE, 0, 0, SCALE, SCALE * OX, SCALE * OY);
+      logic.draw(g, state, namesNow(), guestLink ? [guestSeat] : localSeats());
+      if (aimed) logic.drawAim?.(g, aimed);
+    }
     if (aimed) aimBar(aimed);
     reflexSeen();
+    // Update live scores in unified You vs Opponent header strip
+    if (APP && state) {
+      document.querySelectorAll('.tv-vs-strip [data-tv-seat]').forEach(el => {
+        const s = Number(el.dataset.tvSeat);
+        let label = null;
+        if (game.slug === 'pen-fight') {
+          label = `Wins: ${state.wins?.[s] || 0}/3`;
+        } else if (game.slug === 'super-over' && state.runs) {
+          label = `${state.runs[s] ?? 0}/${state.wickets?.[s] ?? 0}`;
+        } else if (logic.score) {
+          label = `Score: ${logic.score(state, s)}`;
+        } else if (game.slug === 'ghost-hostel' && state.players?.[s]) {
+          label = `💰 ${state.players[s].coins ?? 0}`;
+        } else if (game.slug === 'bingo' && state.players?.[s]) {
+          const ln = state.players[s].lines || 0;
+          label = ln ? `BINGO: ${'BINGO'.slice(0, Math.min(5, ln))}` : 'Lines: 0/5';
+        } else {
+          const sc = Array.isArray(state.scores) ? state.scores[s]
+            : Array.isArray(state.points) ? state.points[s]
+            : liveScore(s);
+          if (sc != null) label = `Score: ${sc}`;
+        }
+        const span = el.querySelector('.tv-vs-score');
+        if (span && label != null) span.textContent = label;
+      });
+      // Freeze Tag (Solo only): 100% AdMob-safe opt-in Rewarded Ad -> pauses game, grants Unfreeze + 3s shield ONLY after ad finishes
+      if (game.slug === 'baraf-pani' && !result && !room && !guestLink) {
+        const meSeat = Math.max(0, players.findIndex(p => p.kind === 'me'));
+        const meP = state.players?.[meSeat];
+        let uBtn = document.getElementById('tv-unfreeze-btn');
+        if (meP?.frozen && !unfreezeAdUsed && navigator.onLine && APP) {
+          if (!uBtn) {
+            uBtn = h('button', {
+              id: 'tv-unfreeze-btn',
+              type: 'button',
+              style: 'position:fixed; left:50%; bottom:calc(max(18px, env(safe-area-inset-bottom)) + 74px); transform:translateX(-50%); z-index:48; padding:11px 20px; border-radius:999px; border:1.5px solid rgba(125,224,255,0.75); background:linear-gradient(135deg,#0284c7,#1e3a8a); color:#fff; font:800 13.5px system-ui,sans-serif; box-shadow:0 8px 26px rgba(2,132,199,0.55); cursor:pointer; white-space:nowrap;',
+              onclick: async () => {
+                if (unfreezeInFlight || !state?.players?.[meSeat] || unfreezeAdUsed || result) return;
+                unfreezeInFlight = true;
+                uBtn.disabled = true;
+                uBtn.textContent = '⏳ Loading Ad…';
+                paused = true;
+                music(false);
+                let earned = false;
+                try {
+                  const na = await import('../app/native-ads.js?v=20261124-0100');
+                  earned = na.rewardOn?.() ? await na.appReward({ pause: () => music(false), resume: () => {} }) : false;
+                } catch {}
+                if (earned && state?.players?.[meSeat] && !result) {
+                  state.players[meSeat].frozen = false;
+                  state.tagCooldown = 180;
+                  state.ev?.push({ k: 'thaw', seat: meSeat, victim: meSeat });
+                  unfreezeAdUsed = true;
+                  uBtn?.remove();
+                  showInGameMessageNotification('System', '❄️ Unfrozen! 3s Ice Shield active — run!', true);
+                } else if (uBtn && document.body.contains(uBtn)) {
+                  uBtn.disabled = false;
+                  uBtn.textContent = '🎬 Watch Ad to Unfreeze ❄️';
+                  showInGameMessageNotification('System', 'Watch the full ad to unfreeze!', true);
+                }
+                paused = false;
+                last = performance.now();
+                if (!result) music(true);
+                unfreezeInFlight = false;
+              }
+            }, ['🎬 Watch Ad to Unfreeze ❄️']);
+            document.body.append(uBtn);
+          }
+        } else if (uBtn && !unfreezeInFlight && (!meP?.frozen || unfreezeAdUsed)) {
+          uBtn.remove();
+        }
+      }
+    }
+    // Live Minimalist Cricket Controls sync (Clean Swipe-on-Screen + 1 Icon Orb!)
+    if (logic.cricketControls && state) {
+      const dock = document.getElementById('tv-cricket-dock');
+      if (dock) {
+        if (result || state.done) {
+          dock.hidden = true;
+        } else {
+          dock.hidden = false;
+          const meSeat = guestLink ? guestSeat : (localSeats()[0] ?? 0);
+          const amBat = meSeat === state.batSeat;
+          const amBowl = meSeat === state.bowlSeat;
+          const roleEl = document.getElementById('tv-cricket-role');
+          const batBtn = document.getElementById('tv-cr-bat-btn');
+          const bowlMini = document.getElementById('tv-cr-bowl');
+          if (batBtn) batBtn.hidden = !amBat;
+          if (bowlMini) bowlMini.hidden = !amBowl;
+          const inSweet = amBat && state.phase === 'pitch' && !state.swung && Math.abs((state.ballP || 0) - 0.84) <= 0.13;
+          const bowlFlight = amBowl && state.phase !== 'choose';
+          dock.classList.toggle('is-bowl', amBowl);
+          dock.classList.toggle('is-sweet', inSweet);
+          dock.classList.toggle('is-bowl-flight', bowlFlight);
+          if (roleEl) {
+            if (state.phase === 'break') roleEl.textContent = '🔄 Swap Sides';
+            else if (amBat) roleEl.textContent = inSweet ? '⚡ HIT NOW!' : 'Swipe to Hit';
+            else roleEl.textContent = state.phase === 'choose' ? 'Drag Aim · Swipe Up' : '';
+            roleEl.hidden = !roleEl.textContent;
+          }
+        }
+      }
+    }
+    // Live Nitro Boost button gauge sync (Road Dash)
+    if (logic.boostBtn && state?.carts) {
+      const wrapEl = document.getElementById('tv-boost-wrap');
+      const bEl = document.getElementById('tv-boost-btn');
+      if (wrapEl && bEl) {
+        const meSeat = guestLink ? guestSeat : Math.max(0, players.findIndex(p => p.kind === 'me'));
+        const mc = state.carts[meSeat] || state.carts[0];
+        if (!mc || !mc.alive || result) {
+          wrapEl.hidden = true;
+        } else {
+          wrapEl.hidden = false;
+          const pct = Math.max(0, Math.min(100, Math.round(mc.nitro ?? 100)));
+          const fill = bEl.querySelector('.tv-boost-btn__fill');
+          const txt = bEl.querySelector('.tv-boost-btn__txt');
+          if (fill) fill.style.width = `${pct}%`;
+          bEl.classList.toggle('is-boosting', !!mc.boost);
+          bEl.classList.toggle('is-ready', !mc.boost && pct >= 25);
+          bEl.classList.toggle('is-low', !mc.boost && pct < 25);
+          if (txt) txt.textContent = mc.boost ? '⚡ TURBO!' : (pct >= 25 ? '🔥 BOOST' : `⏳ ${pct}%`);
+        }
+      }
+    }
     // our name, small, in the corner of every TV game: a recording or a copy still says where it's from
-    g.save();
-    g.globalAlpha = 0.5; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom';
-    g.fillStyle = '#000'; g.fillText('chitplay.com', W - 7, H - 5);
-    g.fillStyle = '#fff'; g.fillText('chitplay.com', W - 8, H - 6);
-    g.restore();
-    if (waitingFirst) banner(oneButton ? 'Tap to fly!' : 'Press to start');
+    // (not in the Android app: it is the app itself, and the corner is part of the play area there)
+    if (!APP) {
+      g.save();
+      g.globalAlpha = 0.5; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom';
+      g.fillStyle = '#000'; g.fillText('ChitPlay', W - 7, H - 5);
+      g.fillStyle = '#fff'; g.fillText('ChitPlay', W - 8, H - 6);
+      g.restore();
+    }
+    const midY = (WIDE && isPortrait) ? HH / 2 : H / 2;
+    if (waitingFirst && APP) {
+      // the app: a tap game says tap, the others touch; then how to play, without keyboard talk
+      // one solid panel holding both lines, so nothing of the game shows through or sits under them
+      g.fillStyle = 'rgba(12, 9, 24, .92)';
+      g.fillRect(-OX, midY - 92, WW, 176);   // tall enough to hide what the game shows before it starts (a number to remember)
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '800 44px system-ui, sans-serif';
+      g.fillText(logic.swipe ? 'Swipe to start' : oneButton ? 'Tap to start' : 'Touch to start', W / 2, midY - 22);
+      const how = String(logic.hint || '').replace(/[,;]?\s*(or\s+)?(use\s+)?(the\s+)?(arrow keys|keyboard|space ?bar|keys)\b.*$/i, '').trim();
+      if (how) {
+        g.save(); g.fillStyle = '#ffd27a'; g.textAlign = 'center';
+        // a long hint gets smaller type, so it always fits the picture
+        let size = 18;
+        do { g.font = `700 ${size}px system-ui, sans-serif`; size -= 1; } while (size > 10 && g.measureText(`👆 ${how}`).width > W - 40);
+        g.fillText(`👆 ${how}`, W / 2, midY + 36); g.restore();
+      }
+    }
+    else if (waitingFirst) banner(oneButton ? 'Tap to fly!' : 'Press to start');
     else if (countdown > 0) banner(String(Math.ceil(countdown / 50)));
     story?.tvRefresh();
   }
   /** How hard, as a bar at the bottom of the picture, and what the line says will happen. */
   function aimBar(a) {
-    const w = 220, x = (W - w) / 2, y = H - 30;
+    const w = 220, x = (W - w) / 2, y = (WIDE && isPortrait) ? HH - 45 : H - 30;
     g.save();
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - 6, y - 20, w + 12, 30);
     const grad = g.createLinearGradient(x, 0, x + w, 0);
@@ -766,17 +1935,18 @@ export async function runTv(ctx) {
     g.restore();
   }
   function banner(text) {
+    const midY = (WIDE && isPortrait) ? HH / 2 : H / 2;
     g.fillStyle = 'rgba(0, 0, 0, .45)';
-    g.fillRect(0, H / 2 - 44, W, 88);
+    g.fillRect(-OX, midY - 44, WW, 88);
     g.fillStyle = '#fff';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '800 46px system-ui, sans-serif';
-    g.fillText(text, W / 2, H / 2 + 2);
+    g.fillText(text, W / 2, midY + 2);
   }
 
   /* ─── while playing: a new best or a medal shows up, but nothing stops ─── */
   const liveScore = (seat) => (state?.chits || state?.planes || state?.carts || state?.cars || state?.snakes || state?.birds || state?.players)?.[seat]?.score;
-  let bestAtStart = 0, toldBest = false, toldNear = false, medalsTold = 0, revives = 0, liveShown = 0;
+  let bestAtStart = 0, toldBest = false, toldNear = false, medalsTold = 0, revives = 0, liveShown = 0, unfreezeAdUsed = false, unfreezeInFlight = false;
   function milestones() {
     const seat = localSeats()[0];
     if (seat == null || localSeats().length > 1) return;
@@ -794,42 +1964,53 @@ export async function runTv(ctx) {
     if (got > medalsTold) { medalsTold = got; popup(['🥉', '🥈', '🥇', '💎'][got - 1], `${['Bronze', 'Silver', 'Gold', 'Diamond'][got - 1]} medal!`, `${sc} points in ${game.name}`); }
   }
   /* ─── out, but not done: coins buy another go ─── */
-  const reviveCost = () => 40 * 2 ** revives;
-  const canRevive = () => !!logic.revive && !room && !guestLink && localSeats().length === 1 && players.filter(p => p.kind === 'me').length === 1 && revives < 3;
+  const reviveCost = () => 50 * 2 ** revives;
+  const canRevive = () => !!logic.revive && !room && !guestLink && localSeats().length === 1 && players.filter(p => p.kind === 'me').length === 1 && revives < 1;
   function offerRevive() {
+    document.body.classList.add('tv-overlay-card');
     const seat = localSeats()[0];
     const cost = reviveCost();
     let left = 9, timer = 0;
     const end = () => { clearInterval(timer); room?.broadcast({ t: 'over', result }); finish(); };
-    const go = async () => {
-      clearInterval(timer);
-      const yes = await confirmSpend({ what: 'another go', price: cost, coins: profile.coins, icon: '💖' });
-      if (!yes || !profile.spend(cost)) { end(); return; }
-      revives += 1;
-      logic.revive(state, seat);
-      result = null;
-      countdown = 90;
-      audio('confirm');
-      playPanel();
-    };
     const carryOn = () => {
+      clearInterval(timer);
       revives += 1;
       logic.revive(state, seat);
       result = null;
       countdown = 90;
+      paused = false;
+      acc = 0;
+      last = performance.now();
+      document.body.classList.remove('tv-overlay-card');
       audio('confirm');
       playPanel();
+      story?.tvPanel?.(panelNow());
+    };
+    const statusLine = h('small', { style: 'display:block; min-height:16px; color:#fde047; font:700 12px system-ui; margin-top:4px;' });
+    const go = () => {
+      if (profile.coins < cost || !profile.spend(cost)) {
+        statusLine.textContent = `Need ${Math.max(0, cost - profile.coins)} more coins — watch the free ad above!`;
+        return;
+      }
+      carryOn();
     };
     // the Android app: a short ad the player chooses to watch, in place of the coins (src/app/native-ads.js)
     const watch = async (e) => {
       clearInterval(timer);
-      if (e?.currentTarget) e.currentTarget.disabled = true;
+      const b = e?.currentTarget;
+      if (b) { b.disabled = true; b.textContent = 'Loading video ad…'; }
       let earned = false;
       try {
-        const ads = await import('../app/native-ads.js?v=20261120-0817');
-        earned = await ads.appReward({ pause: () => music(false), resume: () => {} });
+        const ads = await import('../app/native-ads.js?v=20261124-0100');
+        earned = ads.rewardOn() ? await ads.appReward({ pause: () => music(false), resume: () => {} }) : false;
       } catch { earned = false; }
-      if (earned) carryOn(); else end();
+      if (earned) {
+        carryOn();
+      } else {
+        statusLine.textContent = 'Watch the full ad to carry on, or use coins below.';
+        if (b) { b.disabled = false; b.textContent = '📺 Watch a short ad to carry on, free'; }
+        timer = setInterval(() => { left -= 1; count.textContent = String(left); if (left <= 0) end(); }, 1000);
+      }
     };
     const appAds = !!window.Capacitor?.isNativePlatform?.();
     const count = h('small', { class: 'revive__count' }, [`${left}`]);
@@ -837,7 +2018,8 @@ export async function runTv(ctx) {
       h('h1', {}, ['😵 You crashed!']),
       h('p', { class: 'lead' }, [`Score ${liveScore(seat) ?? 0}. Carry on from here?`]),
       appAds ? btn('📺 Watch a short ad to carry on, free', watch, 'primary') : null,
-      btn(`💖 Continue for ${cost} coins (you have ${profile.coins})`, go, appAds ? '' : 'primary'),
+      btn(`💖 One-time continue for ${cost} coins (you have ${profile.coins})`, go, appAds ? '' : 'primary'),
+      statusLine,
       btn('No thanks, see my score', end),
       count,
     ]));
@@ -849,20 +2031,57 @@ export async function runTv(ctx) {
   let againAt = 0;
   function rematchKey() { if (!guestLink && Date.now() > againAt) rematch(); }
   let rematching = false;   // one Play again at a time, even while an ad break is showing
+  let aiTvRematchTimer = 0;
+  const myRematchAcct = () => {
+    let a = null;
+    try { a = JSON.parse(localStorage.getItem('chitplay.account.v1') || 'null'); } catch {}
+    let ph = '';
+    try { ph = localStorage.getItem('chitplay.photo') || ''; } catch {}
+    return {
+      name: myName(),
+      cpid: a?.id || '',
+      uid: a?.uid || '',
+      photo: ph,
+      gender: a?.gender || profile.gender || 'm',
+      country: a?.country || 'IN',
+    };
+  };
   async function rematch() {
+    clearTimeout(aiTvRematchTimer);
     if (rematching) return;
+    if (guestLink) {
+      rematching = true;
+      guestLink.send?.({ t: 'offerRematch', fromName: myName(), game: game.name, fromAcct: myRematchAcct() });
+      const btnEl = document.querySelector('.tvpanel .btn.primary');
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Waiting for host to accept…'; }
+      setTimeout(() => { rematching = false; }, 12000);
+      return;
+    }
+    if (room && room.guests.size > 0) {
+      rematching = true;
+      room.broadcast({ t: 'offerRematch', fromName: myName(), game: game.name, fromAcct: myRematchAcct() });
+      const btnEl = document.querySelector('.tvpanel .btn.primary');
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Waiting for opponent to accept…'; }
+      setTimeout(() => { rematching = false; }, 12000);
+      return;
+    }
     rematching = true;
     players = players.map(p => (p.kind === 'guest' && !guestLive(p) ? { ...p, kind: 'bot' } : p));
     // between games only, and only alone: friends on other phones are never kept waiting for an ad
     try { if (!room && !guestLink) await adBreak(`${game.slug}-again`); } finally { rematching = false; }
     start();
   }
-  function finish() {
+  async function finish() {
     holdPopups(false);
     clearSaved(game.slug);
     againAt = Date.now() + 700;
     cancelAnimationFrame(loop);
     loop = requestAnimationFrame(frameIdle);
+    document.body.classList.add('tv-overlay-card');
+    document.getElementById('tv-unfreeze-btn')?.remove();
+    document.getElementById('tv-boost-wrap')?.remove();
+    document.getElementById('tv-boost-btn')?.remove();
+    document.getElementById('tv-cricket-dock')?.remove();
     endSound(result, localSeats());
     (result.winners || []).forEach(w => seatAct(w, 'cheer', '🏆'));
     if ((result.winners || []).length) story?.effect('confetti');
@@ -870,12 +2089,23 @@ export async function runTv(ctx) {
     const counted = seat != null && localSeats().length === 1;
     resultPanel(seat, counted, result);
   }
-  function frameIdle() { loop = requestAnimationFrame(frameIdle); readPads(); paint(); }
+  let lastIdleAt = 0;
+  function frameIdle(now = 0) {
+    loop = requestAnimationFrame(frameIdle);
+    if (document.visibilityState !== 'visible') return;
+    // Active online/Friends guest renders at full 60fps; only throttle to ~10fps when truly idle/finished!
+    if (!(guestLink && !result) && now - lastIdleAt < 100) return;
+    lastIdleAt = now;
+    readPads();
+    paint();
+  }
   function resultPanel(seat, counted, r) {
+    document.body.classList.add('tv-overlay-card');
     const names = namesNow();
     const myScore = seat != null ? r.scores[seat] : 0;
     const won = seat != null && (r.winners || []).includes(seat);
     const info = counted || guestLink ? gameFinished({ slug: game.slug, won, score: myScore, endless: !!r.endless, mode: room || guestLink ? 'nearby' : 'local' }) : null;
+    if (info?.coins) pulseTvCpBadge(info.coins); else syncTvCpBadge(profile.coins);
     ctx.refreshBest?.();
     const medals = game.medals || [];
     const medalNames = ['🥉', '🥈', '🥇', '💎'];
@@ -887,7 +2117,9 @@ export async function runTv(ctx) {
       : !(r.winners || []).length ? say.draw : r.winners.length > 1 ? 'A tie at the top!' : won ? `🏆 ${say.youWin}` : seat == null ? `🏆 ${names[r.winners[0]]} wins!` : `😵 You lost! ${names[r.winners[0]]} wins`;   // just watching: nobody here lost
     const rp = rankProgress();
     const offer = !reminderSettings().asked && reminderSupported() && info;
-    show(topBar(game), h('section', { class: 'panel tvpanel' }, [
+    const oppPlayer = null;
+    const oppSocialCard = null;
+    show(topBar(game), h('section', { class: `panel tvpanel${players.length > 1 ? ' tvpanel--has-hud' : ''}` }, [
       h('h1', {}, [title]),
       r.stars ? h('p', { class: 'tvstars', 'aria-label': `${r.stars.got} of ${r.stars.of} stars` }, [h('span', {}, ['★'.repeat(r.stars.got)]), h('span', { class: 'tvstars__off' }, ['★'.repeat(Math.max(0, r.stars.of - r.stars.got))]), h('small', {}, [`Level ${r.stars.level} · ${r.stars.name}${r.stars.got < r.stars.of ? ` · reach level ${r.stars.got + 2} for the next star` : ''}`])]) : null,
       r.endless && players.length === 1 ? h('p', { class: 'lead' }, [`${got ? `${medalNames[got - 1]} ` : ''}Best: ${info?.best ?? bestOf(game.slug)}${nextMedal ? ` · ${nextMedal - myScore} more for ${medalNames[got]}` : ''}`])
@@ -897,7 +2129,42 @@ export async function runTv(ctx) {
         h('div', { class: 'rankbar' }, [h('i', { style: `width:${Math.round(rp.share * 100)}%` })]),
         info?.coins ? h('small', {}, [`+${info.gained} rank points · +${info.coins} coins`]) : null,
       ]),
-      guestLink ? h('p', { class: 'lead' }, ['Waiting for the host to play again…']) : btn(lost || r.endless ? '🔁 Try again' : `🔁 ${say.playAgain}`, () => rematch(), 'primary'),
+      oppSocialCard,
+      (game.skill && !room && !guestLink && (players.length === 1 || players.some(p => p.kind === 'bot')))
+        ? h('div', { style: 'display:flex; gap:6px; justify-content:center; margin:8px 0 4px;' }, [['easy', '🟢 Easy'], ['normal', '🟡 Normal'], ['hard', '🔴 Hard']].map(([id, lbl]) => h('button', {
+            type: 'button',
+            class: 'btn',
+            style: `flex:1; min-height:36px; padding:6px 8px; font-size:12.5px; border-radius:12px; ${tvLevel === id ? 'border-color:#ffd27a; background:rgba(255,210,122,.22); color:#fff; font-weight:900;' : 'opacity:.76;'}`,
+            onclick: () => {
+              tvLevel = id;
+              try { localStorage.setItem('chitplay.level', id); } catch {}
+              rematch();
+            }
+          }, [lbl])))
+        : null,
+      (room && room.guests.size > 0) || guestLink
+        ? btn('🔁 Offer Rematch', () => rematch(), 'primary')
+        : btn(lost || r.endless ? '🔁 Try again' : `🔁 ${say.playAgain}`, () => rematch(), 'primary'),
+      window.Capacitor?.isNativePlatform?.() ? btn('🎬 Watch Ad · +150 🪙', async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        b.textContent = 'Loading video ad…';
+        try {
+          const ads = await import('../app/native-ads.js?v=20261124-0100');
+          const earned = ads.rewardOn() ? await ads.appReward({ pause: () => music(false), resume: () => music(true) }) : false;
+          if (earned) {
+            profile.addCoins(150, { reason: 'Rewarded Ad Bonus' });
+            pulseTvCpBadge(150);
+            b.textContent = '✓ +150 Bonus Coins Added!';
+          } else {
+            b.textContent = '🎬 Watch Ad · +150 Bonus Coins 🪙';
+            b.disabled = false;
+          }
+        } catch {
+          b.textContent = '🎬 Watch Ad · +150 Bonus Coins 🪙';
+          b.disabled = false;
+        }
+      }) : null,
       btn(won || info?.newBest ? '📤 Share my win' : '📤 Share my score', async () => {
         const pic = resultImage({ picture: canvas, game, headline: won ? 'I won!' : r.endless ? `I scored ${myScore}!` : 'Rematch?', sub: r.endless ? 'Can you beat me?' : names.join(' vs ') });
         await shareResult({ canvas: pic, text: r.endless ? `I scored ${myScore} in ${game.name} on ChitPlay. Can you beat it? Free, no download:` : won ? `I just won ${game.name} on ChitPlay 🏆 Think you can beat me? Free, no download:` : `Let's play ${game.name} together on ChitPlay! Free, no download:`, slug: game.slug });
@@ -910,7 +2177,12 @@ export async function runTv(ctx) {
         b.disabled = true;
         if (on) popup('🔔', 'Daily reminder is on', 'Change the time in your profile');
       }) : null,
-      h('a', { class: 'btn', href: '../', onclick: ctx.leaveAll }, [say.allGames]),
+      h('a', { class: 'btn', href: '../', onclick: async (e) => {
+        e.preventDefault();
+        ctx.leaveAll?.();
+        try { await adBreak(`${game.slug}-exit`, { pause: () => music(false), resume: () => {} }); } catch {}
+        location.href = '../';
+      } }, [say.allGames]),
       hotPrompt(game.slug, game.name),
       // the only ad in a game: below every button, once the match is over (src/arcade/ads.js)
       resultAd(),
@@ -923,34 +2195,171 @@ export async function runTv(ctx) {
   const guestLive = (p) => (room ? [...room.guests.values()].some(g2 => g2.token === p.token) : false);
   let guestLink = null;
   function nearbyLobby(size) {
-    show(topBar(game), h('section', { class: 'panel' }, [h('h1', {}, ['Opening a room…'])]));
+    const qInit = new URLSearchParams(location.search);
+    const isAuto1v1 = qInit.get('arena') === '1' || qInit.get('auto') === '1';
+    startLobbyPreview();
+    if (isAuto1v1) {
+      show(topBar(game), lobbyHero('1v1 Online Match'), h('section', { class: 'panel tvpanel tv-lobby-panel' }, [
+        h('h1', {}, ['⚔️ Starting Match…']),
+        h('p', { class: 'lead' }, ['Connecting to your opponent…']),
+        h('div', { class: 'spinner', 'aria-hidden': 'true' }),
+        btn('Cancel', () => { stopLobbyPreview(); room?.close(); room = null; location.href = '../'; }),
+      ]));
+    } else {
+      show(topBar(game), lobbyHero('Friends Room'), h('section', { class: 'panel tvpanel tv-lobby-panel' }, [
+        h('h1', {}, ['Opening a room…']),
+        h('p', { class: 'lead' }, ['Setting up your private table.']),
+        h('div', { class: 'spinner', 'aria-hidden': 'true' }),
+        btn('Back', () => { stopLobbyPreview(); room?.close(); room = null; location.href = '../'; }),
+      ]));
+    }
     const welcomed = new Set();
     let partyAutoStart = 0;
+    let tvFriendsTab = 'host';
+    const launchNow = () => {
+      if (!room || state) return;
+      room.lock();
+      players = [{ name: room.hostLabel, kind: 'me', look: myLook() }, ...room.list.map(x => ({ name: x.name, kind: 'guest', token: x.token, look: x.look }))];
+      addBots(Math.min(game.max, Math.max(size, game.min, 2)));
+      start();
+    };
     const paint2 = () => {
       room.guests.forEach((gu) => { if (!welcomed.has(gu.id)) { welcomed.add(gu.id); room.send(gu.id, { t: 'lobby', arcade: true, video: true, game: game.slug }); } });
       if (state && !result) return;
       const names = [room.hostLabel, ...room.list.map(x => x.name)];
       room.broadcast({ t: 'lobby', arcade: true, video: true, game: game.slug, players: names });
+      const q = new URLSearchParams(location.search);
+      const isArena = q.get('arena') === '1';
+      const autoMatch = isArena || q.get('auto') === '1';
+      const expected = autoMatch ? 2 : (q.get('party') === '1' ? myTableSize(game.slug) : 0);
+      const everyoneIn = (autoMatch && names.length >= 2) || (expected > 1 && names.length >= expected);
+
+      if (autoMatch) {
+        if (everyoneIn && !partyAutoStart) {
+          partyAutoStart = setTimeout(() => launchNow(), 150);
+        }
+        show(topBar(game), lobbyHero('1v1 Online Match'), h('section', { class: 'panel tvpanel tv-lobby-panel' }, [
+          h('h1', {}, [everyoneIn ? '⚔️ Opponent Ready!' : '⚔️ Starting Match…']),
+          h('p', { class: 'lead', role: 'status' }, [everyoneIn ? 'Launching 1v1 match…' : 'Connecting to your opponent…']),
+          h('div', { class: 'spinner', 'aria-hidden': 'true' }),
+          btn('Cancel', () => { stopLobbyPreview(); room?.close(); room = null; location.href = '../'; }),
+        ]));
+        return;
+      }
+
       const link = `${location.origin}${location.pathname}?join=${room.code}`;
-      const qr = h('div', { class: 'qr' });
-      import(`../net/qr.js${V}`).then(({ qrSvg }) => { const svg = qrSvg(link, 'Scan to join'); if (svg) qr.append(svg); }).catch(() => {});
-      // sent here by a party: once everyone meant for this table is in, the game starts by itself
-      const expected = new URLSearchParams(location.search).get('party') === '1' ? myTableSize(game.slug) : 0;
-      const everyoneIn = expected > 1 && names.length >= expected;
-      if (everyoneIn && !partyAutoStart) partyAutoStart = setTimeout(() => { if (room && !state) document.querySelector('.panel .btn.primary')?.click(); }, 1200);
-      show(topBar(game), h('section', { class: 'panel' }, [
-        everyoneIn ? h('p', { class: 'lead', role: 'status' }, ['🎉 Everyone is here! Starting…']) : null,
-        h('h1', {}, ['Friends join with this code']),
-        h('p', { class: 'code', 'aria-label': `Room code ${room.code}` }, [`${room.code.slice(0, 3)} ${room.code.slice(3)}`]),
-        qr,
-        h('h2', {}, [`Players: ${names.length} of ${game.max}`]),
-        h('ol', { class: 'names joined' }, names.map((n, i) => h('li', {}, [i ? n : `${n} (host)`]))),
-        btn(say.start, () => {
-          room.lock();
-          players = [{ name: room.hostLabel, kind: 'me', look: myLook() }, ...room.list.map(x => ({ name: x.name, kind: 'guest', token: x.token, look: x.look }))];
-          addBots(Math.max(size, game.min));
-          start();
-        }, 'primary'),
+      if (everyoneIn && !partyAutoStart) partyAutoStart = setTimeout(() => launchNow(), 1000);
+      const codeDisplay = `${room.code.slice(0, 3)} ${room.code.slice(3)}`;
+      const shareIconSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+      const shareIcoBtn = h('button', {
+        type: 'button',
+        class: 'fr-share-ico',
+        title: 'Share room code',
+        'aria-label': 'Share room code',
+        html: shareIconSvg,
+        onclick: async () => {
+          const txt = `Join my ${game.name} game on ChitPlay! Room Code: ${room.code}`;
+          try {
+            if (navigator.share) await navigator.share({ title: `ChitPlay · ${game.name}`, text: txt, url: link });
+            else {
+              await navigator.clipboard.writeText(room.code);
+              shareIcoBtn.textContent = '✓';
+              setTimeout(() => { if (shareIcoBtn.isConnected) shareIcoBtn.innerHTML = shareIconSvg; }, 1400);
+            }
+          } catch {}
+        }
+      });
+      const codeValEl = h('button', {
+        type: 'button',
+        class: 'fr-code-val',
+        title: 'Tap to copy code',
+        'aria-label': `Room code ${room.code}`,
+        onclick: async () => {
+          try {
+            await navigator.clipboard.writeText(room.code);
+            codeValEl.textContent = 'COPIED ✓';
+            setTimeout(() => { if (codeValEl.isConnected) codeValEl.textContent = codeDisplay; }, 1200);
+          } catch {}
+        }
+      }, [codeDisplay]);
+
+      const joinPinInput = h('input', {
+        class: 'fr-pin-input',
+        type: 'tel',
+        inputmode: 'numeric',
+        maxlength: '7',
+        autocomplete: 'off',
+        placeholder: '000 000',
+        'aria-label': 'Enter 6-digit room code',
+      });
+      const joinErr = h('p', { class: 'err', role: 'alert', style: 'margin:0; text-align:center;' });
+      const joinSubmitBtn = btn('🚀 Join Game', async () => {
+        const c = joinPinInput.value.replace(/\D/g, '');
+        if (!/^\d{6}$/.test(c)) { joinErr.textContent = 'Please enter a valid 6-digit room code.'; return; }
+        if (c === room?.code) { joinErr.textContent = 'That is your own room code!'; return; }
+        joinErr.textContent = '';
+        joinSubmitBtn.disabled = true;
+        joinSubmitBtn.textContent = 'Joining…';
+        try {
+          if (ctx.join && (await ctx.join(c)) === 'joined') { teardown(); return; }
+          joinErr.textContent = 'Could not find that room. Check the code and try again.';
+        } catch {
+          joinErr.textContent = 'Connection error. Please try again.';
+        }
+        joinSubmitBtn.disabled = false;
+        joinSubmitBtn.textContent = '🚀 Join Game';
+      }, 'primary');
+      joinPinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinSubmitBtn.click(); });
+
+      const tabBar = h('div', { class: 'fr-tabs', role: 'tablist' }, [
+        h('button', {
+          type: 'button',
+          class: `fr-tab${tvFriendsTab === 'host' ? ' on' : ''}`,
+          role: 'tab',
+          'aria-selected': String(tvFriendsTab === 'host'),
+          onclick: () => { if (tvFriendsTab !== 'host') { tvFriendsTab = 'host'; paint2(); } }
+        }, ['👑 Create Room']),
+        h('button', {
+          type: 'button',
+          class: `fr-tab${tvFriendsTab === 'join' ? ' on' : ''}`,
+          role: 'tab',
+          'aria-selected': String(tvFriendsTab === 'join'),
+          onclick: () => { if (tvFriendsTab !== 'join') { tvFriendsTab = 'join'; paint2(); setTimeout(() => joinPinInput.focus(), 60); } }
+        }, ['🔑 Join Code']),
+      ]);
+
+      const hostKids = [
+        everyoneIn ? h('p', { class: 'lead', role: 'status', style: 'text-align:center; color:#7dffb0; font-weight:800;' }, ['🎉 Everyone is here! Starting…']) : null,
+        h('div', { class: 'fr-sec-head' }, [
+          h('strong', {}, [`👥 Players (${names.length}/${game.max})`]),
+          h('small', {}, ['Share code with friends']),
+        ]),
+        h('ol', { class: 'fr-players' }, names.map((n, i) => h('li', { class: `fr-player${i === 0 ? ' fr-player--host' : ''}` }, [
+          h('span', { class: 'fr-player__av' }, [(n || 'P')[0].toUpperCase()]),
+          h('span', { class: 'fr-player__name' }, [n]),
+          i === 0 ? h('span', { class: 'fr-player__tag' }, ['HOST']) : null,
+        ]))),
+        h('div', { class: 'fr-code-box' }, [
+          h('span', { class: 'fr-code-lbl' }, ['Friends join with this code']),
+          h('div', { class: 'fr-code-inline' }, [codeValEl, shareIcoBtn]),
+        ]),
+        btn(`▶ Start ${game.name}`, () => launchNow(), 'primary'),
+        btn('🚪 Leave', () => { stopLobbyPreview(); room?.close(); room = null; location.href = '../'; }),
+      ];
+
+      const joinKids = [
+        h('div', { class: 'fr-join-box' }, [
+          h('span', { class: 'fr-code-lbl' }, ['Enter friend’s 6-digit code']),
+          joinPinInput,
+          joinErr,
+          joinSubmitBtn,
+        ]),
+        h('p', { class: 'lead', style: 'text-align:center; font-size:12.5px;' }, ['Ask your friend to tap Friends on the game and share their 6-digit code with you.']),
+      ];
+
+      show(topBar(game), lobbyHero('Friends Room'), h('section', { class: 'panel tvpanel tv-lobby-panel fr-lobby' }, [
+        tabBar,
+        ...(tvFriendsTab === 'join' ? joinKids : hostKids),
       ]));
     };
     room = makeRoom(paint2);
@@ -959,7 +2368,7 @@ export async function runTv(ctx) {
     const partyRoom = q.get('party') === '1' && /^\d{6}$/.test(q.get('room') || '') ? q.get('room') : null;
     room.open(partyRoom, true).then((c) => { if (c) dispatchEvent(new CustomEvent('chitplay:room-open', { detail: { code: c, slug: game.slug } })); return paint2(c); }).catch((e) => {
       const key = nearbyError(e);
-      show(topBar(game), h('section', { class: 'panel' }, [h('h1', {}, ['Couldn’t open a room']), h('p', { class: 'lead' }, [key === 'errNetwork' ? 'Check your internet connection and try again.' : 'Something went wrong. Try again.']), btn(say.playAgain, () => nearbyLobby(size), 'primary')]));
+      show(topBar(game), lobbyHero(isAuto1v1 ? '1v1 Online Match' : 'Friends Room'), h('section', { class: 'panel tvpanel tv-lobby-panel' }, [h('h1', {}, [isAuto1v1 ? 'Connection lost' : 'Couldn’t open a room']), h('p', { class: 'lead' }, [key === 'errNetwork' ? 'Check your internet connection and try again.' : 'Something went wrong. Try again.']), btn(say.playAgain, () => nearbyLobby(size), 'primary')]));
     });
   }
   function makeRoom(onChange) {
@@ -976,10 +2385,21 @@ export async function runTv(ctx) {
           } : null;
           const input = { a: !!msg.i.a, u: !!msg.i.u, d: !!msg.i.d, l: !!msg.i.l, r: !!msg.i.r, x: num(msg.i.x), y: num(msg.i.y) };
           // a reaction game's own timing from the friend's phone (see reflexStamp)
-          if (Number.isInteger(msg.i.rr) && Number.isFinite(msg.i.rt)) { input.rr = msg.i.rr; input.rt = clamp(Math.round(msg.i.rt), 0, 600000); }
+          if (Number.isInteger(msg.i.rr)) input.rr = msg.i.rr;
+          if (Number.isFinite(msg.i.rt)) input.rt = clamp(Math.round(msg.i.rt), 0, 600000);
           if (Number.isInteger(msg.i.early)) input.early = msg.i.early;
+          if (msg.i.mark === true && logic.tapCard) input.mark = true;
+          if (logic.follow && Number.isFinite(msg.i.to)) input.to = clamp(msg.i.to, 0, H);
           if (typeof msg.i.pick === 'string' && CHOICE_KEYS.includes(msg.i.pick)) input.pick = msg.i.pick;
-          if (typeof msg.i.ans === 'string') input.ans = msg.i.ans.slice(0, 24).replace(logic.keypad === 'digits' ? /[^0-9]/g : /[^A-Za-z]/g, '');
+          if (['fast', 'outswing', 'yorker', 'legspin', 'offspin'].includes(msg.i.delivery)) input.delivery = msg.i.delivery;
+          if (Number.isFinite(msg.i.bowlPower)) input.bowlPower = clamp(msg.i.bowlPower, 0.25, 1);
+          if (Number.isFinite(msg.i.shotPower)) input.shotPower = clamp(msg.i.shotPower, 0.12, 1);
+          if (msg.i.shotType === 'ground' || msg.i.shotType === 'loft') input.shotType = msg.i.shotType;
+          if (typeof msg.i.ans === 'string') {
+            input.ans = typeof logic.tapCard === 'function'
+              ? msg.i.ans.slice(0, 2).replace(/[^0-9]/g, '')
+              : msg.i.ans.slice(0, 24).replace(logic.keypad === 'digits' ? /[^0-9]/g : /[^A-Za-z]/g, '');
+          }
           if (swipe && Number.isFinite(swipe.x) && Number.isFinite(swipe.y) && Number.isFinite(swipe.power)) input.swipe = swipe;
           const d = msg.i.drag;
           if (logic.drag && d && typeof d === 'object' && ['x0', 'y0', 'x1', 'y1'].every(k => Number.isFinite(d[k]))) input.drag = { x0: clamp(d.x0, 0, W), y0: clamp(d.y0, 0, H), x1: clamp(d.x1, 0, W), y1: clamp(d.y1, 0, H), n: 1 };
@@ -995,9 +2415,75 @@ export async function runTv(ctx) {
           // only the game's own lines can be sent, never free text
           story?.say(seat, lines[msg.line]);
           room.broadcast({ t: 'say', seat, text: lines[msg.line] });
+        } else if (msg.t === 'customTalk') {
+          return;
+        } else if (msg.t === 'say' && typeof msg.text === 'string') {
+          const txt = msg.text.slice(0, 80);
+          if (txt) {
+            const senderName = msg.name || players[seat]?.name || 'Opponent';
+            if (seat >= 0) story?.say?.(seat, txt);
+            story?.emojiPop?.('💬', `${senderName}: ${txt}`);
+            showInGameMessageNotification(senderName, txt, false);
+            saveTvChatHistory({ ...(players[seat] || {}), name: senderName }, txt, false);
+            room.broadcast({ t: 'say', seat, text: txt, name: senderName });
+          }
+        } else if (msg.t === 'offerRematch') {
+          const opp = { ...(players[seat] || {}), ...(msg.fromAcct || {}), name: msg.fromName || players[seat]?.name || 'Opponent' };
+          showRichRematchModal({
+            game: { ...game, name: msg.game || game.name },
+            opponent: opp,
+            kind: 'again',
+          }).then((accept) => {
+            room?.broadcast?.({ t: 'offerRematchReply', accept: !!accept });
+            if (accept) {
+              players = players.map(p => (p.kind === 'guest' && !guestLive(p) ? { ...p, kind: 'bot' } : p));
+              start();
+            }
+          }).catch(() => {});
+        } else if (msg.t === 'offerRematchReply') {
+          rematching = false;
+          if (msg.accept) {
+            players = players.map(p => (p.kind === 'guest' && !guestLive(p) ? { ...p, kind: 'bot' } : p));
+            start();
+          } else {
+            const btnEl = document.querySelector('.tvpanel .btn.primary');
+            if (btnEl) {
+              btnEl.disabled = false;
+              btnEl.textContent = '⚡ Match with another player';
+              btnEl.onclick = () => { location.href = `?game=${encodeURIComponent(game.slug)}&mode=online&arena=1`; };
+            }
+          }
+        } else if (msg.t === 'inGameGift' && msg.gift) {
+          const senderName = msg.name || players[seat]?.name || 'Opponent';
+          showInGameGiftNotification(senderName, msg.gift);
+          audio('cheer');
+          story?.emojiPop?.(msg.gift.icon || '🎁', `${msg.gift.name} from ${senderName}! ✨`);
+          saveTvChatHistory({ ...(players[seat] || {}), name: senderName }, `[GIFT:${msg.gift.id || 'gift'}:${msg.gift.icon || '🎁'}:${msg.gift.name}:${msg.gift.coins || 0}]`, false);
+          import('../app/profile-modal.js?v=20261124-0040').then(pm => {
+            pm.creditIncomingGift({ txId: msg.txId || msg.gift?.txId, gift: msg.gift, creditCoins: msg.gift.creditCoins ?? msg.gift.coins ?? 100, fromName: senderName });
+          }).catch(() => {});
+          room.broadcast({ t: 'inGameGift', seat, gift: msg.gift, txId: msg.txId, name: senderName });
         }
       },
-      onLeave: () => {},
+      onLeave: (id) => {
+        if (!result) {
+          const leftP =
+            players.find(p => p.guestId === id || p.id === id) ||
+            players.find((p, i) => i > 0 && p.kind === 'guest') ||
+            players.find((p, i) => i > 0);
+          const oppName = leftP?.name || 'Opponent';
+          showOpponentLeftModal({
+            game,
+            opponent: leftP || { name: oppName },
+            title: 'Opponent Left the Game',
+            text: `${oppName} left the match. You can keep playing or quit to home.`,
+            confirmText: 'Keep Playing',
+            cancelText: 'Quit to Home',
+            label: 'Opponent Left',
+            tag: '🚪 OPPONENT LEFT',
+          }).then(keep => { if (!keep) { ctx.leaveAll?.(); location.href = '../'; } }).catch(() => {});
+        }
+      },
     }, { maxGuests: game.max - 1 });
     r.hostName = myName();
     return r;
@@ -1006,11 +2492,13 @@ export async function runTv(ctx) {
   let pubTimer = 0;
   async function online(size) {
     let cancelled = false;
-    show(topBar(game), h('section', { class: 'panel' }, [
-      h('h1', {}, ['Finding players…']),
-      h('p', { class: 'lead' }, ['If nobody turns up in a few seconds, computer players take the seats.']),
+    startLobbyPreview();
+    show(topBar(game), lobbyHero('Online Match'), h('section', { class: 'panel tvpanel tv-lobby-panel' }, [
+      h('h1', {}, ['Finding a table…']),
+      h('p', { class: 'lead' }, ['Looking for players. Computer players fill any empty seats.']),
       h('div', { class: 'spinner', 'aria-hidden': 'true' }),
-      btn('Play now with computer players', () => { cancelled = true; soloStart(size); }),
+      btn('Play now with computer players', () => { cancelled = true; soloStart(size); }, 'primary'),
+      btn('Back', () => { cancelled = true; stopLobbyPreview(); room?.close(); room = null; location.href = '../'; }),
     ]));
     const codes = Array.from({ length: PUBLIC_TABLES }, (_, i) => tableCode(`tv-${game.slug}`, i + 1));
     let seen = [];
@@ -1056,7 +2544,7 @@ export async function runTv(ctx) {
         start();
         return;
       }
-      show(topBar(game), h('section', { class: 'panel' }, [
+      show(topBar(game), lobbyHero('Online Table'), h('section', { class: 'panel tvpanel tv-lobby-panel' }, [
         h('h1', {}, ['At an online table']),
         h('p', { class: 'lead' }, [`Starting in ${left} seconds…`]),
         h('ol', { class: 'names joined' }, names.map(n => h('li', {}, [n]))),
@@ -1068,46 +2556,105 @@ export async function runTv(ctx) {
     tickLobby();
   }
   function soloStart(size) {
+    stopLobbyPreview();
     room?.close();
     room = null;
     players = [{ name: myName(), kind: 'me', look: myLook() }];
     addBots(Math.max(size, game.max === 2 && game.min === 2 ? 2 : size));
     start();
   }
+  let guestHandlers = null;
   function teardown() {
+    stopLobbyPreview();
     cancelAnimationFrame(loop);
     clearInterval(pubTimer);
     removeEventListener('keydown', downKey);
     removeEventListener('keyup', upKey);
     removeEventListener('pointerdown', tapDown);
     removeEventListener('pointerup', tapUp);
+    if (guestHandlers) {
+      removeEventListener('keydown', guestHandlers.kd);
+      removeEventListener('keyup', guestHandlers.ku);
+      removeEventListener('pointerdown', guestHandlers.pd);
+      removeEventListener('pointerup', guestHandlers.pu);
+      guestHandlers = null;
+    }
     swipeCanvasCleanup();
     dragCleanup();
     removeEventListener('chitplay:view', onView);
-    document.body.classList.remove('tv-roomgame');
+    removeEventListener('chitplay:cosmetic', syncTvCosmetic);
+    removeEventListener('chitplay:coins-changed', onCoinsUpdated);
+    document.querySelectorAll('.tvpanel, .tv-lobby-hero, .tv-vs-strip, .tv-vs-cp--top, .tv-ingame-social, .tv-boost-wrap, .tv-boost-btn, .tv-cricket-dock, .ingame-toast-container, .sheet').forEach(el => el.remove());
+    document.body.classList.remove('tv-roomgame', 'tv-keys', 'tv-full', 'in-play', 'app-touch', 'tv-overlay-card');
+    story?.tvPanel?.(null);
     bigBox.remove();
     holdPopups(false);
+    music(false);
     room?.close();
     room = null;
+    guestLink?.close();
     r3?.dispose();
   }
+  window.__tvTeardown = teardown;
   function addBots(total) {
-    const taken = players.map(p => p.name);
+    const taken = new Set(players.map(p => (p.name || '').toLowerCase()));
+    let myCc = 'IN';
+    try { myCc = JSON.parse(localStorage.getItem('chitplay.account.v1') || 'null')?.country || 'IN'; } catch {}
+    let pool = [];
+    try {
+      pool = [...getBotsForCountry(myCc)];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+    } catch { pool = []; }
+    let idx = 0;
     while (players.length < total) {
-      const b = localName(taken);
-      taken.push(b.name);
-      players.push({ name: b.name, kind: 'bot', look: localLook(b.gender) });
+      const opp = pool.length ? (pool.find(b => !taken.has((b.name || '').toLowerCase())) || pool[idx % pool.length]) : null;
+      idx++;
+      if (opp) {
+        taken.add((opp.name || '').toLowerCase());
+        const oppPhoto = opp.photo && opp.photo.startsWith('./') ? `../${opp.photo.slice(2)}` : (opp.photo || '');
+        const g = opp.gender === 'f' ? 'f' : 'm';
+        try {
+          if (oppPhoto && opp.cpid) localStorage.setItem(`chitplay.avatar.cache.${opp.cpid}`, oppPhoto);
+          if (oppPhoto && opp.uid) localStorage.setItem(`chitplay.avatar.cache.${opp.uid}`, oppPhoto);
+          if (oppPhoto && opp.name) localStorage.setItem(`chitplay.avatar.cache.${opp.name}`, oppPhoto);
+        } catch {}
+        players.push({
+          name: opp.name,
+          kind: 'bot',
+          isBot: true,
+          photo: oppPhoto,
+          cpid: opp.cpid,
+          uid: opp.uid,
+          gender: g,
+          country: opp.country || myCc,
+          look: localLook(g),
+          acct: { cpid: opp.cpid, uid: opp.uid, country: opp.country || myCc, gender: g, photo: oppPhoto },
+        });
+      } else {
+        const b = localName(Array.from(taken));
+        taken.add(b.name.toLowerCase());
+        players.push({ name: b.name, kind: 'bot', isBot: true, look: localLook(b.gender) });
+      }
     }
   }
 
   /* a friend's phone: shows the host's game and sends its buttons */
   let guestSeat = -1;
   function guestPanel() {
+    document.body.classList.remove('tv-overlay-card');
     show(topBar(game), h('section', { class: 'panel panel--tight tvpanel' }, [h('div', { class: 'pads' }, [padFor(guestSeat, '')]), bigToggle(), trollRow()]));
+    mountTvVsStrip();
+    mountBoostBtn();
+    mountCricketDock();
   }
   function guestSendInput() {
     const i = turn(Object.fromEntries(guestHeld));
-    if (reflex && guestSeat >= 0) Object.assign(i, keypad ? keypadFields(guestSeat) : reflexStamp(guestSeat, i));
+    if (reflex && typeof logic.tapCard !== 'function' && guestSeat >= 0) {
+      Object.assign(i, keypad ? keypadFields(guestSeat) : reflexStamp(guestSeat, i));
+    }
     guestLink?.send({ t: 'i', i });
   }
   function guestKeys(e, down) {
@@ -1119,14 +2666,38 @@ export async function runTv(ctx) {
     removeEventListener('keyup', upKey);
     removeEventListener('pointerdown', tapDown);
     removeEventListener('pointerup', tapUp);
-    addEventListener('keydown', (e) => guestKeys(e, true));
-    addEventListener('keyup', (e) => guestKeys(e, false));
-    addEventListener('pointerdown', (e) => { if (oneButton && !logic.swipe && !e.target.closest?.('.panel, .bar, .sheet, a, button')) { guestHeld.set('a', true); guestSendInput(); } });
-    addEventListener('pointerup', () => { if (oneButton && !logic.swipe) { guestHeld.set('a', false); guestSendInput(); } });
-    show(topBar(game), h('section', { class: 'panel' }, [h('h1', {}, ['You’re in!']), h('p', { class: 'lead' }, ['Waiting for the host to start.'])]));
+    const kd = (e) => guestKeys(e, true);
+    const ku = (e) => guestKeys(e, false);
+    const pd = (e) => { if (oneButton && !logic.swipe && !e.target.closest?.('.panel, .bar, .sheet, a, button')) { guestHeld.set('a', true); guestSendInput(); } };
+    const pu = () => { if (oneButton && !logic.swipe) { guestHeld.set('a', false); guestSendInput(); } };
+    guestHandlers = { kd, ku, pd, pu };
+    addEventListener('keydown', kd);
+    addEventListener('keyup', ku);
+    addEventListener('pointerdown', pd);
+    addEventListener('pointerup', pu);
+    const qGuest = new URLSearchParams(location.search);
+    const isAutoGuest = qGuest.get('arena') === '1' || qGuest.get('auto') === '1';
+    startLobbyPreview();
+    show(topBar(game), lobbyHero(isAutoGuest ? '1v1 Online Match' : 'Joined Table'), h('section', { class: 'panel tvpanel tv-lobby-panel' }, [
+      h('h1', {}, [isAutoGuest ? '⚔️ Starting Match…' : 'You’re in!']),
+      h('p', { class: 'lead' }, [isAutoGuest ? 'Opponent ready! Launching game…' : 'Waiting for the host to start.']),
+      h('div', { class: 'spinner', 'aria-hidden': 'true' }),
+    ]));
     return (m) => {
       if (m.t === 'tv' && Array.isArray(m.players)) {
-        players = m.players.slice(0, 4).map((p, i) => ({ name: String(p?.name || `P${i + 1}`).slice(0, 14), look: p?.look || myLook(), kind: 'remote' }));
+        stopLobbyPreview();
+        players = m.players.slice(0, 4).map((p, i) => ({
+          name: String(p?.name || `P${i + 1}`).slice(0, 14),
+          look: p?.look || myLook(),
+          kind: 'remote',
+          acct: p?.acct || null,
+          cpid: p?.cpid || p?.acct?.cpid || '',
+          uid: p?.uid || p?.acct?.uid || '',
+          photo: p?.photo || p?.acct?.photo || '',
+          gender: p?.gender || p?.acct?.gender || '',
+          country: p?.country || p?.acct?.country || '',
+        }));
+        if (players[0]) window.__chitplayLastHostOpp = players[0];
         result = null;
         sit();
         players.forEach((_, i) => seatAct(i, 'hold'));
@@ -1138,12 +2709,51 @@ export async function runTv(ctx) {
         story?.tvPanel(panelNow());
       } else if (m.t === 's' && m.s) { state = m.s; countdown = Number(m.c) || 0; }
       else if (m.t === 'ev' && Array.isArray(m.ev)) react(m.ev);
-      else if (m.t === 'say' && Number.isInteger(m.seat) && typeof m.text === 'string') story?.say(m.seat, m.text.slice(0, 80));
+      else if (m.t === 'customTalk') return;
+      else if (m.t === 'say' && typeof m.text === 'string') {
+        const senderName = m.name || (Number.isInteger(m.seat) && players[m.seat]?.name) || 'Opponent';
+        if (Number.isInteger(m.seat)) story?.say?.(m.seat, m.text.slice(0, 80));
+        story?.emojiPop?.('💬', `${senderName}: ${m.text.slice(0, 80)}`);
+        showInGameMessageNotification(senderName, m.text.slice(0, 80), false);
+        saveTvChatHistory({ ...(Number.isInteger(m.seat) ? players[m.seat] : {}), name: senderName }, m.text.slice(0, 80), false);
+        audio('select');
+      }
+      else if (m.t === 'inGameGift' && m.gift) {
+        const senderName = m.name || (Number.isInteger(m.seat) && players[m.seat]?.name) || 'Opponent';
+        story?.emojiPop?.(m.gift.icon || '🎁', `${m.gift.name} received! ✨`);
+        audio('cheer');
+        showInGameGiftNotification(senderName, m.gift);
+        saveTvChatHistory({ ...(Number.isInteger(m.seat) ? players[m.seat] : {}), name: senderName }, `[GIFT:${m.gift.id || 'gift'}:${m.gift.icon || '🎁'}:${m.gift.name}:${m.gift.coins || 0}]`, false);
+        import('../app/profile-modal.js?v=20261124-0040').then(pm => {
+          pm.creditIncomingGift({ txId: m.txId || m.gift?.txId, gift: m.gift, creditCoins: m.gift.creditCoins ?? m.gift.coins ?? 100, fromName: senderName });
+        }).catch(() => {});
+      }
       else if (m.t === 'emoji' && Number.isInteger(m.seat) && emojis().includes(m.e)) showEmoji(m.seat, m.e, Number.isInteger(m.to) ? m.to : null);
       else if (m.t === 'over' && m.result && Array.isArray(m.result.scores)) {
         result = m.result;
         endSound(result, Number.isInteger(guestSeat) ? [guestSeat] : []);
         resultPanel(guestSeat, true, result);
+      }
+      else if (m.t === 'offerRematchReply') {
+        rematching = false;
+        if (!m.accept) {
+          const btnEl = document.querySelector('.tvpanel .btn.primary');
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = '⚡ Match with another player';
+            btnEl.onclick = () => { location.href = `?game=${encodeURIComponent(game.slug)}&mode=online&arena=1`; };
+          }
+        }
+      }
+      else if (m.t === 'offerRematch') {
+        const opp = { ...(players[0] || {}), ...(m.fromAcct || {}), name: m.fromName || players[0]?.name || 'Host' };
+        showRichRematchModal({
+          game: { ...game, name: m.game || game.name },
+          opponent: opp,
+          kind: 'again',
+        }).then((accept) => {
+          guestLink?.send?.({ t: 'offerRematchReply', accept: !!accept });
+        }).catch(() => {});
       }
     };
   }
@@ -1156,7 +2766,9 @@ export async function runTv(ctx) {
   // a game in progress on this phone: back to it after a refresh, or ask if you came another way
   const saved = !['nearby', 'online'].includes(mode) ? loadSaved(game.slug) : null;
   if (saved?.tv && saved.state && Array.isArray(saved.players) && saved.players.length) {
-    const carryOn = isReload() || await ask({ icon: '⏯️', title: 'Carry on your game?', body: `You have a game of ${game.name} in progress.`, ok: 'Carry on', cancel: 'Start a new one' });
+    // the app's hub asks first: ?fresh=1 is a new game, ?resume=1 carries on (src/app/hub.js)
+    const q = new URLSearchParams(location.search);
+    const carryOn = q.get('fresh') !== '1' && (q.get('resume') === '1' || isReload() || await ask({ icon: '⏯️', title: 'Carry on your game?', body: `You have a game of ${game.name} in progress.`, ok: 'Carry on', cancel: 'Start a new one' }));
     if (carryOn) {
       players = saved.players;
       revives = saved.revives || 0;

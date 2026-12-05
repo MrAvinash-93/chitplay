@@ -45,10 +45,13 @@ export default {
   active: (s) => (s.done ? [] : [s.p]),
   moves: (s, seat) => mine(seat).filter(i => s.b[i] > 0).map(pit => ({ pit })),
   apply(s, seat, m) {
+    // the move as it was played (the app shows the seeds going in one by one: boards.js mancala)
+    const seeds = s.b[m.pit];
+    s.last = { pit: m.pit, seat, n: (s.last?.n || 0) + 1 };
     const r = sow({ b: s.b, p: seat }, m.pit);
     s.b = r.b;
     s.p = r.p;
-    const events = [{ k: 'place', seat }];
+    const events = [{ k: 'place', seat, seeds }];
     if (r.captured) events.push({ k: 'capture', seat });
     if (r.again) events.push({ k: 'again', seat });
     if (sweep(s.b)) s.done = true;

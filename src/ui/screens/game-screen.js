@@ -3,7 +3,7 @@ import { GAME_PHASES } from '../../app/config.js?v=20261120-0817';
 import { settingsStore } from '../../persistence/settings-store.js?v=20261120-0817';
 import { profile, BADGES, RANKS, FLAIRS, DAILY_BONUS } from '../../persistence/profile-store.js?v=20261120-0817';
 import { audioManager } from '../../audio/audio-manager.js';
-import { viewButton, setView, is2d } from '../../arcade/view-mode.js?v=20261120-0817';
+import { viewButton, setView, is2d, canChooseView } from '../../arcade/view-mode.js?v=20261120-0817';
 import { loadWorld } from '../../world/world-loader.js?v=20261120-0817';
 import { COUNTRIES, COUNTRY_ORDER, detectCountryInfo, localize, GAME_SLUGS, GAME_AKA, GAME_NAME_EN, GAME_ICON, ROLE_LATIN, asOneGame, editionFor, HOUSE_RULES } from '../../world/countries.js?v=20261120-0817';
 import { Dialogue, loadPack } from '../../world/dialogue.js?v=20261120-0817';
@@ -31,6 +31,7 @@ import { resultAd } from '../../arcade/ads.js?v=20261120-0817';
 import { partyChip, partyPlay, inParty, joinParty, myTableSize, COPS } from '../../net/party.js?v=20261120-0817';
 import { hotPrompt } from '../../arcade/share.js?v=20261120-0817';
 import { ALL_GAMES as TABLE_GAMES, CATEGORIES, HOT_DEFAULT, gameBySlug, localName, allNames } from '../../arcade/catalog.js?v=20261120-0817';
+import { account as appAccount } from '../../app/account.js?v=20261120-0817';
 
 /**
  * CHITPLAY: the whole game. Pick a game, then four people play a full match:
@@ -211,11 +212,19 @@ export function GameScreen({ transition }) {
   const mode = 'en';                        // role names and rules stay in the game's own English text
   // the whole game can be read in the player's language (Latin letters); English by default
   const BROWSER_LANG = { hi: 'hindi', ur: 'urdu', ne: 'nepali', bn: 'bangla', ja: 'romaji', ko: 'korean_roman', zh: 'pinyin', ru: 'russian_latin', de: 'german', fr: 'french', pt: 'portuguese', es: 'spanish', id: 'indonesian', ms: 'indonesian', tr: 'turkish', it: 'italian' };
-  const fromBrowser = () => { for (const l of navigator.languages || [navigator.language || 'en']) { const id = BROWSER_LANG[String(l).slice(0, 2).toLowerCase()]; if (id) return id; if (/^en/i.test(l)) return 'en'; } return 'en'; };
+  const fromBrowser = () => {
+    if (window.Capacitor?.isNativePlatform?.()) return 'en';
+    for (const l of navigator.languages || [navigator.language || 'en']) { const id = BROWSER_LANG[String(l).slice(0, 2).toLowerCase()]; if (id) return id; if (/^en/i.test(l)) return 'en'; }
+    return 'en';
+  };
   // ?lang=spanish (from a page in that language) wins, and is remembered; then the saved choice; then the browser's
   const urlLang = (() => { try { const q = new URLSearchParams(location.search).get('lang'); return isLanguage(q) ? q : null; } catch { return null; } })();
   if (urlLang) settingsStore.set('chatLang', urlLang);
   let lang = urlLang || (isLanguage(settingsStore.get('chatLang')) ? settingsStore.get('chatLang') : fromBrowser());
+  if (window.Capacitor?.isNativePlatform?.()) {
+    lang = 'en';
+    settingsStore.set('chatLang', 'en');
+  }
   // the players talk in the language picked; in English, in the edition's own English (or its local lines)
   const chatPack = () => (lang === 'en' ? country.lang : lang);
   base = editionFor(lang);                  // one game: the language picks its name, room and voices
@@ -225,6 +234,8 @@ export function GameScreen({ transition }) {
   const uiFor = () => strings();
   let ui = uiFor();
   let players = [];        // { name, gender, look, color, isHuman (this phone), remote (a friend's phone id) }
+  const isComputerPlayer = (p) => p?.bot === true || (p?.bot == null && !p?.isHuman && !p?.remote);
+  const displayPlayerName = (p) => `${isComputerPlayer(p) ? '🤖 ' : ''}${p?.name || 'Player'}`;
   let cast = null;         // who sits at the table before the match starts
   let match = null;
   let net = null;          // Nearby Play: { role: 'host', room } or { role: 'guest', room, seat }
@@ -502,7 +513,7 @@ export function GameScreen({ transition }) {
         className: `game__score${isMe(p) ? ' game__score--me' : ''}`,
         style: { '--chip': p.color },
       }, [
-        el('span', { className: 'game__score-name' }, [isMe(p) ? `${p.name} ⭐` : p.name]),
+        el('span', { className: 'game__score-name' }, [isMe(p) ? `${p.name} ⭐` : displayPlayerName(p)]),
         el('span', { className: 'game__score-pts' }, [String(totals?.[i] ?? 0)]),
         gain ? el('span', { className: `game__gain${gain < 0 ? ' game__gain--neg' : ''}` }, [gain > 0 ? `+${gain}` : String(gain)]) : null,
       ]));
@@ -1780,9 +1791,12 @@ export function GameScreen({ transition }) {
     net.seat = m.seat;
     players = m.players.map((p, i) => ({
       name: (net?.public && i !== m.seat ? politeName(String(p.name)) : String(p.name)).slice(0, 16), gender: p.gender === 'f' ? 'f' : 'm', look: cleanLook(p.look, p.look?.id),
-      color: SHIRTS[i], isHuman: i === m.seat, remote: null, flair: FLAIRS.has(p.flair) ? p.flair : '', bot: p.human === false,
+      color: SHIRTS[i], isHuman: i === m.seat, remote: null, flair: FLAIRS.has(p.flair) ? p.flair : '', bot: p.human === false, acct: p.acct || null,
     }));
-    profile.noteRivals(m.players.filter((p, i) => i !== m.seat && p.human).map((p, i) => ({ name: net?.public ? politeName(String(p.name)) : p.name, weekly: p.weekly })));
+    profile.noteRivals(m.players.filter((p, i) => i !== m.seat && p.human).map((p) => ({
+      name: net?.public ? politeName(String(p.name)) : p.name, weekly: p.weekly,
+      cpid: p.acct?.cpid, country: p.acct?.country, gender: p.acct?.gender,
+    })));
     exitBtn.hidden = false;
     setRunning(true);
     setMyChit(null);
@@ -1803,7 +1817,7 @@ export function GameScreen({ transition }) {
         if (m.m === 'setCountry') { st.setCountry(oneGame(COUNTRIES[m.a[0]] || base)); break; }
         if (m.m === 'begin') {
           // the host's own labels say "(You)" about the host, so each phone writes its own
-          st.begin(players.map(p => ({ name: p.name, look: p.look, color: p.color, isHuman: p.isHuman, label: `${p.bot ? '🤖 ' : p.flair ? `${p.flair} ` : ''}${p.isHuman ? `${p.name} (${ui.you})` : p.name}` })));
+          st.begin(players.map(p => ({ name: p.name, look: p.look, color: p.color, isHuman: p.isHuman,           label: `${displayPlayerName(p)}${p.flair ? ` ${p.flair}` : ''}${p.isHuman ? ` (${ui.you})` : ''}` })));
           break;
         }
         if (!chatOn() && (m.m === 'say' || m.m === 'talkTo')) break;
@@ -1945,7 +1959,7 @@ export function GameScreen({ transition }) {
           clearInterval(publicTimer);
           if (publicTable) cast = lobbyCast();
           // each friend keeps this seat for the whole room, even if their phone drops
-          net.seats = room.list.slice(0, 3).map(g => ({ token: g.token, name: g.name, gender: g.gender, look: g.look, weekly: g.weekly, flair: g.flair }));
+          net.seats = room.list.slice(0, 3).map(g => ({ token: g.token, name: g.name, gender: g.gender, look: g.look, weekly: g.weekly, flair: g.flair, acct: g.acct }));
           net.name = room.hostLabel;
           room.lock();
           lobbyBack = null;
@@ -2877,6 +2891,8 @@ export function GameScreen({ transition }) {
       location.replace(copsUrl(slug, keep.toString() ? `&${keep}` : ''));
       return;
     }
+    // the app's hub asks first: ?fresh=1 is a new game (the old one is dropped), ?resume=1 carries on
+    if (COPS_PAGE && new URLSearchParams(location.search).get('fresh') === '1') clearSave();
     const saved = nearbyStart || !COPS_PAGE ? null : loadSave();
     const fromUrl = readUrlGame();
     // the home page: a link to Cops and Robbers (old links, the guides' Play buttons) opens its own page
@@ -2907,9 +2923,14 @@ export function GameScreen({ transition }) {
       ui = uiFor();
     }
 
+    // the Android app's hub already asked how to play (src/app/hub.js): ?mode=play | online | nearby
+    let appMode = window.Capacitor?.isNativePlatform?.() && COPS_PAGE ? q0.get('mode') : null;
+    if (appMode === 'online' && !nearbyStart) nearbyStart = { online: true };
     let pm;
     for (;;) {
-      pm = nearbyStart ? 'nearby' : await chooseSetup();
+      const first = appMode;
+      appMode = null;   // only once: Back from a lobby shows the usual choices
+      pm = nearbyStart ? 'nearby' : first === 'play' || first === 'nearby' ? first : await chooseSetup();
       if (!alive) return;
       if (pm === 'scan') {
         nearbyStart = { scan: true };
@@ -2972,16 +2993,26 @@ export function GameScreen({ transition }) {
             p.name = pickOpponents(1, players.map(o => o.name))[0].name;
           }
         });
-      } else if (human) players[HUMAN_SEAT] = { ...players[HUMAN_SEAT], name: myName(), gender: profile.gender, look: profile.look, isHuman: true, weekly: net ? profile.week.points : null, flair: profile.flair };
+      } else if (human) {
+        const a = appAccount();
+        players[HUMAN_SEAT] = {
+          ...players[HUMAN_SEAT], name: myName(), gender: profile.gender, look: profile.look,
+          isHuman: true, weekly: net ? profile.week.points : null, flair: profile.flair,
+          acct: a ? { cpid: a.id, country: a.country, gender: a.gender } : null,
+        };
+      }
       // Nearby: friends take seats 0, 1, 2 in the order they joined; empty seats stay computer players
       if (pm === 'nearby' && isHost()) {
         players[HUMAN_SEAT].name = net.name;   // the name the friends already saw in the lobby
-        profile.noteRivals(net.seats.map(s => ({ name: s.name, weekly: s.weekly })));
+        profile.noteRivals(net.seats.map(s => ({
+          name: s.name, weekly: s.weekly, cpid: s.acct?.cpid,
+          country: s.acct?.country, gender: s.acct?.gender,
+        })));
         net.lastEnd = null;
         const online = net.room.list;
         net.seats.forEach((s, k) => {
           // a friend who is away keeps name and seat; a computer player sits in until they're back
-          players[k] = { name: s.name, gender: s.gender, look: s.look, color: SHIRTS[k], isHuman: false, remote: online.find(g => g.token === s.token)?.id || null, weekly: s.weekly ?? 0, flair: FLAIRS.has(s.flair) ? s.flair : '' };
+          players[k] = { name: s.name, gender: s.gender, look: s.look, color: SHIRTS[k], isHuman: false, remote: online.find(g => g.token === s.token)?.id || null, weekly: s.weekly ?? 0, flair: FLAIRS.has(s.flair) ? s.flair : '', acct: s.acct || null };
         });
         // nobody at the table shares a name with a friend
         const taken = new Set(players.filter((p, i) => p.remote || i === HUMAN_SEAT || net.seats[i]).map(p => p.name.toLowerCase()));
@@ -3020,7 +3051,7 @@ export function GameScreen({ transition }) {
     S().setCountry(country);
     S().begin(players.map(p => ({
       name: p.name, look: p.look, color: p.color, isHuman: p.isHuman,
-      label: `${net && !p.isHuman && !p.remote ? '🤖 ' : p.flair ? `${p.flair} ` : ''}${isMe(p) && p.name !== ui.you ? `${p.name} (${ui.you})` : p.name}`,
+      label: `${displayPlayerName(p)}${p.flair ? ` ${p.flair}` : ''}${isMe(p) && p.name !== ui.you ? ` (${ui.you})` : ''}`,
     })));
     keepAwake(true);
     await sleep(800);
@@ -3225,7 +3256,7 @@ export function GameScreen({ transition }) {
     return fmt(ui.unlockCoins, { n: e.price });
   }
   function seatList() {
-    return players.map(x => ({ name: x.name, gender: x.gender, look: x.look, human: !!(x.isHuman || x.remote || x.weekly != null), weekly: x.weekly ?? null, flair: x.flair || '' }));
+    return players.map(x => ({ name: x.name, gender: x.gender, look: x.look, human: !!(x.isHuman || x.remote || x.weekly != null), weekly: x.weekly ?? null, flair: x.flair || '', acct: x.acct || null }));
   }
   /** The start screen shows who you'd play with: three strangers and you. */
   function previewTable() {
@@ -3393,7 +3424,7 @@ export function GameScreen({ transition }) {
       if (tab === 'msg' && target == null) target = seats[0];
       const chips = el('div', { className: 'game__talk-people' }, [
         ...(tab === 'emoji' ? [[null, ui.talkEveryone]] : []),
-        ...seats.map(s => [s, players[s].name]),
+        ...seats.map(s => [s, displayPlayerName(players[s])]),
       ].map(([s, label]) => el('button', {
         className: `game__seg-btn${s === target ? ' game__seg-btn--on' : ''}`, type: 'button',
         style: s == null ? {} : { '--chip': players[s].color },
@@ -3587,7 +3618,7 @@ export function GameScreen({ transition }) {
       // the same order and the same pairs as every other game's menu: rules, how it looks, sound, you, leave
       menuBtn(ui.howto, () => { if (match && matchRunning && !window.confirm('Open the rules? This game will end.')) return; location.href = 'games/cops-and-robbers/'; }, '', 'book'),
       el('div', { className: 'game__menu-pair' }, [
-        menuBtn(is2d() ? '🗺️ View: 2D' : '🧊 View: 3D', () => { setView(is2d() ? '3d' : '2d'); openMenu(); }, '', null),
+        canChooseView ? menuBtn(is2d() ? '🗺️ View: 2D' : '🧊 View: 3D', () => { setView(is2d() ? '3d' : '2d'); openMenu(); }, '', null) : null,
         menuBtn(`🌐 ${LANGUAGES.find(l => l.id === lang)?.short || 'EN'}`, () => openLanguage(), '', null),
       ]),
       el('div', { className: 'game__menu-pair' }, [
@@ -4085,7 +4116,7 @@ export function GameScreen({ transition }) {
       row(ui.language, languageSelect),
       el('p', { className: 'game__netnote' }, [ui.languageHelp]),
       // 3D (the room) or 2D (the board from above): the same choice as the switch inside every game
-      row('View', el('select', { className: 'game__select', attrs: { 'aria-label': 'View: 3D or 2D' }, onChange: (e) => { setView(e.target.value); sfx.play('select'); } }, [['3d', '3D: the room'], ['2d', '2D: board only']].map(([v, label]) => el('option', { attrs: { value: v, ...((is2d() ? '2d' : '3d') === v ? { selected: 'selected' } : {}) } }, [label])))),
+      canChooseView ? row('View', el('select', { className: 'game__select', attrs: { 'aria-label': 'View: 3D or 2D' }, onChange: (e) => { setView(e.target.value); sfx.play('select'); } }, [['3d', '3D: the room'], ['2d', '2D: board only']].map(([v, label]) => el('option', { attrs: { value: v, ...((is2d() ? '2d' : '3d') === v ? { selected: 'selected' } : {}) } }, [label])))) : null,
       row(ui.graphics, graphics),
       el('p', { className: 'game__netnote' }, [ui.graphicsHelp]),
       toggle('sound', 'soundOff', ui.soundLabel, soundOn, setSound),

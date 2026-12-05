@@ -53,8 +53,8 @@ export default {
     const events = [{ k: 'roll', seat, n: die, steps: to <= 100 ? die : 0 }];
     if (to <= 100) {
       s.at[seat] = to;
-      if (LADDERS[to]) { s.at[seat] = LADDERS[to]; if (s.climbed) s.climbed[seat] += 1; events.push({ k: 'ladder', seat }); }
-      else if (SNAKES[to]) { s.at[seat] = SNAKES[to]; if (s.bitten) s.bitten[seat] += 1; events.push({ k: 'snake', seat }); }
+      if (LADDERS[to]) { s.at[seat] = LADDERS[to]; if (s.climbed) s.climbed[seat] += 1; events.push({ k: 'ladder', seat, from: to, to: LADDERS[to] }); }
+      else if (SNAKES[to]) { s.at[seat] = SNAKES[to]; if (s.bitten) s.bitten[seat] += 1; events.push({ k: 'snake', seat, from: to, to: SNAKES[to] }); }
     } else s.note = { seat, kind: 'over' };
     if (s.at[seat] === 100) { s.won = seat; return events; }
     if (die !== 6) pass();
@@ -71,9 +71,13 @@ export default {
           : n.kind === 'bounce' ? `${nameOf(n.seat)} bounced back off 100.`
             : n.kind === 'over' ? `${nameOf(n.seat)} needs exactly ${100 - v.at[n.seat]} to finish.` : '';
     const mine = ctx.active.includes(ctx.me);
+    // the app: close to the end, say what the roll must be (no surprise when a big roll does nothing)
+    const app = typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+    const left = ctx.me >= 0 ? 100 - v.at[ctx.me] : 0;
+    const near = app && mine && left > 0 && left <= 6 && !rule(v, 'bounce') ? `🎯 Exactly ${left} to win! ` : '';
     return {
       title: turnLine(ctx, 'roll the die'),
-      lead: mine ? `${says ? `${says} ` : ''}Tap the die to roll.` : says || 'Ladders lift you up, snakes slide you down. Land exactly on 100 to win.',
+      lead: mine ? `${near}${says ? `${says} ` : ''}Tap the die to roll.` : says || 'Ladders lift you up, snakes slide you down. Land exactly on 100 to win.',
       players: strip(ctx, ['#d32f2f', '#2e7dd1', '#f2b705', '#2e9e4f'], p => `${v.at[p] ? `🏁 ${v.at[p]}` : 'start'}${v.climbed?.[p] ? ` · ⬆️${v.climbed[p]}` : ''}${v.bitten?.[p] ? ` · 🐍${v.bitten[p]}` : ''}`),
       buttons: mine ? [{ label: '🎲 Roll', i: 0, primary: true }] : [],
     };

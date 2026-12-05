@@ -73,48 +73,52 @@ class AudioManager {
 
   setEnabled(v) {
     this.#enabled = !!v;
-    if (!this.#enabled) { this.fanStop(); this.musicStop(); }
+    if (!this.#enabled) this.fanStop();
   }
 
-  /* ─── background music: made on the fly, quiet, and only when the player switches it on ─── */
+  /* ─── background music: 100% original procedural WebAudio, off by default, saved locally ─── */
   #music = null;
   #musicMood = null;
 
   get musicOn() { return settingsStore.get('musicEnabled') === true; }
 
-  /** Music on or off (a setting, remembered). Turning it on starts the last mood straight away. */
+  /** Music on or off (persisted locally). Turning it on starts the current game's mood straight away. */
   setMusic(on) {
     settingsStore.set('musicEnabled', !!on);
-    if (on) this.musicStart(this.#musicMood || 'calm');
-    else this.musicStop();
+    if (on) {
+      this.unlock().catch(() => {});
+      this.musicStart(this.#musicMood || 'calm');
+    } else {
+      this.musicStop(0.25);
+    }
   }
 
   /**
-   * Starts the background music. 'calm' for board and card games: soft chords and a slow plucked tune.
-   * 'arcade' for the TV games: a quicker pulse with a bass line and light hats. Nothing plays until
-   * the player has touched the page (browsers' rule), and nothing at all unless music is switched on.
+   * Starts the background music. 'calm' for board and card games: soft chords and a warm plucked tune.
+   * 'arcade' for the TV games: a quicker pulse with a bass line and light hats. Original synthesized audio
+   * (zero external files, 100% Play Store safe). Off by default unless the user switches Music ON.
    */
   musicStart(mood = 'calm') {
     this.#musicMood = mood;
-    if (!this.enabled || !this.musicOn) return;
+    if (!this.musicOn) return;
     const ctx = this.#ensureContext();
     if (!ctx || !this.#bus) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     if (this.#music?.mood === mood) { this.#music.paused = false; return; }
-    this.musicStop(0.3);
+    this.musicStop(0.25);
     const out = ctx.createGain();
     out.gain.setValueAtTime(0.0001, ctx.currentTime);
-    out.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 2);
-    // a gentle low-pass keeps it soft, under the game's own sounds
+    out.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 1.4);
+    // a gentle low-pass keeps it warm and pleasant under game SFX
     const soft = ctx.createBiquadFilter();
-    soft.type = 'lowpass'; soft.frequency.value = mood === 'arcade' ? 3200 : 2200;
+    soft.type = 'lowpass'; soft.frequency.value = mood === 'arcade' ? 3200 : 2400;
     soft.connect(out).connect(this.#bus);
     const fast = mood === 'arcade';
-    const beat = 60 / (fast ? 118 : 76) / 2;           // an eighth note, in seconds
-    // four chords that loop (I – vi – IV – V), each two bars, with a tune picked from its notes
-    const roots = [261.63, 220, 174.61, 196];
-    const chordOf = (r) => [r, r * 1.25992, r * 1.49831];   // root, major third, fifth (the vi takes its minor feel from the key)
-    const scale = [1, 1.12246, 1.25992, 1.49831, 1.68179, 2];   // a pentatonic over the root: never a wrong note
-    const m = { mood, ctx, out, soft, step: 0, next: ctx.currentTime + 0.1, paused: false, timer: 0 };
+    const beat = 60 / (fast ? 120 : 80) / 2;
+    const roots = fast ? [261.63, 293.66, 220, 196] : [261.63, 220, 174.61, 196];
+    const chordOf = (r) => [r, r * 1.25992, r * 1.49831];
+    const scale = [1, 1.12246, 1.25992, 1.49831, 1.68179, 2];
+    const m = { mood, ctx, out, soft, step: 0, next: ctx.currentTime + 0.08, paused: false, timer: 0 };
     const note = (freq, at, len, type, gain) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, at);
@@ -127,24 +131,21 @@ class AudioManager {
     const hat = (at) => {
       const src = ctx.createBufferSource(); src.buffer = this.#noiseBuf;
       const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.012, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.014, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
       src.connect(f).connect(g).connect(soft); src.start(at, Math.random() * 0.9, 0.06);
     };
-    // the scheduler: a little ahead of time, so the beat stays steady even when the game is busy
     const tick = () => {
       if (!this.#music || this.#music !== m) return;
-      // back from a hidden tab: skip what was missed instead of playing it all at once
       if (m.next < ctx.currentTime - 0.1) m.next = ctx.currentTime + 0.05;
       while (m.next < ctx.currentTime + 0.25) {
         const at = m.next, s = m.step, bar = Math.floor(s / 8), root = roots[Math.floor(bar / 2) % 4];
         if (!m.paused) {
-          if (s % 16 === 0) chordOf(root / 2).forEach(f => note(f, at, beat * 15, 'triangle', fast ? 0.016 : 0.02));
-          if (fast ? s % 2 === 0 : s % 4 === 0) note(root / 4, at, beat * (fast ? 1.6 : 3.5), fast ? 'square' : 'sine', fast ? 0.018 : 0.03);
+          if (s % 16 === 0) chordOf(root / 2).forEach(f => note(f, at, beat * 15, 'triangle', fast ? 0.022 : 0.026));
+          if (fast ? s % 2 === 0 : s % 4 === 0) note(root / 4, at, beat * (fast ? 1.6 : 3.5), fast ? 'triangle' : 'sine', fast ? 0.026 : 0.036);
           if (fast && s % 2 === 1) hat(at);
-          // the tune: a note on most beats, chosen so it walks rather than jumps
-          if (s % 2 === 0 && Math.random() < (fast ? 0.75 : 0.55)) {
+          if (s % 2 === 0 && Math.random() < (fast ? 0.78 : 0.58)) {
             m.deg = Math.max(0, Math.min(scale.length - 1, (m.deg ?? 2) + [-1, 0, 1, 1, -1, 2, -2][Math.floor(Math.random() * 7)]));
-            note(root * scale[m.deg], at, beat * (fast ? 1.4 : 2.6), 'triangle', fast ? 0.022 : 0.026);
+            note(root * scale[m.deg], at, beat * (fast ? 1.4 : 2.6), 'triangle', fast ? 0.03 : 0.034);
           }
         }
         m.step += 1; m.next += beat;
@@ -177,6 +178,9 @@ class AudioManager {
       try { await ctx.resume(); } catch {}
     }
     this.#unlocked = true;
+    if (this.musicOn && this.#musicMood && !this.#music) {
+      this.musicStart(this.#musicMood);
+    }
   }
 
   /** A short vibration for something that happened (see HAPTICS). Off when the player turned it off. */

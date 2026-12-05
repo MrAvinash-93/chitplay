@@ -1,43 +1,47 @@
 /**
- * Reaction Time: wait for green, then tap as fast as you can. Five rounds; the fastest hands win.
- *
- * Fair on any connection: every phone times its own player, from the moment GO was drawn on that
- * screen to the moment that player tapped, and sends the result with the tap (tv.js does this for any
- * game that has signal()). So a slow network never makes a friend look slow. A tap before GO is a false
- * start; a time under 100 ms is faster than people can react, so it counts as a guess, not a reflex.
- *
- * Rounds 3 and 4 may flash blue first: a fake signal. Tapping on blue is a false start too.
+ * Reaction Time: wait for emerald GREEN, then tap anywhere as fast as humanly possible!
+ * Five rounds with blue fake-out rounds (3 & 4), millisecond reflex grading, zero-overlap portrait UI,
+ * and CP Coin rewards for lightning reflexes & wins.
  */
 import { H, rnd, scoreBar, SEAT_COLORS, seats, TICK, W } from './lib.js?v=20261120-0817';
 
 export const ROUNDS = 5;
-export const MIN_HUMAN = 100;        // ms: quicker than this is a guess
-export const MISS = 1500;            // ms counted for no tap at all
-const WINDOW = 150;                  // ticks after GO to wait for every tap (2.5 s, room for slow networks)
-const SHOW = 150;                    // ticks the round's results stay up
-const DECOY = 28;                    // ticks the blue fake-out lasts
+export const MIN_HUMAN = 100;
+export const MISS = 1500;
+const WINDOW = 150;
+const SHOW = 135;
+const DECOY = 28;
 export const pointsFor = (ms) => (typeof ms === 'number' ? Math.max(0, 500 - ms) : 0);
 const decoyRound = (round) => round === 3 || round === 4;
 
 function startRound(s) {
   s.phase = 'wait';
   s.phaseT = s.t;
-  s.waitLen = 90 + Math.floor(rnd(s) * 180);                       // 1.5 to 4.5 seconds
-  s.decoyAt = decoyRound(s.round) && rnd(s) < 0.8 ? 30 + Math.floor(rnd(s) * Math.max(10, s.waitLen - 70)) : -1;
+  s.waitLen = 85 + Math.floor(rnd(s) * 165);
+  s.decoyAt = decoyRound(s.round) && rnd(s) < 0.8 ? 28 + Math.floor(rnd(s) * Math.max(10, s.waitLen - 65)) : -1;
   s.goAt = -1;
   s.players.forEach((p) => { p.now = null; });
 }
 
+function rrect(g, x, y, w, h, r) {
+  g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+}
+
 export default {
-  hint: 'Wait for green, then tap anywhere as fast as you can',
+  hint: 'Wait for GREEN, then tap anywhere as fast as you can!',
+  noWait: true,
   pad: [['a', '⚡ TAP']],
+  fullCanvas: true,
   init({ n, seed }) {
-    const s = { n, seed, t: 0, round: 1, phase: 'wait', phaseT: 0, waitLen: 0, decoyAt: -1, goAt: -1, ev: [],
-      players: seats(n).map(() => ({ times: [], pts: 0, score: 0, now: null, best: null })) };
+    const s = {
+      n, seed, t: 0, round: 1, phase: 'wait', phaseT: 0, waitLen: 0, decoyAt: -1, goAt: -1, ev: [],
+      popAt: -999, popTxt: '', popCol: '#ffd23f',
+      players: seats(n).map(() => ({ times: [], pts: 0, score: 0, now: null, best: null })),
+    };
     startRound(s);
     return s;
   },
-  /** What a phone needs to time its own player: which round, and whether GO is showing. */
+  score: (s, seat) => s.players?.[seat]?.score || 0,
   signal(s) {
     if (s.phase === 'done') return null;
     return { round: s.round, go: s.phase === 'go' };
@@ -47,7 +51,7 @@ export default {
     const since = s.t - s.phaseT;
     if (s.phase === 'wait' || s.phase === 'decoy') {
       s.phase = s.decoyAt >= 0 && since >= s.decoyAt && since < s.decoyAt + DECOY ? 'decoy' : 'wait';
-      if (since >= s.waitLen && !(s.decoyAt >= 0 && since < s.decoyAt + DECOY + 40)) {
+      if (since >= s.waitLen && !(s.decoyAt >= 0 && since < s.decoyAt + DECOY + 38)) {
         s.phase = 'go'; s.goAt = s.t;
         s.ev.push({ k: 'level', seat: -1, level: s.round, name: 'GO!' });
       }
@@ -69,7 +73,6 @@ export default {
       const everyone = s.players.every(p => p.now != null);
       if (everyone || s.t - s.goAt >= WINDOW) {
         s.players.forEach((p) => { if (p.now == null) p.now = 'miss'; });
-        // the round's points, and a little extra for the fastest real reflex at the table
         const valid = s.players.map(p => (typeof p.now === 'number' ? p.now : Infinity));
         const fastest = Math.min(...valid);
         s.players.forEach((p, i) => {
@@ -77,13 +80,21 @@ export default {
           p.pts += pointsFor(p.now) + (s.n > 1 && p.now === fastest && Number.isFinite(fastest) ? 50 : 0);
           if (typeof p.now === 'number' && (p.best == null || p.now < p.best)) p.best = p.now;
           p.score = p.pts;
-          if (s.n > 1 && p.now === fastest && Number.isFinite(fastest)) s.ev.push({ k: 'star', seat: i, combo: 3 });
-          else if (s.n === 1 && typeof p.now === 'number' && p.now < 250) s.ev.push({ k: 'star', seat: i, combo: 3 });
+          if (i === 0 && typeof p.now === 'number' && p.now < 260) {
+            s.popAt = s.t; s.popTxt = `⚡ ${p.now} ms! · 🪙+1 CP!`; s.popCol = '#ffd23f';
+            s.ev.push({ k: 'cpcoin', seat: 0, combo: p.now < 200 ? 4 : 2, n: 1 });
+          } else if (s.n > 1 && p.now === fastest && Number.isFinite(fastest)) {
+            s.ev.push({ k: 'star', seat: i, combo: 3 });
+          }
         });
         s.phase = 'show'; s.phaseT = s.t;
       }
     } else if (s.phase === 'show' && since >= SHOW) {
-      if (s.round >= ROUNDS) { s.phase = 'done'; return; }
+      if (s.round >= ROUNDS) {
+        const scores = s.players.map(p => p.score), top = Math.max(...scores);
+        if (top > 0 && scores[0] === top) s.ev.push({ k: 'cpcoin', seat: 0, combo: 4, n: 2 });
+        s.phase = 'done'; return;
+      }
       s.round += 1;
       startRound(s);
     }
@@ -93,10 +104,8 @@ export default {
     const scores = s.players.map(p => p.score), top = Math.max(...scores);
     return { scores, winners: top > 0 ? seats(s.n).filter(i => scores[i] === top) : [] };
   },
-  // a computer player: a person's reflexes, usually 230 to 420 ms, sometimes jumpy on the fake-out
   bot(s, seat) {
     if (s.phase === 'done') return {};
-    // steady within a round, different from game to game (the seed moves on every round)
     const hsh = (k) => { const v = Math.sin((s.round * 31 + seat * 7 + k + (s.seed % 10007)) * 12.9898) * 43758.5453; return v - Math.floor(v); };
     if (s.phase === 'decoy' && hsh(1) < 0.18) return { a: true, early: s.round };
     if (s.phase !== 'go') return {};
@@ -107,46 +116,120 @@ export default {
     scoreBar(g, s.players.map((p, i) => [names[i] || `P${i + 1}`, p.score, SEAT_COLORS[i]]));
   },
   draw(g, s, names) {
+    const tf = g.getTransform ? g.getTransform().a : 1;
+    const realW = g.canvas ? (g.canvas.width / (tf || 1)) : W;
+    const realH = g.canvas ? (g.canvas.height / (tf || 1)) : H;
+    const isPort = realH > realW * 1.1;
     const since = s.t - s.phaseT;
-    const bg = { wait: '#b3261e', decoy: '#1d5fd6', go: '#1e9e48', show: '#1d2433', done: '#1d2433' }[s.phase];
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    // soft rings, so the colour change is felt even out of the corner of an eye
-    g.save(); g.globalAlpha = 0.12; g.strokeStyle = '#fff'; g.lineWidth = 18;
-    for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(W / 2, H / 2 + 20, 60 + k * 70 + (s.phase === 'go' ? since * 3 % 70 : 0), 0, Math.PI * 2); g.stroke(); }
+
+    const pal = {
+      wait: ['#7f1d1d', '#b91c1c', '#ef4444'],
+      decoy: ['#1e3a8a', '#1d4ed8', '#3b82f6'],
+      go: ['#14532d', '#16a34a', '#4ade80'],
+      show: ['#0f172a', '#1e293b', '#38bdf8'],
+      done: ['#0f172a', '#1e293b', '#ffd23f'],
+    }[s.phase];
+
+    const grad = g.createRadialGradient(realW / 2, realH * 0.48, 30, realW / 2, realH * 0.48, Math.max(realW, realH) * 0.72);
+    grad.addColorStop(0, pal[1]); grad.addColorStop(1, pal[0]);
+    g.fillStyle = grad; g.fillRect(0, 0, realW, realH);
+
+    // Animated pulsing radar rings
+    g.save();
+    g.globalAlpha = s.phase === 'go' ? 0.22 : 0.12;
+    g.strokeStyle = '#ffffff'; g.lineWidth = 10;
+    for (let k = 0; k < 4; k++) {
+      const r = 80 + k * 82 + (s.phase === 'go' ? (since * 4) % 82 : Math.sin(s.t * 0.06 + k) * 6);
+      g.beginPath(); g.arc(realW / 2, realH * 0.50, r, 0, Math.PI * 2); g.stroke();
+    }
     g.restore();
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
-    g.font = '800 15px system-ui, sans-serif';
-    g.fillText(`ROUND ${Math.min(s.round, ROUNDS)} / ${ROUNDS}${decoyRound(s.round) && s.phase !== 'show' ? ' · watch out for blue' : ''}`, W / 2, 56);
-    const big = (text, sub) => {
-      g.font = '900 64px system-ui, sans-serif'; g.fillText(text, W / 2, H / 2 + 6);
-      if (sub) { g.font = '700 20px system-ui, sans-serif'; g.fillText(sub, W / 2, H / 2 + 58); }
-    };
-    if (s.phase === 'wait') big('Wait…', 'Tap when it turns green');
-    else if (s.phase === 'decoy') big('Not yet!', 'Blue is a trick. Wait for green');
-    else if (s.phase === 'go') big('TAP!', `${Math.round((s.t - s.goAt) * TICK * 1000)} ms`);
-    else {
-      // the round's results: one bar per player, the fastest marked
+
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+
+    // Top Round Pill cleanly BELOW DOM header (y = 252 on portrait!)
+    const pillY = isPort ? 252 : 58;
+    const decoyWarn = decoyRound(s.round) && s.phase !== 'show' && s.phase !== 'done';
+    const roundTxt = `⚡ ROUND ${Math.min(s.round, ROUNDS)} / ${ROUNDS}${decoyWarn ? ' · WATCH FOR BLUE FAKE!' : ''}`;
+    g.font = '900 13px system-ui, sans-serif';
+    const pw = Math.min(realW - 30, Math.max(200, g.measureText(roundTxt).width + 30));
+    g.fillStyle = 'rgba(8, 12, 24, .72)';
+    rrect(g, realW / 2 - pw / 2, pillY - 15, pw, 30, 15); g.fill();
+    g.strokeStyle = decoyWarn ? '#60a5fa' : 'rgba(255,255,255,.35)'; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = '#ffffff';
+    g.fillText(roundTxt, realW / 2, pillY + 0.5);
+
+    if (s.phase === 'wait' || s.phase === 'decoy' || s.phase === 'go') {
+      const cy = realH * 0.50;
+      // Glowing center reflex medallion
+      g.fillStyle = 'rgba(0,0,0,.22)';
+      g.beginPath(); g.arc(realW / 2, cy, isPort ? 168 : 118, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = pal[2]; g.lineWidth = 6; g.stroke();
+
+      g.fillStyle = '#ffffff';
+      g.font = `900 ${isPort ? 68 : 54}px system-ui, sans-serif`;
+      const mainTxt = s.phase === 'wait' ? 'WAIT…' : s.phase === 'decoy' ? 'FAKE!' : 'TAP!';
+      g.fillText(mainTxt, realW / 2, cy - 16);
+
+      g.font = `800 ${isPort ? 20 : 17}px system-ui, sans-serif`;
+      g.fillStyle = s.phase === 'go' ? '#fef08a' : 'rgba(255,255,255,.9)';
+      const subTxt = s.phase === 'wait' ? 'Tap anywhere on GREEN' : s.phase === 'decoy' ? 'BLUE is a trick — wait for GREEN!' : `${Math.round((s.t - s.goAt) * TICK * 1000)} ms`;
+      g.fillText(subTxt, realW / 2, cy + 44);
+    } else {
+      // Clean Zero-Overlap Round Result Cards (starts at y = 310 on portrait!)
+      const titleY = isPort ? 316 : 98;
+      g.fillStyle = '#ffffff'; g.font = `900 ${isPort ? 30 : 26}px system-ui, sans-serif`;
+      g.fillText(s.phase === 'done' ? '🏆 FINAL REFLEX SCORES' : `ROUND ${s.round} RESULT`, realW / 2, titleY);
+
       const rows = s.players.map((p, i) => ({ i, v: p.now ?? p.times[p.times.length - 1] }));
       const valid = rows.filter(r => typeof r.v === 'number').map(r => r.v);
       const fastest = valid.length ? Math.min(...valid) : null;
-      g.font = '900 30px system-ui, sans-serif';
-      g.fillText(s.phase === 'done' ? 'Final scores' : 'Round result', W / 2, 100);
+      const barW = Math.min(480, realW - 44), barX = (realW - barW) / 2;
+      const startY = isPort ? 386 : 156;
+
       rows.forEach(({ i, v }, k) => {
-        const y = 150 + k * 52;
-        // a word for the time, so a number means something: under 200 ms is lightning
-        const rate = (ms) => (ms < 200 ? ' ⚡ Lightning' : ms < 250 ? ' 🔥 Super fast' : ms < 300 ? ' 👍 Fast' : ms < 400 ? ' 🙂 Good' : ' 🐢 Slow');
-        const label = typeof v === 'number' ? `${v} ms${rate(v)}` : v === 'early' ? 'Too soon!' : 'No tap';
-        const width = typeof v === 'number' ? Math.max(20, 360 * (1 - Math.min(v, 800) / 900)) : 20;
-        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(120, y - 18, 400, 36);
-        g.fillStyle = SEAT_COLORS[i]; g.fillRect(120, y - 18, width, 36);
-        g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '800 17px system-ui, sans-serif';
-        g.fillText(`${v === fastest && s.n > 1 ? '🏆 ' : ''}${names[i] || `P${i + 1}`}`, 130, y + 1);
-        g.textAlign = 'right'; g.fillText(label, 510, y + 1);
+        const y = startY + k * (isPort ? 76 : 54);
+        const rate = (ms) => (ms < 200 ? ' ⚡ Godlike' : ms < 250 ? ' 🔥 Super' : ms < 310 ? ' 👍 Fast' : ms < 400 ? ' 🙂 Good' : ' 🐢 Slow');
+        const label = typeof v === 'number' ? `${v} ms${rate(v)}` : v === 'early' ? '❌ Too soon!' : '⏱️ Missed';
+        const fillW = typeof v === 'number' ? Math.max(28, (barW - 8) * (1 - Math.min(v, 750) / 850)) : 28;
+        const bh = isPort ? 52 : 36;
+
+        g.fillStyle = 'rgba(255,255,255,.09)';
+        rrect(g, barX, y - bh / 2, barW, bh, 14); g.fill();
+        g.fillStyle = typeof v === 'number' ? SEAT_COLORS[i] : 'rgba(239,68,68,.55)';
+        g.globalAlpha = 0.78;
+        rrect(g, barX + 3, y - bh / 2 + 3, fillW, bh - 6, 11); g.fill();
+        g.globalAlpha = 1;
+        g.strokeStyle = v === fastest && s.n > 1 ? '#ffd23f' : 'rgba(255,255,255,.2)'; g.lineWidth = v === fastest && s.n > 1 ? 2.2 : 1;
+        rrect(g, barX, y - bh / 2, barW, bh, 14); g.stroke();
+
+        g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = `900 ${isPort ? 17 : 15}px system-ui, sans-serif`;
+        g.fillText(`${v === fastest && s.n > 1 ? '🏆 ' : ''}${names[i] || `P${i + 1}`}`, barX + 14, y + 1);
+        g.textAlign = 'right'; g.fillText(label, barX + barW - 14, y + 1);
         g.textAlign = 'center';
+
         const p = s.players[i], good = p.times.filter(x => typeof x === 'number');
-        if (s.phase === 'done' && good.length) { g.font = '600 13px system-ui, sans-serif'; g.fillText(`avg ${Math.round(good.reduce((a, b) => a + b, 0) / good.length)} · best ${p.best}`, 580, y + 1); }
+        if (s.phase === 'done' && good.length) {
+          g.fillStyle = '#cbd5e1'; g.font = '700 13px system-ui, sans-serif';
+          g.fillText(`Avg: ${Math.round(good.reduce((a, b) => a + b, 0) / good.length)} ms · Best: ${p.best} ms`, realW / 2, y + bh / 2 + 13);
+        }
       });
     }
+
+    // Floating CP Coin Callout
+    const age = s.t - (s.popAt ?? -999);
+    if (age >= 0 && age < 48 && s.popTxt) {
+      g.save();
+      g.globalAlpha = 1 - age / 48;
+      g.font = '900 22px system-ui, sans-serif';
+      g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 5;
+      g.fillStyle = s.popCol || '#ffd23f';
+      const py = (isPort ? 300 : 120) - age * 0.6;
+      g.strokeText(s.popTxt, realW / 2, py); g.fillText(s.popTxt, realW / 2, py);
+      g.restore();
+    }
+
+    g.restore();
     this.hud(g, s, names);
   },
 };

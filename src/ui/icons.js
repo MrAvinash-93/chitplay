@@ -10,6 +10,7 @@ const SLASH = '<path d="M3.5 3.5l17 17"/>';
 const PATHS = {
   menu: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/>',
   mic: MIC,
   micOff: MIC + SLASH,

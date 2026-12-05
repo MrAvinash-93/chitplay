@@ -4,35 +4,55 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- analytics -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('consent', 'default', {'ad_storage':'granted','ad_user_data':'granted','ad_personalization':'granted','analytics_storage':'granted'});
-  gtag('consent', 'default', {'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'denied','region':['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
-  gtag('js', new Date());
-</script>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KRTTSTQQ"></script>
-<meta name="google-adsense-account" content="ca-pub-7139397930159559">
 <!-- /analytics -->
 <title>Page not found – ChitPlay</title>
 <meta name="description" content="This page could not be found. Pick from 47 free games on ChitPlay: Ludo, Chess, Carrom, Call Break and more.">
-<link rel="icon" href="/assets/icon-192.png" sizes="192x192" type="image/png">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="./assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="./favicon.ico" sizes="48x48">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 <meta name="robots" content="noindex">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#140b07;color:#f6ead2;font:16px/1.6 system-ui,sans-serif;text-align:center}a{display:inline-block;margin-top:14px;padding:12px 20px;border-radius:12px;background:#e0572a;color:#fff8e6;font-weight:700;text-decoration:none}</style>
+<link rel="stylesheet" href="./assets/pro-page.css?v=20261205-1240">
 </head>
 <body>
-<main>
+<div class="pro-wrap">
+<header class="pro-top">
+  <a class="pro-brand" href="./"><img src="./assets/icon-192.png" alt="ChitPlay"><span>ChitPlay</span></a>
+  <nav class="pro-nav" aria-label="Main">
+    <a href="./">🎮 Play Web</a>
+    <a href="./games/">📚 All Games</a>
+    <a href="./android/">📱 Android &amp; CPF</a>
+    <a href="./about/">ℹ️ About</a>
+    <a href="./privacy/">🌐 Web Privacy</a>
+    <a href="./android-privacy/">🛡️ App Privacy</a>
+  </nav>
+  <a class="pro-cta" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer">📲 Android App</a>
+</header>
+<main class="pro-card">
 <h1>📜 This chit is blank!</h1>
 <p>The page you’re looking for isn’t here.</p>
 <a id="home" href="./">▶ Play ChitPlay</a>
-</main>
+
 <script>
 // works for both user.github.io/ and user.github.io/<repo>/ sites
 var seg = location.pathname.split('/').filter(Boolean);
 document.getElementById('home').href = location.hostname.endsWith('github.io') && seg.length ? '/' + seg[0] + '/' : '/';
 </script>
+</main>
+<footer class="pro-foot">
+  <span>© 2026 ChitPlay · All Rights Reserved</span>
+  <div class="pro-foot__links">
+    <a href="./">Home</a>
+    <a href="./games/">All Games</a>
+    <a href="./android/">Android App &amp; CPF</a>
+    <a href="./about/">About</a>
+    <a href="./contact/">Contact</a>
+    <a href="./privacy/">Website Privacy</a>
+    <a href="./android-privacy/">Android Privacy</a>
+    <a href="./terms/">Terms</a>
+    <a href="./disclaimer/">Disclaimer</a>
+  </div>
+</footer>
+</div>
 </body>
 </html>

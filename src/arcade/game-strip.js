@@ -15,24 +15,14 @@ function addStyle() {
   document.head.append(style);
 }
 
-const CHIT = { slug: 'cops-and-robbers', name: 'Raja Rani Chor Police', icon: '👑', accent: '#b8862b', kind: 'Party' };
-
-/**
- * @param {object} o
- * @param {string|null} o.current   slug of the game being played (null for the chit game)
- * @param {string} o.root           path from this page to the site root ('../' on /play/, '' on the home page)
- * @param {(href: string) => boolean} [o.leave]  asked before leaving a game in progress; false stays
- * @param {string} [o.title]
- */
 /** The app's language (the same setting every page reads). */
 const settingsLang = () => { try { return (JSON.parse(localStorage.getItem('chitplay.settings.v1') || '{}').data?.chatLang) || 'en'; } catch { return 'en'; } };
 export function gameStrip({ current, root, leave = () => true, title = 'More games' }) {
   const lang = new URLSearchParams(location.search).get('lang');
   const tail = lang ? `&lang=${encodeURIComponent(lang)}` : '';
-  // every game has its page under /play/; Cops and Robbers opens on its own game page there
-  const hrefFor = (g) => (g.slug === CHIT.slug ? `${root}play/?game=${CHIT.slug}${tail}` : `${root}play/?game=${g.slug}&mode=play${tail}`);
-  const here = current ? ALL_GAMES.find(g => g.slug === current) : CHIT;
-  const games = [here, ...[CHIT, ...ALL_GAMES].filter(g => g && g !== here)].filter(Boolean);
+  const hrefFor = (g) => `${root}play/?game=${g.slug}&mode=play${tail}`;
+  const here = current ? ALL_GAMES.find(g => g.slug === current) : null;
+  const games = [here, ...ALL_GAMES.filter(g => g && g !== here)].filter(Boolean);
 
   addStyle();
   const wrap = document.createElement('div');
@@ -55,8 +45,7 @@ export function gameStrip({ current, root, leave = () => true, title = 'More gam
     logo.innerHTML = logoSvg(g, 64);
     const name = document.createElement('span');
     name.className = 'gamestrip__name';
-    // the game's name in the language being used (the chit game already carries its own)
-    name.textContent = g === here ? '▶ Now' : (g.slug === CHIT.slug ? g.name : localName(g.slug, lang || settingsLang()));
+    name.textContent = g === here ? '▶ Now' : localName(g.slug, lang || settingsLang());
     a.append(logo, name);
     a.addEventListener('click', (e) => {
       if (g === here) { e.preventDefault(); return; }

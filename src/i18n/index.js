@@ -27,7 +27,8 @@ const LOADERS = {
 };
 
 /** In the picker, each language under its own name. `short` goes on the button in the top bar. */
-export const LANGUAGES = [
+const APP_ENGLISH_ONLY = typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+const ALL_LANGUAGES = [
   { id: 'en', label: 'English', short: 'EN' },
   { id: 'hindi', label: 'हिन्दी', short: 'हि' },
   { id: 'hinglish', label: 'Hinglish', short: 'HI' },
@@ -46,6 +47,7 @@ export const LANGUAGES = [
   { id: 'turkish', label: 'Türkçe', short: 'TR' },
   { id: 'italian', label: 'Italiano', short: 'IT' },
 ];
+export const LANGUAGES = APP_ENGLISH_ONLY ? ALL_LANGUAGES.filter(l => l.id === 'en') : ALL_LANGUAGES;
 export const isLanguage = (id) => LANGUAGES.some(l => l.id === id);
 
 let current = EN;
@@ -53,6 +55,7 @@ let currentId = 'en';
 
 /** Switches the game's language. Resolves false (and stays on the old one) if the file can't load. */
 export async function useLanguage(id) {
+  if (APP_ENGLISH_ONLY && id !== 'en') { id = 'en'; }
   if (id === currentId) return true;
   if (id === 'en' || !LOADERS[id]) { current = EN; currentId = 'en'; return true; }
   try {

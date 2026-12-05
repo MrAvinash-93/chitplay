@@ -8,12 +8,15 @@
 const GAME = (() => { try { return (new URLSearchParams(location.search).get('game') || 'home').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) || 'home'; } catch { return 'home'; } })();
 const KEY = `chitplay.view.${GAME}`;
 try { localStorage.removeItem('chitplay.view'); } catch { /* the old setting, for every game at once */ }
-let mode = (() => { try { return localStorage.getItem(KEY) === '2d' ? '2d' : '3d'; } catch { return '3d'; } })();
+// the Android app is 3D only: no switch, no menu row, and a 2D left over from before is forgotten
+export const canChooseView = !window.Capacitor?.isNativePlatform?.();
+let mode = (() => { try { return canChooseView && localStorage.getItem(KEY) === '2d' ? '2d' : '3d'; } catch { return '3d'; } })();
 document.documentElement.dataset.view = mode;
 
 export const is2d = () => mode === '2d';
 
 export function setView(next) {
+  if (!canChooseView) return;
   mode = next === '2d' ? '2d' : '3d';
   try { localStorage.setItem(KEY, mode); } catch { /* storage blocked: the choice lasts this visit */ }
   document.documentElement.dataset.view = mode;
@@ -41,6 +44,7 @@ export function viewButton(className, onClick) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `${className} vtoggle`;
+  if (!canChooseView) b.hidden = true;   // the app: 3D only (callers still get a button to place)
   const opt = (label, on) => {
     const o = document.createElement('span');
     o.className = `vtoggle__opt${on ? ' vtoggle__opt--on' : ''}`;

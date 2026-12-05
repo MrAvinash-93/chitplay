@@ -1,16 +1,50 @@
 import { H, scoreBar, SEAT_COLORS, seats, TICK, W } from './lib.js?v=20261120-0817';
 
 const LEFT = 38, RIGHT = W - 38, TOP = 48, BOTTOM = H - 24;
-const DURATION = 60 * 75, HIDE_TICKS = 60 * 5, TAG_DISTANCE = 28;
+// Exact inset bounds matching the 3D hall walls (±3.85 × ±2.40) and 3D house walls (±4.60 × ±2.95) so players NEVER cross walls!
+const TAG_BIG_BOUNDS = { left: -43, right: 683, top: -18, bottom: 418 };
+const LAPA_BOUNDS = { left: -118, right: 758, top: -73, bottom: 473 };
+const PLAYER_R = 16;
+const PILLAR_R = 40;   // pillar base 26px + player radius 14px = rock-solid pillars!
+const FURN_R = 26;     // solid furniture core (outer 56px ring is the hiding spot!)
+// Exact interior house walls matching views/tag-game.js (x1, y1, x2, y2) with wide 70-90px doorways!
+const LAPA_WALLS = [
+  [317, -95, 323, 30],     // upper vertical room divider
+  [317, 100, 323, 225],    // lower vertical room divider
+  [-140, 222, 62, 228],    // left horizontal room divider
+  [132, 222, 357, 228],    // mid horizontal room divider
+  [449, 222, 710, 228],    // right horizontal room divider
+];
+const DURATION = 60 * 75, HIDE_TICKS = 60 * 7, TAG_DISTANCE = 34;
 // tag games: "it" counts to three before giving chase, so everyone gets a fair start
 const HEAD_START = 60 * 3;
-const FOUND_DISTANCE = 60;
-const SEARCH_TICKS = 170;   // how long a computer seeker spends on one hiding place
-export const TAG_COVER = [[100, 92], [540, 92], [300, 180], [140, 310], [500, 310], [320, 340], [62, 205], [578, 205]];
+const FOUND_DISTANCE = 56;
+const HUMAN_FOUND_DISTANCE = 84;
+const CHECK_DISTANCE = 112;
+const FLASH_RANGE = 185;
+const FLASH_HALF = 0.66;
+const DEN_UNLOCK = 60 * 5;
+const SEARCH_TICKS = 195;   // relaxed search cadence for computer seeker
+const TAG_LEVELS = {
+  easy: { label: '🟢 EASY', col: '#4ade80', humanSpd: 166, botItSpd: 108, botRunSpd: 116, pauseMod: 105, pauseLen: 36, sprintMod: 9, winCp: 1 },
+  normal: { label: '🟡 NORMAL', col: '#ffd23f', humanSpd: 158, botItSpd: 124, botRunSpd: 132, pauseMod: 135, pauseLen: 28, sprintMod: 6, winCp: 2 },
+  hard: { label: '🔴 HARD', col: '#ff5a5f', humanSpd: 150, botItSpd: 138, botRunSpd: 146, pauseMod: 185, pauseLen: 16, sprintMod: 3, winCp: 3 },
+};
+const tagLevelCfg = (lvl) => TAG_LEVELS[lvl] || TAG_LEVELS.normal;
+export const LAPA_DEN = [W / 2, BOTTOM - 14];
+// Symmetrical solid hall pillars with wide open center & lanes
+export const TAG_COVER = [[100, 92], [540, 92], [220, 195], [140, 315], [500, 315], [420, 195], [52, 200], [588, 200]];
+export const LAPA_COVER = [
+  [100, 92], [540, 92], [220, 145], [140, 315], [500, 315], [420, 145], [52, 165], [588, 165],
+  [-65, 20], [705, 20], [-65, 395], [705, 395], [200, -15], [450, 425],
+];
 const COVER = TAG_COVER;
+const coverFor = (mode) => (mode === 'lapa-chupi' ? LAPA_COVER : TAG_COVER);
+const boundsFor = (mode) => (mode === 'lapa-chupi' ? LAPA_BOUNDS : TAG_BIG_BOUNDS);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const unit = (x, y) => { const d = Math.hypot(x, y) || 1; return [x / d, y / d]; };
+const angDiff = (a, b) => { let x = (a - b) % (Math.PI * 2); if (x > Math.PI) x -= Math.PI * 2; else if (x < -Math.PI) x += Math.PI * 2; return Math.abs(x); };
 
 function finish(s, winners, reason) {
   if (s.done) return;
@@ -19,14 +53,65 @@ function finish(s, winners, reason) {
   s.ev.push({ k: 'round', seat: winners.length === 1 ? winners[0] : -1, victim: -1 });
 }
 
-function move(p, input, speed) {
+/** Smoothly push a player out of solid walls, pillars, and furniture so nobody ever clips through! */
+function resolveObstacles(p, mode) {
+  const b = boundsFor(mode);
+  const list = coverFor(mode);
+  const obsR = mode === 'lapa-chupi' ? FURN_R : PILLAR_R;
+  for (let pass = 0; pass < 2; pass++) {
+    // 1. Solid circular pillars / furniture cores
+    for (let k = 0; k < list.length; k++) {
+      const [ox, oy] = list[k];
+      const dx = p.x - ox, dy = p.y - oy, d = Math.hypot(dx, dy);
+      if (d < obsR) {
+        const nx = d > 0.01 ? dx / d : 1, ny = d > 0.01 ? dy / d : 0;
+        p.x = ox + nx * obsR;
+        p.y = oy + ny * obsR;
+      }
+    }
+    // 2. Solid interior house walls in Hide & Seek (circle vs AABB)
+    if (mode === 'lapa-chupi') {
+      for (let k = 0; k < LAPA_WALLS.length; k++) {
+        const [x1, y1, x2, y2] = LAPA_WALLS[k];
+        const cx = clamp(p.x, x1, x2), cy = clamp(p.y, y1, y2);
+        const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy);
+        if (d < PLAYER_R) {
+          if (d > 0.01) {
+            p.x = cx + (dx / d) * PLAYER_R;
+            p.y = cy + (dy / d) * PLAYER_R;
+          } else {
+            // Inside wall center: push out along shortest axis
+            const toL = p.x - x1, toR = x2 - p.x, toT = p.y - y1, toB = y2 - p.y;
+            const m = Math.min(toL, toR, toT, toB);
+            if (m === toL) p.x = x1 - PLAYER_R;
+            else if (m === toR) p.x = x2 + PLAYER_R;
+            else if (m === toT) p.y = y1 - PLAYER_R;
+            else p.y = y2 + PLAYER_R;
+          }
+        }
+      }
+    }
+    // 3. Clamp strictly inside the 3D outer arena walls
+    p.x = clamp(p.x, b.left, b.right);
+    p.y = clamp(p.y, b.top, b.bottom);
+  }
+}
+
+function move(p, input, speed, mode) {
   let x = clamp(Number.isFinite(input.x) ? input.x : 0, -1, 1);
   let y = clamp(Number.isFinite(input.y) ? input.y : 0, -1, 1);
-  [x, y] = unit(x, y);
-  const boost = input.a ? 1.35 : 1;
-  p.vx = x * speed * boost; p.vy = y * speed * boost;
-  p.x = clamp(p.x + p.vx * TICK, LEFT, RIGHT);
-  p.y = clamp(p.y + p.vy * TICK, TOP, BOTTOM);
+  const mag = Math.hypot(x, y);
+  if (mag > 0.12) {
+    [x, y] = [x / mag, y / mag];
+    const boost = input.a ? 1.38 : 1;
+    p.vx = x * speed * boost; p.vy = y * speed * boost;
+    p.dir = Math.atan2(p.vy, p.vx);
+  } else {
+    p.vx = 0; p.vy = 0;
+  }
+  p.x += p.vx * TICK;
+  p.y += p.vy * TICK;
+  resolveObstacles(p, mode);
 }
 
 function nearest(seat, players, accept) {
@@ -74,8 +159,8 @@ function drawSeekerSignal(g, signal) {
 }
 
 /** The order a computer seeker checks the hiding places in: different each match, the same on every phone. */
-function searchOrder(seed) {
-  const order = COVER.map((_, i) => i);
+function searchOrder(seed, len = COVER.length) {
+  const order = Array.from({ length: len }, (_, i) => i);
   let x = (Math.abs(Math.floor(Number(seed) || 0)) * 2654435761) >>> 0 || 1;
   for (let i = order.length - 1; i > 0; i--) {
     x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
@@ -89,22 +174,29 @@ function botMove(s, seat) {
   const p = s.players[seat], target = s.players[s.it];
   if (s.mode === 'lapa-chupi') {
     if (seat === s.it) {
-      const seen = nearest(seat, s.players, q => q.alive && !q.hidden);
-      if (seen) return { x: clamp((seen.x - p.x) / 80, -1, 1), y: clamp((seen.y - p.y) / 80, -1, 1), a: dist(p, seen) < 120 && p.breath > 0.3 };
-      // check the hiding places one by one, in an order of its own each match, and look round each for a moment
-      const order = searchOrder(s.seed);
-      const waypoint = COVER[order[Math.floor(s.phaseTicks / SEARCH_TICKS) % order.length]];
-      return { x: clamp((waypoint[0] - p.x) / 60, -1, 1), y: clamp((waypoint[1] - p.y) / 60, -1, 1) };
+      const seen = nearest(seat, s.players, q => q.alive && !q.safe && !q.hidden);
+      if (seen) return { x: clamp((seen.x - p.x) / 70, -1, 1), y: clamp((seen.y - p.y) / 70, -1, 1), a: dist(p, seen) < 130 && p.breath > 0.25 };
+      const list = coverFor(s.mode);
+      const order = searchOrder(s.seed, list.length);
+      const waypoint = list[order[Math.floor(s.phaseTicks / SEARCH_TICKS) % list.length]];
+      return { x: clamp((waypoint[0] - p.x) / 65, -1, 1), y: clamp((waypoint[1] - p.y) / 65, -1, 1) };
     }
-    // a hider stays in their place until the seeker has seen them; only then do they run
+    if (p.safe) return {};
+    // Smart hider: if Dhappa den is unlocked & seeker is far away across the house, occasionally dash for Safe Den!
+    const denPt = { x: LAPA_DEN[0], y: LAPA_DEN[1] };
+    if (s.phase === 'seek' && s.phaseTicks > DEN_UNLOCK + 240 && !p.found) {
+      const dSeekerDen = dist(target, denPt), dMeDen = dist(p, denPt);
+      if (dSeekerDen > 290 && dMeDen < dSeekerDen - 80 && ((s.t + seat * 173) % 520 < 120)) {
+        return { x: clamp((denPt.x - p.x) / 65, -1, 1), y: clamp((denPt.y - p.y) / 65, -1, 1) };
+      }
+    }
+    // Otherwise rush to a hiding spot & stay tucked inside until flushed out!
     if (s.phase === 'hide' || !p.found) {
-      // each hider takes its own place, the far ones first, away from where the seeker counts
-      const den = { x: W / 2, y: BOTTOM - 14 };   // where the seeker counted, not where they are now
       const hiders = s.players.map((_, i) => i).filter(i => i !== s.it);
-      const far = COVER.slice().sort((a, b) => Math.hypot(b[0] - den.x, b[1] - den.y) - Math.hypot(a[0] - den.x, a[1] - den.y));
+      const far = coverFor(s.mode).slice().sort((a, b) => Math.hypot(b[0] - denPt.x, b[1] - denPt.y) - Math.hypot(a[0] - denPt.x, a[1] - denPt.y));
       const cover = far[(hiders.indexOf(seat) + Math.abs(Math.floor(Number(s.seed) || 0))) % far.length];
       const d = Math.hypot(cover[0] - p.x, cover[1] - p.y);
-      return d > 32 ? { x: clamp((cover[0] - p.x) / 70, -1, 1), y: clamp((cover[1] - p.y) / 70, -1, 1), a: true } : {};
+      return d > 26 ? { x: clamp((cover[0] - p.x) / 65, -1, 1), y: clamp((cover[1] - p.y) / 65, -1, 1), a: true } : {};
     }
     return flee(p, target);
   }
@@ -172,9 +264,8 @@ function chase(p, q) {
 
 function rulesResult(s, timeUp = false) {
   if (s.mode === 'lapa-chupi') {
-    const hiders = s.players.map((p, i) => p.alive && i !== s.it ? i : -1).filter(i => i >= 0);
-    // whoever stayed hidden to the end outscores any number of finds the seeker made
-    if (timeUp) hiders.forEach((i) => { s.players[i].score = s.n; });
+    const hiders = s.players.map((p, i) => (p.alive || p.safe) && i !== s.it ? i : -1).filter(i => i >= 0);
+    if (timeUp || hiders.every(i => s.players[i].safe)) hiders.forEach((i) => { s.players[i].score = Math.max(s.players[i].score, s.n); });
     return hiders.length ? hiders : [s.it];
   }
   if (s.mode === 'baraf-pani') {
@@ -380,30 +471,32 @@ export function makeTagGame(mode) {
   const duration = lapa ? DURATION : freeze ? DURATION : 60 * 60;
   const label = lapa ? 'HIDE & SEEK' : freeze ? 'FREEZE TAG' : 'TAG';
   return {
-    hint: lapa ? 'Hide behind cover, or find and tag the hiders.' : freeze ? 'The tagger freezes players. Tag a frozen teammate to free them.' : 'Run, dodge and pass the tag before time runs out.',
+    hint: lapa ? 'Drag to move · Hide behind furniture or find every hider!' : freeze ? 'Drag to run · Tag frozen teammates to rescue them!' : 'Drag to run · Pass the tag before time runs out!',
+    noWait: true,
     analog: true,
     pad: [['u', '▲'], ['d', '▼'], ['l', '◀'], ['r', '▶'], ['a', 'Sprint']],
-    init({ n, seed }) {
-      // who is "it" changes from match to match, as when the playground counts out "eeny meeny"
+    init({ n, seed, level = 'normal' }) {
       const it = Math.abs(Math.floor(Number(seed) || 0)) % n;
       const cx = W / 2, cy = (TOP + BOTTOM) / 2;
       const runners = seats(n).filter(i => i !== it);
       const players = seats(n).map((seat) => {
-        // "it" starts in the middle; everyone else stands round them, a fair run away
         const k = runners.indexOf(seat);
         const angle = k / runners.length * Math.PI * 2 + Math.PI / 4;
-        const den = mode === 'lapa-chupi' ? [cx, BOTTOM - 14] : [cx, cy];   // hide and seek: the seeker counts by the wall
+        const den = mode === 'lapa-chupi' ? LAPA_DEN : [cx, cy];
         const [x, y] = seat === it ? den : [cx + Math.cos(angle) * 190, cy + Math.sin(angle) * 120];
         return {
           seat, x: Math.round(x), y: Math.round(y),
-          vx: 0, vy: 0, alive: true, frozen: false, hidden: false, hideTicks: 0,
-          found: false, score: 0, itTicks: 0, breath: 1,
+          vx: 0, vy: 0, dir: seat === it ? -Math.PI / 2 : angle,
+          alive: true, safe: false, frozen: false, hidden: false, hideTicks: 0,
+          found: false, score: 0, itTicks: 0, breath: 1, spotAt: -999,
         };
       });
       return {
-        n, seed, mode, label, t: 0, ev: [], players, it, duration,
+        n, seed, level: TAG_LEVELS[level] ? level : 'normal', mode, label, t: 0, ev: [], players, it, duration,
         left: duration, phase: lapa ? 'hide' : 'play', phaseTicks: 0,
         tagCooldown: 0, done: false, result: null,
+        burstAt: -99, burstX: cx, burstY: cy, burstCol: '#ffd23f',
+        popAt: -999, popTxt: '', popCol: '#ffd23f',
       };
     },
     step(s, inputs) {
@@ -412,80 +505,192 @@ export function makeTagGame(mode) {
       if (s.tagCooldown > 0) s.tagCooldown -= 1;
       if (s.phase === 'hide' && s.phaseTicks >= HIDE_TICKS) {
         s.phase = 'seek'; s.phaseTicks = 0;
+        s.popAt = s.t; s.popTxt = '🔍 READY OR NOT, HERE I COME!'; s.popCol = '#ffd23f';
         s.ev.push({ k: 'level', seat: -1, level: 1, name: 'Seek!' });
       }
+      const cfg = tagLevelCfg(s.level);
       s.players.forEach((p, i) => {
-        if (!p.alive || p.frozen) { p.vx = 0; p.vy = 0; return; }
-        // hide and seek: the seeker stays put, eyes shut, while the others hide
-        if (s.phase === 'hide' && i === s.it) { p.vx = 0; p.vy = 0; return; }
+        if (!p.alive || p.safe || p.frozen) { p.vx = 0; p.vy = 0; return; }
+        if (s.phase === 'hide' && i === s.it) { p.vx = 0; p.vy = 0; p.dir = Math.PI / 2; return; }
         const input = inputs[i] || {};
         if (s.mode !== 'lapa-chupi' && i === s.it && s.t <= HEAD_START) { p.vx = 0; p.vy = 0; return; }
-        // one on one, "it" must corner the runner (a touch slower); against a team that frees each other, a touch faster
-        const speed = i === s.it ? (s.mode === 'lapa-chupi' ? 142 : s.n === 2 ? 137 : s.n === 3 ? 132 : 136) : 140;
-        // a sprint lasts about a second and a half, then you're out of breath until you've walked a while
+        const speed = i === 0 ? cfg.humanSpd : (i === s.it ? cfg.botItSpd : cfg.botRunSpd);
         const sprint = !!input.a && (p.breath ?? 1) > 0.04;
-        p.breath = clamp((p.breath ?? 1) + (sprint ? -1 / 90 : 1 / 260), 0, 1);
-        move(p, { ...input, a: sprint }, speed);
+        p.breath = clamp((p.breath ?? 1) + (sprint ? -1 / 110 : 1 / 200), 0, 1);
+        move(p, { ...input, a: sprint }, speed, s.mode);
+        // During Hide phase, hiders can ALREADY slip into glowing furniture spots so they start hidden!
+        if (s.mode === 'lapa-chupi' && s.phase === 'hide' && i !== s.it) {
+          const nearCover = LAPA_COVER.some(([x, y]) => Math.hypot(p.x - x, p.y - y) < 52);
+          const still = Math.hypot(p.vx, p.vy) < 24;
+          p.hideTicks = nearCover && still ? p.hideTicks + 1 : 0;
+          if (!p.hidden && p.hideTicks >= 10) {
+            p.hidden = true;
+            if (i === 0) { s.popAt = s.t; s.popTxt = '🙈 HIDDEN! STAY STILL!'; s.popCol = '#4ade80'; }
+          } else if (!nearCover || !still) {
+            p.hidden = false;
+          }
+        }
       });
 
       if (s.mode === 'lapa-chupi' && s.phase === 'seek') {
         const seeker = s.players[s.it];
+        const seekerInp = inputs[s.it] || {};
+        const list = coverFor(s.mode);
+        const denPt = { x: LAPA_DEN[0], y: LAPA_DEN[1] };
+        const denOpen = s.phaseTicks >= DEN_UNLOCK;
+        const humanSeeker = s.it === 0;
+        const findDist = humanSeeker ? HUMAN_FOUND_DISTANCE : FOUND_DISTANCE;
+
         s.players.forEach((p, i) => {
-          if (i === s.it || !p.alive) return;
-          const nearCover = COVER.some(([x, y]) => Math.hypot(p.x - x, p.y - y) < 38);
-          const still = Math.hypot(p.vx, p.vy) < 20;
-          p.hideTicks = nearCover && still ? p.hideTicks + 1 : 0;
+          if (i === s.it || !p.alive || p.safe) return;
+
+          // Classic Lapa Chupi "DHAPPA!" Safe Base Win!
+          if (denOpen && dist(p, denPt) <= 44 && dist(seeker, denPt) > 48) {
+            p.safe = true; p.hidden = false; p.score += 3;
+            s.burstAt = s.t; s.burstX = denPt.x; s.burstY = denPt.y; s.burstCol = '#ffd23f';
+            s.ev.push({ k: 'thaw', seat: i, victim: i });
+            if (i === 0) {
+              s.popAt = s.t; s.popTxt = '🏠 DHAPPA! YOU ARE SAFE! · 🪙+2 CP!'; s.popCol = '#ffd23f';
+              s.ev.push({ k: 'cpcoin', seat: 0, combo: 4, n: 2 });
+            } else if (s.it === 0) {
+              s.popAt = s.t; s.popTxt = '🏃 A HIDER REACHED SAFE DEN!'; s.popCol = '#ff9f43';
+            }
+            return;
+          }
+
+          const nearCover = list.some(([x, y]) => Math.hypot(p.x - x, p.y - y) < 52);
+          const still = Math.hypot(p.vx, p.vy) < 24;
           const distance = dist(p, seeker);
-          if (distance < FOUND_DISTANCE) { p.found = true; p.hidden = false; p.hideTicks = 0; }
-          else p.hidden = p.hideTicks >= 32 && !p.found;
-          if (distance <= TAG_DISTANCE) {
+          const toP = Math.atan2(p.y - seeker.y, p.x - seeker.x);
+          const inFlashlight = distance < FLASH_RANGE && angDiff(toP, seeker.dir ?? -Math.PI / 2) < FLASH_HALF;
+
+          // Seeker checks furniture up close (generous when YOU are Seeker, fair when bot is Seeker!)
+          const flushed = distance < findDist || (humanSeeker && seekerInp.a && distance < CHECK_DISTANCE && angDiff(toP, seeker.dir ?? -Math.PI / 2) < 1.0);
+          if (flushed) {
+            if (p.hidden || !p.found) {
+              p.found = true; p.hidden = false; p.hideTicks = 0; p.spotAt = s.t;
+              s.burstAt = s.t; s.burstX = p.x; s.burstY = p.y; s.burstCol = '#ff6b5b';
+              if (s.it === 0) { s.popAt = s.t; s.popTxt = '🔦 FOUND ONE! TAG THEM!'; s.popCol = '#ffd23f'; }
+              else if (i === 0) { s.popAt = s.t; s.popTxt = '🚨 SPOTTED! RUN AWAY!'; s.popCol = '#ff5a5f'; }
+            }
+          } else if (!p.hidden && inFlashlight) {
+            // Exposed hider caught in Seeker's 3D Flashlight Cone!
+            if (s.t - (p.spotAt || -999) > 90) {
+              p.spotAt = s.t; p.found = true;
+              if (s.it === 0) { s.popAt = s.t; s.popTxt = '🔦 SPOTTED IN FLASHLIGHT!'; s.popCol = '#ffd23f'; }
+              else if (i === 0) { s.popAt = s.t; s.popTxt = '🔦 CAUGHT IN FLASHLIGHT! RUN!'; s.popCol = '#ff5a5f'; }
+            }
+          } else {
+            // Easy re-hide: once you put distance from Seeker (> 95px) & stop near furniture, tuck right back in!
+            if (distance > 95) p.found = false;
+            p.hideTicks = nearCover && still ? p.hideTicks + 1 : 0;
+            const wasHid = p.hidden;
+            p.hidden = p.hideTicks >= 10 && !p.found;
+            if (!wasHid && p.hidden && i === 0) { s.popAt = s.t; s.popTxt = '🙈 HIDDEN!'; s.popCol = '#4ade80'; }
+          }
+
+          const catchDist = humanSeeker ? TAG_DISTANCE + 4 : TAG_DISTANCE - 4;
+          if (distance <= catchDist) {
             p.alive = false; p.hidden = false; seeker.score += 1;
+            s.burstAt = s.t; s.burstX = p.x; s.burstY = p.y; s.burstCol = '#ffd23f';
             s.ev.push({ k: 'tag', seat: s.it, victim: i });
+            if (s.it === 0) {
+              s.popAt = s.t; s.popTxt = '🎯 CAUGHT! · 🪙+1 CP!'; s.popCol = '#ffd23f';
+              s.ev.push({ k: 'cpcoin', seat: 0, combo: seeker.score, n: 1 });
+            } else if (i === 0) {
+              s.popAt = s.t; s.popTxt = '😱 CAUGHT BY SEEKER!'; s.popCol = '#ff6b6b';
+            }
           }
         });
-        if (s.players.every((p, i) => i === s.it || !p.alive)) finish(s, [s.it], 'found-everyone');
+        const remaining = s.players.filter((p, i) => i !== s.it && p.alive && !p.safe);
+        if (remaining.length === 0) {
+          const winners = rulesResult(s, false);
+          if (winners.includes(0)) s.ev.push({ k: 'cpcoin', seat: 0, combo: 4, n: 2 });
+          finish(s, winners, winners.includes(s.it) ? 'found-everyone' : 'all-safe');
+        }
       } else if (s.mode === 'baraf-pani') {
         const tagger = s.players[s.it];
         s.players.forEach((p, i) => {
           if (i === s.it || p.frozen) return;
           if (s.tagCooldown <= 0 && dist(p, tagger) <= TAG_DISTANCE) {
-            p.frozen = true; p.score = 0; s.tagCooldown = 42;
+            p.frozen = true; p.score = 0; s.tagCooldown = 40;
+            s.burstAt = s.t; s.burstX = p.x; s.burstY = p.y; s.burstCol = '#7df9ff';
             s.ev.push({ k: 'freeze', seat: s.it, victim: i });
+            if (s.it === 0) {
+              s.popAt = s.t; s.popTxt = '🧊 BARAF! · 🪙+1 CP!'; s.popCol = '#7df9ff';
+              s.ev.push({ k: 'cpcoin', seat: 0, combo: 2, n: 1 });
+            } else if (i === 0) {
+              s.popAt = s.t; s.popTxt = '🧊 FROZEN! Wait for a friend!'; s.popCol = '#7df9ff';
+            }
           }
         });
         s.players.forEach((p, i) => {
           if (i === s.it || p.frozen) return;
-          const friend = s.players.find((q, j) => j !== i && j !== s.it && q.frozen && dist(p, q) <= 34);
-          if (friend) { friend.frozen = false; friend.score += 1; s.ev.push({ k: 'thaw', seat: i, victim: friend.seat }); }
+          const friend = s.players.find((q, j) => j !== i && j !== s.it && q.frozen && dist(p, q) <= 36);
+          if (friend) {
+            friend.frozen = false; friend.score += 1;
+            s.burstAt = s.t; s.burstX = friend.x; s.burstY = friend.y; s.burstCol = '#4ade80';
+            s.ev.push({ k: 'thaw', seat: i, victim: friend.seat });
+            if (i === 0) {
+              s.popAt = s.t; s.popTxt = '💧 PANI RESCUE! · 🪙+1 CP!'; s.popCol = '#4ade80';
+              s.ev.push({ k: 'cpcoin', seat: 0, combo: 3, n: 1 });
+            }
+          }
         });
-        if (s.players.every((p, i) => i === s.it || p.frozen)) finish(s, [s.it], 'all-frozen');
+        if (s.players.every((p, i) => i === s.it || p.frozen)) {
+          if (s.it === 0) s.ev.push({ k: 'cpcoin', seat: 0, combo: 4, n: 2 });
+          finish(s, [s.it], 'all-frozen');
+        }
       } else if (s.mode === 'pakda-padi') {
         s.players[s.it].itTicks += 1;
         if (s.tagCooldown <= 0) {
           const tagger = s.players[s.it];
-          // no tag-backs: whoever just passed you the tag is safe from you for two seconds
           const victim = nearest(s.it, s.players, q => !(q.seat === s.back && s.t < s.backUntil));
           if (victim && dist(victim, tagger) <= TAG_DISTANCE) {
             tagger.score += 1; s.back = tagger.seat; s.backUntil = s.t + 120; s.it = victim.seat; s.tagCooldown = 35;
+            s.burstAt = s.t; s.burstX = victim.x; s.burstY = victim.y; s.burstCol = '#ff9f43';
             s.ev.push({ k: 'tag', seat: tagger.seat, victim: victim.seat });
+            if (tagger.seat === 0) {
+              s.popAt = s.t; s.popTxt = '🏃 TAGGED! RUN AWAY!'; s.popCol = '#4ade80';
+            } else if (victim.seat === 0) {
+              s.popAt = s.t; s.popTxt = '👑 YOU ARE IT! CHASE!'; s.popCol = '#ff6b6b';
+            }
           }
         }
       }
 
-      if (!s.done && s.left <= 0) finish(s, rulesResult(s, true), 'time');
+      if (!s.done && s.left <= 0) {
+        const winners = rulesResult(s, true);
+        if (winners.includes(0)) s.ev.push({ k: 'cpcoin', seat: 0, combo: 4, n: cfg.winCp });
+        finish(s, winners, 'time');
+      }
     },
     over(s) { return s.done ? { scores: scores(s), winners: s.result.winners.slice(), endless: false } : null; },
     bot(s, seat) {
       const p = s.players[seat];
       if (!p?.alive || (p.frozen && s.mode !== 'baraf-pani')) return {};
       if (s.mode === 'lapa-chupi' && s.phase === 'hide' && seat === s.it) return {};
+      const cfg = tagLevelCfg(s.level);
       const m = botMove(s, seat);
-      // computer players are a little easier than people: now and then they stop to look round for a
-      // moment, and they sprint less, so a guest can win by playing well (they never stop when hiding)
-      // (only the one chasing slows down: a guest running away gets a fair chance, and a computer
-      // runner still runs properly)
-      if (seat === s.it && (s.t + seat * 37) % 150 < 24) return {};
-      if (seat === s.it && m.a && (s.t + seat * 13) % 4) m.a = false;
+      if (seat === s.it && (s.t + seat * 37) % cfg.pauseMod < cfg.pauseLen) return {};
+      if (seat === s.it && m.a && (s.t + seat * 13) % cfg.sprintMod) m.a = false;
+      if (s.level === 'easy' && seat !== s.it && m.a && (s.t + seat * 17) % 5) m.a = false;
+      // Smoothly steer bots around solid pillars & walls so they never snag!
+      if (m.x || m.y) {
+        const list = coverFor(s.mode), avoidR = (s.mode === 'lapa-chupi' ? FURN_R : PILLAR_R) + 22;
+        let ax = m.x || 0, ay = m.y || 0;
+        for (let k = 0; k < list.length; k++) {
+          const [ox, oy] = list[k], dx = p.x - ox, dy = p.y - oy, d = Math.hypot(dx, dy);
+          if (d < avoidR && d > 0.1) {
+            const push = (avoidR - d) / avoidR;
+            // Push away + tangential sidestep so bot glides cleanly round the pillar!
+            ax += (dx / d + (-dy / d) * 0.7) * push * 1.4;
+            ay += (dy / d + (dx / d) * 0.7) * push * 1.4;
+          }
+        }
+        const [ux, uy] = unit(ax, ay);
+        return { ...m, x: ux, y: uy };
+      }
       return m;
     },
     publicState(s, viewerSeat) {
@@ -506,34 +711,188 @@ export function makeTagGame(mode) {
       const rows = s.players.map((p, i) => {
         let status;
         if (i === s.it) status = 'IT';
-        else if (s.mode === 'lapa-chupi') status = !p.alive ? 'FOUND' : p.hidden ? 'HIDDEN' : p.found ? 'SEEN' : 'HIDE';
+        else if (s.mode === 'lapa-chupi') status = p.safe ? 'SAFE ✓' : !p.alive ? 'FOUND' : p.hidden ? 'HIDDEN' : p.found ? 'SEEN' : 'HIDE';
         else if (s.mode === 'baraf-pani') status = p.frozen ? 'FROZEN' : 'RUN';
         else status = `${Math.ceil(p.itTicks / 60)}s IT`;
         return [names[i] || `P${i + 1}`, status, SEAT_COLORS[i]];
       });
       scoreBar(g, rows);
-      g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 5;
+
+      const transformScale = g.getTransform ? g.getTransform().a : 2;
+      const actualH = g.canvas.height / (transformScale || 2);
+      const isPort = actualH > H;
+      const me = s.players[0];
+      const amIt = s.it === 0;
       const counting = s.mode !== 'lapa-chupi' && s.t <= HEAD_START;
-      const message = s.phase === 'hide' ? `HIDE · ${Math.ceil((HIDE_TICKS - s.phaseTicks) / 60)}s`
-        : counting ? `${names[s.it] || 'IT'} COUNTS · ${Math.max(1, Math.ceil((HEAD_START - s.t) / 60))}… RUN!`
-        : s.mode === 'lapa-chupi' ? `SEEK · ${Math.ceil(s.left / 60)}s`
-          : s.mode === 'baraf-pani' ? `FREEZE TAG · ${Math.ceil(s.left / 60)}s`
-            : `${label} · ${Math.ceil(s.left / 60)}s`;
-      g.font = '900 25px system-ui, sans-serif';
-      g.strokeText(message, W / 2, 60); g.fillText(message, W / 2, 60);
-      g.font = '700 14px system-ui, sans-serif'; g.fillStyle = '#ffe49a';
-      const isSeeker = s.isSeeker ?? true;
-      const sub = s.mode === 'lapa-chupi' ? s.phase === 'hide'
-        ? 'Stop near cover and stay still to hide'
-        : isSeeker ? 'Search the house · the signal gets warmer as you get closer'
-          : 'Stay hidden by cover · avoid the seeker'
-        : s.mode === 'baraf-pani' ? 'Tag frozen friends to free them'
-          : 'Avoid the player marked IT';
-      g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,4,.75)'; g.strokeText(sub, W / 2, 91);   // readable on snow as well as grass
-      g.fillText(sub, W / 2, 91);
-      if (s.mode === 'lapa-chupi' && s.phase === 'seek' && isSeeker) {
-        drawSeekerSignal(g, s.seekSignal ?? seekerSignal(s));
+      const secs = Math.ceil(s.left / 60);
+
+      g.save();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+
+      if (isPort) {
+        // Seeker Eyes-Closed Blindfold Curtain during Hide Countdown (authentic Hide & Seek!)
+        if (s.mode === 'lapa-chupi' && s.phase === 'hide' && amIt) {
+          g.save();
+          g.fillStyle = 'rgba(8, 6, 18, .92)';
+          g.fillRect(0, 0, W, actualH);
+          const cnt = Math.max(1, Math.ceil((HIDE_TICKS - s.phaseTicks) / 60));
+          g.fillStyle = '#ffd23f'; g.font = '900 84px system-ui, sans-serif';
+          g.fillText(`${cnt}`, W / 2, actualH * 0.45);
+          g.fillStyle = '#ffffff'; g.font = '900 22px system-ui, sans-serif';
+          g.fillText('🙈 EYES SHUT · COUNTING!', W / 2, actualH * 0.45 + 64);
+          g.fillStyle = '#cbd5e1'; g.font = '700 14px system-ui, sans-serif';
+          g.fillText('Hiders are running to hide in the house…', W / 2, actualH * 0.45 + 96);
+          g.restore();
+        }
+
+        // Heartbeat Red Tension Vignette when YOU are a hidden hider and the Seeker gets super close!
+        if (s.mode === 'lapa-chupi' && s.phase === 'seek' && !amIt && me?.alive && !me.safe) {
+          const seeker = s.players[s.it];
+          const dSeek = seeker ? dist(me, seeker) : 999;
+          if (dSeek < 165) {
+            const pulse = (1 - dSeek / 165) * (0.30 + Math.abs(Math.sin(s.t * 0.24)) * 0.25);
+            const grad = g.createRadialGradient(W / 2, actualH / 2, actualH * 0.24, W / 2, actualH / 2, Math.max(W, actualH) * 0.62);
+            grad.addColorStop(0, 'rgba(220, 20, 40, 0)');
+            grad.addColorStop(1, `rgba(220, 20, 40, ${pulse.toFixed(2)})`);
+            g.fillStyle = grad; g.fillRect(0, 0, W, actualH);
+          }
+        }
+
+        // Row 1 (y = 250): Phase/Timer Pill + Role Pill + Difficulty Pill cleanly BELOW DOM 4-player strip!
+        const topY = 250;
+        const cfg = tagLevelCfg(s.level);
+        const timerTxt = s.phase === 'hide' ? `🙈 HIDE · ${Math.ceil((HIDE_TICKS - s.phaseTicks) / 60)}s`
+          : counting ? `⏱️ RUN! ${Math.max(1, Math.ceil((HEAD_START - s.t) / 60))}…`
+          : `${s.mode === 'lapa-chupi' ? '🔦' : s.mode === 'baraf-pani' ? '🧊' : '🏃'} ${secs}s`;
+        const roleTxt = amIt
+          ? (s.mode === 'lapa-chupi' ? '🔦 SEEKER!' : '👑 YOU ARE IT!')
+          : me?.safe ? '🏠 SAFE ✓'
+          : me?.frozen ? '🧊 FROZEN!'
+          : (!me?.alive ? '👀 CAUGHT' : s.mode === 'lapa-chupi' ? (me.hidden ? '🙈 HIDDEN ✓' : '🏃 HIDE!') : '🏃 RUN!');
+        const roleCol = amIt ? '#ff5a5f' : me?.safe ? '#ffd23f' : me?.frozen ? '#38bdf8' : (me?.hidden ? '#4ade80' : '#ffd23f');
+
+        g.font = '900 12px system-ui, sans-serif';
+        const tw = Math.max(108, g.measureText(timerTxt).width + 22);
+        const rw = Math.max(130, g.measureText(roleTxt).width + 22);
+        const lw = Math.max(92, g.measureText(cfg.label).width + 20);
+        const gap = 8, x0 = (W - (tw + rw + lw + gap * 2)) / 2;
+
+        // Timer pill
+        g.fillStyle = 'rgba(12, 10, 24, .88)';
+        rounded(g, x0, topY - 14, tw, 28, 14); g.fill();
+        g.strokeStyle = secs <= 10 ? '#ff4d4d' : 'rgba(255,210,122,.6)'; g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = secs <= 10 && Math.floor(s.t / 8) % 2 ? '#ff6b6b' : '#ffffff';
+        g.fillText(timerTxt, x0 + tw / 2, topY + 0.5);
+
+        // Role pill
+        const rx = x0 + tw + gap;
+        g.fillStyle = amIt ? 'rgba(130, 18, 32, .90)' : 'rgba(12, 18, 34, .88)';
+        rounded(g, rx, topY - 14, rw, 28, 14); g.fill();
+        g.strokeStyle = roleCol; g.lineWidth = 1.6; g.stroke();
+        g.fillStyle = roleCol;
+        g.fillText(roleTxt, rx + rw / 2, topY + 0.5);
+
+        // Difficulty pill
+        const lx = rx + rw + gap;
+        g.fillStyle = 'rgba(12, 10, 24, .88)';
+        rounded(g, lx, topY - 14, lw, 28, 14); g.fill();
+        g.strokeStyle = cfg.col; g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = cfg.col;
+        g.fillText(cfg.label, lx + lw / 2, topY + 0.5);
+
+        // Row 2 (y = 288): Smart Live Action Guide / Hot-Warm-Cold Radar!
+        const row2Y = 288;
+        let guideTxt = '', guideCol = '#e2e8f0', sigLevel = 0;
+        if (s.mode === 'lapa-chupi') {
+          const denOpen = s.phase === 'seek' && s.phaseTicks >= DEN_UNLOCK;
+          if (s.phase === 'hide') {
+            guideTxt = amIt ? '🙈 Eyes shut! Waiting for hiders to hide…' : '🟢 Run onto ANY green circle & STOP to hide!';
+            guideCol = '#4ade80';
+          } else if (amIt) {
+            const sig = s.seekSignal ?? seekerSignal(s);
+            sigLevel = sig?.level || 0;
+            guideTxt = sigLevel === 3 ? '🔥 HOT! Furniture shaking nearby — tap to CHECK!' : sigLevel === 2 ? '🟡 WARM · Sweep rooms with your flashlight!' : '❄️ COLD · Check other rooms & guard 🏠 DEN!';
+            guideCol = sigLevel === 3 ? '#ff6b5b' : sigLevel === 2 ? '#ffd23f' : '#7df9ff';
+          } else {
+            guideTxt = me?.safe ? '🏆 Safe at 🏠 DHAPPA Den! Watching others…'
+              : !me?.alive ? '👀 Caught! Watching remaining hiders…'
+              : me.hidden ? (denOpen ? '🙈 Hidden! Stay still OR dash to 🏠 DHAPPA (+2 CP)!' : '🙈 Hidden & Safe! Stay still near furniture!')
+              : '⚠️ Exposed! Stop on a 🟢 spot or dodge the flashlight!';
+            guideCol = me?.safe ? '#ffd23f' : me?.hidden ? '#4ade80' : '#ff9f43';
+          }
+        } else if (s.mode === 'baraf-pani') {
+          const frozenN = s.players.filter((p, i) => i !== s.it && p.frozen).length;
+          const totalR = Math.max(1, s.n - 1);
+          guideTxt = amIt ? `🧊 Frozen ${frozenN}/${totalR} · Tag runners to freeze!`
+            : me?.frozen ? '🧊 Frozen! Wait for a friend to touch you!'
+            : frozenN > 0 ? `💧 ${frozenN} friend frozen! Touch them to rescue (+1 CP)!`
+            : '🏃 Dodge the Gold-Hat tagger!';
+          guideCol = amIt ? '#7df9ff' : frozenN > 0 ? '#4ade80' : '#ffe49a';
+        } else {
+          guideTxt = amIt ? '👑 Touch ANY runner to pass the tag!' : '🏃 Stay away from the Gold-Hat player!';
+          guideCol = amIt ? '#ff8a8a' : '#ffe49a';
+        }
+        g.font = '800 12px system-ui, sans-serif';
+        const gw = Math.min(W - 28, Math.max(250, g.measureText(guideTxt).width + (sigLevel ? 54 : 26)));
+        g.fillStyle = 'rgba(10, 12, 26, .84)';
+        rounded(g, W / 2 - gw / 2, row2Y - 13, gw, 26, 13); g.fill();
+        g.strokeStyle = guideCol; g.lineWidth = 1.2; g.stroke();
+        g.fillStyle = guideCol;
+        g.fillText(guideTxt, W / 2, row2Y + 0.5);
+
+        // Floating Callout (y = 330)
+        const age = s.t - (s.popAt ?? -999);
+        if (age >= 0 && age < 48 && s.popTxt) {
+          g.save();
+          g.globalAlpha = 1 - age / 48;
+          g.font = '900 20px system-ui, sans-serif';
+          g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 5;
+          g.fillStyle = s.popCol || '#ffd23f';
+          const py = 330 - age * 0.6;
+          g.strokeText(s.popTxt, W / 2, py); g.fillText(s.popTxt, W / 2, py);
+          g.restore();
+        }
+
+        // Bottom Sprint Energy Bar cleanly clear of bottom-right 🎁 💬 buttons!
+        if (me && me.alive && !me.frozen) {
+          const barW = 224, barH = 26, bx = W / 2 - 34 - barW / 2, by = actualH - 50;
+          const br = Math.max(0, Math.min(1, me.breath ?? 1));
+          g.fillStyle = 'rgba(10, 12, 26, .86)';
+          rounded(g, bx, by, barW, barH, 13); g.fill();
+          if (br > 0.02) {
+            g.fillStyle = br < 0.25 ? '#f97316' : '#38bdf8';
+            rounded(g, bx + 2, by + 2, (barW - 4) * br, barH - 4, 11); g.fill();
+          }
+          g.strokeStyle = 'rgba(125, 211, 252, .65)'; g.lineWidth = 1.3;
+          rounded(g, bx, by, barW, barH, 13); g.stroke();
+          g.font = '900 11.5px system-ui, sans-serif'; g.fillStyle = '#ffffff';
+          g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3;
+          const stxt = br > 0.25 ? '⚡ SPRINT READY · DRAG TO RUN' : '⚡ CATCHING BREATH…';
+          g.strokeText(stxt, bx + barW / 2, by + barH / 2 + 0.5);
+          g.fillText(stxt, bx + barW / 2, by + barH / 2 + 0.5);
+        }
+      } else {
+        g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 5;
+        const message = s.phase === 'hide' ? `HIDE · ${Math.ceil((HIDE_TICKS - s.phaseTicks) / 60)}s`
+          : counting ? `${names[s.it] || 'IT'} COUNTS · ${Math.max(1, Math.ceil((HEAD_START - s.t) / 60))}… RUN!`
+          : s.mode === 'lapa-chupi' ? `SEEK · ${secs}s`
+            : s.mode === 'baraf-pani' ? `FREEZE TAG · ${secs}s`
+              : `${label} · ${secs}s`;
+        g.font = '900 25px system-ui, sans-serif';
+        g.strokeText(message, W / 2, 60); g.fillText(message, W / 2, 60);
+        g.font = '700 14px system-ui, sans-serif'; g.fillStyle = '#ffe49a';
+        const isSeeker = s.isSeeker ?? true;
+        const sub = s.mode === 'lapa-chupi' ? s.phase === 'hide'
+          ? 'Stop near cover and stay still to hide'
+          : isSeeker ? 'Search the house · the signal gets warmer as you get closer'
+            : 'Stay hidden by cover · avoid the seeker'
+          : s.mode === 'baraf-pani' ? 'Tag frozen friends to free them'
+            : 'Avoid the player marked IT';
+        g.lineWidth = 4; g.strokeStyle = 'rgba(20,12,4,.75)'; g.strokeText(sub, W / 2, 91);
+        g.fillText(sub, W / 2, 91);
+        if (s.mode === 'lapa-chupi' && s.phase === 'seek' && isSeeker) {
+          drawSeekerSignal(g, s.seekSignal ?? seekerSignal(s));
+        }
       }
       g.restore();
     },

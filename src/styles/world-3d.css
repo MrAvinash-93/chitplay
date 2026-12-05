@@ -595,7 +595,8 @@ html:has(.game__sheet--start) .player-bubbles { display: none; }
 .allgames__open strong { color: #ffd27a; font-size: 15.5px; line-height: 1.2; }
 .allgames__open small { font-size: 12.5px; line-height: 1.3; color: #f4e3c0; }
 .allgames__none { grid-column: 1 / -1; text-align: center; opacity: .8; }
-.allgames button:focus-visible, .allgames input:focus-visible, .game__allbtn:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+.allgames button:focus-visible, .game__allbtn:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+.allgames__search:focus, .allgames__search:focus-visible, .game__searchbtn:focus, .game__searchbtn:focus-visible { outline: none !important; box-shadow: none !important; }
 
 /* the first screen: the list of games fills the sheet */
 .game__sheet--list { top: calc(var(--hud-h) + 8px); bottom: calc(var(--safe-b) + 8px); height: auto; max-height: none; max-width: 1100px; overflow: hidden; background: rgba(20, 10, 5, .96); }
@@ -763,7 +764,7 @@ body.room-only #app, body.room-only .myroom, body.room-only .player-tags, body.r
 @keyframes dooropen2 { 0%, 55% { transform: perspective(900px) rotateY(0); } 100% { transform: perspective(900px) rotateY(-80deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gate__glow, .gate__logo, .gate__name, .gate__sub, .gate__doors i { animation: none; } .gate__doors { display: none; } }
 /* dialogs */
-.dlg { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 16px; background: rgba(8, 4, 2, .7); font-family: system-ui, sans-serif; }
+.dlg { position: fixed; inset: 0; z-index: 650; display: grid; place-items: center; padding: 16px; background: rgba(5, 4, 14, .88); font-family: system-ui, sans-serif; }
 .dlg__box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 380px); padding: 20px 18px; border-radius: 20px; border: 2px solid #ffd27a; background: #2a170d; color: #fff3d6; text-align: center; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); animation: dlgin .22s ease-out; }
 .dlg__box--warn { border-color: #ff8a65; }
 .dlg__icon { font-size: 44px; line-height: 1; }

@@ -29,45 +29,69 @@ function snakeView() {
   const field = box(SNAKE_COLS * C, 0.1, SNAKE_ROWS * C, [soil, soil, lawnMat, soil, soil, soil]);
   field.position.set(0, -0.05, 0.2);
   scene.add(field);
-  const garden = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), std('#3b6e36', { roughness: 1 }));
-  garden.rotation.x = -Math.PI / 2; garden.position.y = -0.1;
+  // Lush full-screen surrounding garden lawn (fills tall portrait phones top-to-bottom with zero sky gap!)
+  const gardenTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#2d5c2b'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) {
+      g.fillStyle = (y / 32) % 2 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.05)';
+      g.fillRect(0, y, w, 32);
+    }
+    g.fillStyle = 'rgba(134, 214, 110, .14)';
+    for (let i = 0; i < 60; i++) {
+      g.fillRect((i * 47) % w, (i * 83) % h, 4, 4);
+    }
+  }, [6, 6]);
+  const garden = new THREE.Mesh(new THREE.PlaneGeometry(38, 38), std('#ffffff', { map: gardenTex, roughness: 0.95 }));
+  garden.rotation.x = -Math.PI / 2; garden.position.set(0, -0.1, 0.2);
   scene.add(garden);
-  // a little wooden fence round it, with flowers and bushes outside
-  const fenceMat = std('#a8733e', { roughness: 0.8 });
+  // wooden fence round the field + flowers & bushes on ALL four sides (beautiful in portrait!)
+  const fenceMat = std('#a8733e', { roughness: 0.78 });
   const W2 = (SNAKE_COLS * C) / 2 + 0.12, D2 = (SNAKE_ROWS * C) / 2 + 0.12;
-  [[0, -D2, W2 * 2, 0.04], [0, D2, W2 * 2, 0.04], [-W2, 0, 0.04, D2 * 2], [W2, 0, 0.04, D2 * 2]].forEach(([x, z, w, d]) => { const rail = box(w, 0.04, d, fenceMat); rail.position.set(x, 0.12, z + 0.2); scene.add(rail); });
-  for (let k = 0; k <= 16; k++) [-D2, D2].forEach((z) => { const p = box(0.05, 0.2, 0.05, fenceMat); p.position.set(-W2 + (k / 16) * W2 * 2, 0.08, z + 0.2); scene.add(p); });
-  for (let k = 0; k <= 9; k++) [-W2, W2].forEach((x) => { const p = box(0.05, 0.2, 0.05, fenceMat); p.position.set(x, 0.08, -D2 + (k / 9) * D2 * 2 + 0.2); scene.add(p); });
+  [[0, -D2, W2 * 2, 0.055], [0, D2, W2 * 2, 0.055], [-W2, 0, 0.055, D2 * 2], [W2, 0, 0.055, D2 * 2]].forEach(([x, z, w, d]) => { const rail = box(w, 0.055, d, fenceMat); rail.position.set(x, 0.14, z + 0.2); scene.add(rail); });
+  for (let k = 0; k <= 16; k++) [-D2, D2].forEach((z) => { const p = box(0.06, 0.24, 0.06, fenceMat); p.position.set(-W2 + (k / 16) * W2 * 2, 0.1, z + 0.2); scene.add(p); });
+  for (let k = 0; k <= 9; k++) [-W2, W2].forEach((x) => { const p = box(0.06, 0.24, 0.06, fenceMat); p.position.set(x, 0.1, -D2 + (k / 9) * D2 * 2 + 0.2); scene.add(p); });
   const flowerCols = ['#ff5a7a', '#ffd23f', '#ffffff', '#c38bff', '#ff8a3d'];
-  for (let k = 0; k < 26; k++) {
-    const side = k % 2 ? 1 : -1, x = side * (W2 + 0.4 + (k % 3) * 0.35), z = -1.6 + ((k * 0.53) % 3.6);
-    if (k % 4 === 0) { const bush = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), std('#2f7d32')); bush.position.set(x, 0.05, z); scene.add(bush); }
-    else { const st = box(0.015, 0.16, 0.015, std('#2f7d32')); st.position.set(x, 0.0, z); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), basic(flowerCols[k % flowerCols.length])); fl.position.set(x, 0.09, z); scene.add(st, fl); }
+  const bushMat = std('#266e2a', { roughness: 0.9 });
+  const stemMat = std('#2f7d32');
+  for (let k = 0; k < 44; k++) {
+    let x, z;
+    if (k < 20) {
+      const side = k % 2 ? 1 : -1;
+      x = side * (W2 + 0.45 + (k % 3) * 0.4);
+      z = -2.2 + ((k * 0.61) % 4.8);
+    } else {
+      // top & bottom garden border (visible above & below the field in portrait!)
+      const tb = k % 2 ? 1 : -1;
+      x = -W2 - 0.5 + ((k * 1.17) % (W2 * 2 + 1.0));
+      z = 0.2 + tb * (D2 + 0.55 + (k % 4) * 0.55);
+    }
+    if (k % 3 === 0) { const bush = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), bushMat); bush.position.set(x, 0.06, z); scene.add(bush); }
+    else { const st = box(0.02, 0.16, 0.02, stemMat); st.position.set(x, 0.0, z); const fl = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), basic(flowerCols[k % flowerCols.length])); fl.position.set(x, 0.1, z); scene.add(st, fl); }
   }
   const cx = (x) => (x - (SNAKE_COLS - 1) / 2) * C, cz = (y) => (y - (SNAKE_ROWS - 1) / 2) * C + 0.2;
   // the snakes: round segments with a stripe every other one, a head with eyes and a flicking tongue
   const segMats = SEAT_COLORS.map(c => [std(c, { roughness: 0.45 }), std(new THREE.Color(c).offsetHSL(0, 0, -0.12).getStyle(), { roughness: 0.45 })]);
   const deadMat = std('#8a8a8a', { roughness: 0.8, transparent: true, opacity: 0.55 });
-  const parts = SEAT_COLORS.map(() => pool(scene, () => new THREE.Mesh(new THREE.SphereGeometry(C * 0.52, 12, 10), deadMat)));
+  const parts = SEAT_COLORS.map(() => pool(scene, () => new THREE.Mesh(new THREE.SphereGeometry(C * 0.58, 12, 10), deadMat)));
   const heads = SEAT_COLORS.map((col, i) => {
     const h = new THREE.Group();
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(C * 0.62, 16, 12), segMats[i][0]);
-    skull.scale.set(1, 0.85, 1.15);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(C * 0.70, 16, 12), segMats[i][0]);
+    skull.scale.set(1, 0.88, 1.18);
     const white = basic('#ffffff'), black = basic('#111111');
-    [-1, 1].forEach((sd) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), white); e.position.set(sd * 0.06, 0.06, -0.07); const p = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), black); p.position.set(sd * 0.06, 0.068, -0.098); h.add(e, p); });
-    const tongue = box(0.02, 0.006, 0.09, basic('#e0324a'));
-    tongue.position.set(0, -0.01, -0.15);
+    [-1, 1].forEach((sd) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), white); e.position.set(sd * 0.068, 0.07, -0.075); const p = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), black); p.position.set(sd * 0.068, 0.08, -0.108); h.add(e, p); });
+    const tongue = box(0.024, 0.008, 0.11, basic('#e0324a'));
+    tongue.position.set(0, -0.01, -0.17);
     h.add(skull, tongue);
     h.userData = { skull, tongue };
     scene.add(h);
     return h;
   });
-  // food: a samosa on a little plate, glowing; the golden one sparkles
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.02, 16), std('#f4f4f4'));
-  const samosa = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 3), std('#e9a23b', { roughness: 0.7 }));
-  const foodGlow = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), basic('#ffd27a', { transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const golden = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.24, 3), std('#ffd23f', { metalness: 0.7, roughness: 0.2, emissive: '#7a5a00' }));
-  const goldGlow = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), basic('#fff3a0', { transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+  // food: a chunky samosa on a white plate, glowing; the golden one gleams bright
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.024, 16), std('#f8f8f8'));
+  const samosa = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.24, 3), std('#f0a83a', { roughness: 0.55, emissive: '#5a3200', emissiveIntensity: 0.35 }));
+  const foodGlow = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), basic('#ffd27a', { transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const golden = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 3), std('#ffd23f', { metalness: 0.72, roughness: 0.18, emissive: '#9a6800', emissiveIntensity: 0.65 }));
+  const goldGlow = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), basic('#fff3a0', { transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(plate, samosa, foodGlow, golden, goldGlow);
   // brick walls: real bricks with mortar
   const brickTex = canvasTex(32, 32, (g, w, h) => { g.fillStyle = '#d8d0c4'; g.fillRect(0, 0, w, h); g.fillStyle = '#b5542f'; g.fillRect(1, 1, 14, 7); g.fillRect(17, 1, 14, 7); g.fillRect(-7, 9, 14, 7); g.fillRect(9, 9, 14, 7); g.fillRect(25, 9, 14, 7); g.fillRect(1, 17, 14, 7); g.fillRect(17, 17, 14, 7); g.fillRect(-7, 25, 14, 7); g.fillRect(9, 25, 14, 7); g.fillRect(25, 25, 14, 7); });
@@ -149,9 +173,10 @@ function snakeView() {
         const off = nx < 0 || nx >= SNAKE_COLS || ny < 0 || ny >= SNAKE_ROWS;
         const blocked = off || (s.walls || []).some(([a, b]) => a === nx && b === ny) || s.snakes.some(o => o.alive && o.body.some(([a, b]) => a === nx && b === ny));
         if (blocked) { danger.visible = true; danger.position.set(cx(Math.max(-0.5, Math.min(SNAKE_COLS - 0.5, nx))), 0.012, cz(Math.max(-0.5, Math.min(SNAKE_ROWS - 0.5, ny)))); dangerMat.opacity = 0.4 + Math.sin(tNow * 0.6) * 0.2; }
-        const [hx, hz] = [heads[0].position.x, heads[0].position.z];
+        const myHead = heads[focus] || heads[0];
+        const [hx, hz] = [myHead.position.x, myHead.position.z];
         const ang = Math.atan2(fzp - hz, fxp - hx);
-        if (Math.hypot(fzp - hz, fxp - hx) > C * 2.5) { arrow.visible = true; arrow.position.set(hx + Math.cos(ang) * 0.32, 0.06, hz + Math.sin(ang) * 0.32); arrow.rotation.set(-Math.PI / 2, 0, -ang - Math.PI / 2); }
+        if (Math.hypot(fzp - hz, fxp - hx) > C * 2.5) { arrow.visible = true; arrow.position.set(hx + Math.cos(ang) * 0.34, 0.07, hz + Math.sin(ang) * 0.34); arrow.rotation.set(-Math.PI / 2, 0, -ang - Math.PI / 2); }
       }
       // a new level: confetti over the field
       if ((s.level || 1) > lastLevel) for (let q = 0; q < 40; q++) fx.push({ x: (Math.random() - 0.5) * 6, y: 1.6, z: (Math.random() - 0.5) * 3, vx: 0, vy: -0.4, vz: 0, life: 2, c: ['#ff5a4f', '#ffd23f', '#39b6ff', '#5be37d', '#ffffff'][q % 5], r: Math.random() * 6 });
@@ -165,6 +190,19 @@ function snakeView() {
         const m = bits.next(); m.position.set(b.x, b.y, b.z); m.rotation.set(b.r, b.r * 0.6, 0); m.material.color.set(b.c); m.material.opacity = Math.min(1, b.life * 2);
       }
       bits.end();
+      const isPort = camera.aspect < 1;
+      if (isPort) {
+        // High-angle crisp overhead framing dynamically fit to screen width (maximum board size, zero foreshortening!)
+        const wantFov = 58;
+        if (Math.abs(camera.fov - wantFov) > 0.1) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
+        const halfTan = Math.tan((wantFov * Math.PI) / 360);
+        const dist = Math.max(8.5, 3.55 / (halfTan * Math.max(0.40, camera.aspect)));
+        camera.position.set(0, dist * 0.96, dist * 0.22 + 0.2);
+        camera.lookAt(0, 0, 0.2);
+      } else {
+        tableCamera(camera, 5.4, 4.0);
+        if (Math.abs(camera.fov - 45) > 0.1) { camera.fov = 45; camera.updateProjectionMatrix(); }
+      }
     },
   };
 }

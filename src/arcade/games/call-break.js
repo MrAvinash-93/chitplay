@@ -126,10 +126,17 @@ export default {
   ui(v, ctx) {
     const players = strip(ctx, ['#d32f2f', '#2e7dd1', '#f2b705', '#2e9e4f'], p => `${v.won[p]}/${v.bids[p] ?? '?'} · ${v.scores[p]}`);
     if (v.between) {
-      return { title: `Round ${v.round} done`, lead: `Scores: ${seatsOf(4).map(p => `${who(ctx, p)} ${v.scores[p]}`).join(' · ')}`, players, buttons: ctx.active.includes(ctx.me) ? [{ label: 'Next round', i: 0, primary: true }] : [] };
+      // the round's score card (the app shows it as a table): call, tricks, this round, in all
+      const rows = seatsOf(4).map((p) => {
+        const got = v.won[p], bid = v.bids[p];
+        return { name: who(ctx, p), me: p === ctx.me, cells: [bid, got, round1(got >= bid ? bid + (got - bid) * 0.1 : -bid), v.scores[p]] };
+      }).sort((a, b) => b.cells[3] - a.cells[3]);
+      return { title: `Round ${v.round} done`, lead: `Scores: ${seatsOf(4).map(p => `${who(ctx, p)} ${v.scores[p]}`).join(' · ')}`, players, rows, rowHead: ['Call', 'Won', 'Round', 'Total'], buttons: ctx.active.includes(ctx.me) ? [{ label: 'Next round', i: 0, primary: true }] : [] };
     }
     const bidding = v.phase === 'bid';
-    const buttons = ctx.legal.map((m, i) => (m.bid ? { label: String(m.bid), i } : { label: showCard(m.c), i, card: m.c }));
+    // the call this hand looks good for is marked (hot), as card apps suggest one
+    const suggest = bidding && v.hand?.length ? handStrength(v.hand) : 0;
+    const buttons = ctx.legal.map((m, i) => (m.bid ? { label: String(m.bid), i, hot: m.bid === suggest } : { label: showCard(m.c), i, card: m.c }));
     let lead;
     if (bidding) {
       // the same sense of a hand the computer players use: a fair call to start from

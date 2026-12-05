@@ -7,9 +7,13 @@
 import { H, r1, rnd, scoreBar, SEAT_COLORS, TICK, W } from './lib.js?v=20261120-0817';
 
 const SPEED = 170, SHOT = 320, HP = 5, TOP = 42, ROUND_WINS = 3;
+// the app: a quick tap dashes the ship (a burst of speed the way it is going; cannonballs pass through
+// it while it dashes), then it must wait a while for the next one
+const APP = typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+export const DASH = 9, DASH_COOL = 150, DASH_SPEED = 520;
 export const COOL = 42, STORM_AT = 60 * 45;
 function newRound(s) {
-  s.ships = [{ x: 70, y: 200, hp: HP, cool: 0, triple: 0, hurt: 0 }, { x: W - 70, y: 200, hp: HP, cool: 0, triple: 0, hurt: 0 }];
+  s.ships = [{ x: 70, y: 200, hp: HP, cool: 0, triple: 0, hurt: 0, dash: 0, dashCool: 0, dy: 1, wasA: false }, { x: W - 70, y: 200, hp: HP, cool: 0, triple: 0, hurt: 0, dash: 0, dashCool: 0, dy: -1, wasA: false }];
   s.shots = [];
   s.crate = null;
   s.round = (s.wins ? s.wins[0] + s.wins[1] : 0) + 1;
@@ -24,8 +28,8 @@ const hit = (a, b, d) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < d * d;
 
 export default {
   // the cannons fire on their own, again and again: steering and dodging is the whole game
-  hint: 'Drag to sail',
-  pad: [['u', '▲'], ['d', '▼'], ['l', '◀'], ['r', '▶']],
+  hint: APP ? 'Drag to sail, tap to dash' : 'Drag to sail',
+  pad: APP ? [['u', '▲'], ['d', '▼'], ['l', '◀'], ['r', '▶'], ['a', '💨']] : [['u', '▲'], ['d', '▼'], ['l', '◀'], ['r', '▶']],
   analog: 'xy',
   init({ seed }) {
     const s = { n: 2, seed, t: 0, wins: [0, 0], ev: [], done: false };
@@ -48,8 +52,17 @@ export default {
       const min = i === 0 ? 30 : W / 2 + 40, max = i === 0 ? W / 2 - 40 : W - 30;
       const ix = Number.isFinite(inp.x) ? Math.max(-1, Math.min(1, inp.x)) : (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
       const iy = Number.isFinite(inp.y) ? Math.max(-1, Math.min(1, inp.y)) : (inp.d ? 1 : 0) - (inp.u ? 1 : 0);
+      // which way it is heading, up or down (a dash goes that way; standing still, away from the middle)
+      if (Math.abs(iy) > 0.2) p.dy = Math.sign(iy);
+      if (APP) {
+        if (inp.a && !p.wasA && p.dashCool <= 0 && p.dash <= 0) { p.dash = DASH; p.dashCool = DASH_COOL; s.ev.push({ k: 'dash', seat: i }); }
+        p.wasA = !!inp.a;
+        if (p.dashCool > 0) p.dashCool -= 1;
+      }
+      const dashing = APP && p.dash > 0;
+      if (dashing) p.dash -= 1;
       const nx = Math.max(min, Math.min(max, p.x + ix * SPEED * TICK));
-      const ny = Math.max(TOP + 16, Math.min(H - 16, p.y + iy * SPEED * TICK));
+      const ny = Math.max(TOP + 16, Math.min(H - 16, p.y + (dashing ? (p.dy || 1) * DASH_SPEED : iy * SPEED) * TICK));
       if (!s.rocks.some(k => hit({ x: nx, y: ny }, k, k.r + 14))) { p.x = r1(nx); p.y = r1(ny); }
       if (p.cool > 0) p.cool -= 1;
       if (p.hurt > 0) p.hurt -= 1;
@@ -74,7 +87,7 @@ export default {
       if (b.x < -10 || b.x > W + 10 || b.y < TOP || b.y > H) return false;
       if (s.rocks.some(k => hit(b, k, k.r + 4))) return false;
       const foe = s.ships[1 - b.o];
-      if (foe.hp > 0 && hit(b, foe, 20)) {
+      if (foe.hp > 0 && hit(b, foe, 20) && !(APP && foe.dash > 0)) {
         foe.hp -= 1;
         foe.hurt = 14;
         s.ev.push({ k: 'hit', seat: b.o, victim: 1 - b.o });
@@ -102,12 +115,21 @@ export default {
     if (me.y < aim - 6) inp.d = true;
     if (me.y > aim + 6) inp.u = true;
     if (s.crate && !danger && Math.abs(s.crate.x - me.x) < 90) { if (s.crate.x > me.x + 6) inp.r = true; if (s.crate.x < me.x - 6) inp.l = true; }
-    inp.a = Math.abs(foe.y - me.y) < 46 && s.t % 3 === 0;
+    // the app: a dash when a cannonball is about to hit and running won't do (not every time: it's a bot)
+    inp.a = APP && !!danger && Math.abs(danger.x - me.x) < 60 && me.dashCool <= 0 && (s.t + seat) % 4 === 0;
     return inp;
   },
   hud(g, s, names) {
     scoreBar(g, s.ships.map((p, i) => [`${names[i] || `P${i + 1}`} ${'♥'.repeat(Math.max(0, p.hp))}`, `${s.wins[i]} / ${ROUND_WINS}`, SEAT_COLORS[i]]));
     if (s.pause > 0) { g.fillStyle = '#fff'; g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`Round ${s.wins[0] + s.wins[1] + 1}`, W / 2, 86); }
+    // the app: each ship's dash, ready (bright) or filling up again (a ring), in its own bottom corner
+    if (APP) s.ships.forEach((p, i) => {
+      const x = i === 0 ? 34 : W - 34, y = H - 34, ready = p.dashCool <= 0;
+      g.save(); g.fillStyle = ready ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(x, y, 20, 0, Math.PI * 2); g.fill();
+      if (!ready) { g.strokeStyle = SEAT_COLORS[i]; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + (1 - p.dashCool / DASH_COOL) * Math.PI * 2); g.stroke(); }
+      else { g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 20, 0, Math.PI * 2); g.stroke(); }
+      g.globalAlpha = ready ? 1 : 0.5; g.font = '20px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💨', x, y + 1); g.restore();
+    });
   },
   draw(g, s, names) {
     g.fillStyle = '#17689c'; g.fillRect(0, 0, W, H);
@@ -148,5 +170,13 @@ export default {
     s.shots.forEach((b) => { g.beginPath(); g.arc(b.x, b.y, 5, 0, 7); g.fill(); });
     scoreBar(g, s.ships.map((_, i) => [names[i] || `P${i + 1}`, `${s.wins[i]} / ${ROUND_WINS}`, SEAT_COLORS[i]]));
     if (s.pause > 0) { g.fillStyle = '#fff'; g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`Round ${s.wins[0] + s.wins[1] + 1}`, W / 2, 86); }
+    // the app: each ship's dash, ready (bright) or filling up again (a ring), in its own bottom corner
+    if (APP) s.ships.forEach((p, i) => {
+      const x = i === 0 ? 34 : W - 34, y = H - 34, ready = p.dashCool <= 0;
+      g.save(); g.fillStyle = ready ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(x, y, 20, 0, Math.PI * 2); g.fill();
+      if (!ready) { g.strokeStyle = SEAT_COLORS[i]; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + (1 - p.dashCool / DASH_COOL) * Math.PI * 2); g.stroke(); }
+      else { g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 20, 0, Math.PI * 2); g.stroke(); }
+      g.globalAlpha = ready ? 1 : 0.5; g.font = '20px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💨', x, y + 1); g.restore();
+    });
   },
 };

@@ -113,6 +113,33 @@ export function threat(s, seat, sq) {
   return n;
 }
 
+/**
+ * The computer players' ways of playing: the hunter goes after captures and chases tokens, the careful one
+ * keeps out of reach and sits on safe squares, the runner races its tokens home. Seat by seat.
+ */
+export const PERSONAS = ['hunter', 'careful', 'runner'];
+const PERSONA = {
+  hunter: { hunt: 1.5, care: 0.75, run: 1 },
+  careful: { hunt: 0.8, care: 2.6, run: 0.85 },
+  runner: { hunt: 0.85, care: 0.9, run: 1.6 },
+};
+
+/** How many rival tokens stand one to six squares ahead of this square (off the safe squares): next turn's catches. */
+function prey(s, seat, sq) {
+  if (sq < 0) return 0;
+  let n = 0;
+  seatsOf(s.n).forEach((o) => {
+    if (o === seat) return;
+    s.t[o].forEach((pos) => {
+      const at = square(s, o, pos);
+      if (at < 0 || SAFE.includes(at)) return;
+      const gap = (at - sq + 52) % 52;
+      if (gap >= 1 && gap <= 6) n += 1;
+    });
+  });
+  return n;
+}
+
 /** What a token's move will do, in a few words a new player can use to choose. */
 function describe(v, seat, t) {
   const pos = v.t[seat][t];
@@ -137,10 +164,11 @@ export default {
   init({ n, opts, names }) {
     const rules = Object.fromEntries(RULES.map(([k]) => [k, !!opts?.rules?.[k]]));
     return {
-      n, names: Array.isArray(names) ? names.slice(0, n) : null, style: ['score', 'moves'].includes(opts?.style) ? opts.style : 'normal', rules, used: seatsOf(n).map(() => 0),
+      n, names: Array.isArray(names) ? names.slice(0, n) : null, style: ['score', 'moves', 'quick'].includes(opts?.style) ? opts.style : 'normal', rules, used: seatsOf(n).map(() => 0),
       points: seatsOf(n).map(() => 0), caps: seatsOf(n).map(() => 0), sixesRolled: seatsOf(n).map(() => 0),
       round: 1, ended: false, order: [], // 10 Moves: every token starts on the board, so each of the ten rolls counts
-      t: seatsOf(n).map(() => (opts?.style === 'moves' ? [0, 0, 0, 0] : rules.quick ? [0, -1, -1, -1] : [-1, -1, -1, -1])),
+      // Quick mode (as in Ludo King): a token already out for everyone, and the first token home wins
+      t: seatsOf(n).map(() => (opts?.style === 'moves' ? [0, 0, 0, 0] : rules.quick || opts?.style === 'quick' ? [0, -1, -1, -1] : [-1, -1, -1, -1])),
       p: 0, die: null, sixes: 0, shown: 1, rollId: 0, won: -1, note: null,
       strikes: seatsOf(n).map(() => 0), out: [],
       // Score mode is played against a clock; the host's phone sets when it ends (deadline)
@@ -232,6 +260,7 @@ export default {
       s.points[seat] += SCORE.home;
       s.note = { seat, kind: 'home' };
       events.push({ k: 'home', seat });
+      if (s.style === 'quick') { s.won = seat; s.die = null; return events; }
       if (home(s, seat) === 4) {
         if (!s.order?.length) s.points[seat] += SCORE.finish;
         // playing on for places: the game ends when only one player is left out
@@ -273,23 +302,31 @@ export default {
       const places = ['1st', '2nd', '3rd', '4th'];
       return { scores: seatsOf(s.n).map(p => s.n - s.order.indexOf(p)), winners: [s.order[0]], note: `Finishing order: ${s.order.map((p, i) => `${places[i]} ${s.names?.[p] || `Player ${p + 1}`}`).join(', ')}.` };
     }
-    return { scores: seatsOf(s.n).map(p => home(s, p)), winners: [s.won], note: 'Scores are tokens brought home.' };
+    return { scores: seatsOf(s.n).map(p => home(s, p)), winners: [s.won], note: s.style === 'quick' ? 'Quick game: the first token home wins.' : 'Scores are tokens brought home.' };
   },
   // weighs every move: captures, getting home, safety, blockades, and what it leaves exposed
   bot(s, seat, rng, moves) {
     if (moves[0].roll) return moves[0];
+    // each computer player has a way of playing of its own, so a table of them doesn't play alike
+    const k = PERSONA[PERSONAS[seat % PERSONAS.length]];
     return best(moves, (m) => {
       const pos = s.t[seat][m.t];
       const to = destination(s, seat, m.t);
       const sq = square(s, seat, to);
-      let v = (to < pos ? to + 51 : to) * 0.25;
-      if (victims(s, seat, sq).length) v += counts(s) ? 90 : rule(s, 'capture') && !s.caps[seat] ? 110 : 60;
-      if (to === HOME) v += 45;
+      let v = (to < pos ? to + 51 : to) * 0.25 * k.run;
+      if (victims(s, seat, sq).length) v += (counts(s) ? 90 : rule(s, 'capture') && !s.caps[seat] ? 110 : 60) * k.hunt;
+      if (to === HOME) v += 45 * k.run;
       if (pos < 0) v += 30;
       if (to > 50) v += 14;
-      if (sq >= 0 && SAFE.includes(sq)) v += 12;
-      v -= threat(s, seat, sq) * 16;                                     // walking into danger
-      if (pos >= 0 && pos <= 50) v += threat(s, seat, square(s, seat, pos)) * 13; // getting out of it
+      if (sq >= 0 && SAFE.includes(sq)) v += 12 * k.care;
+      v -= threat(s, seat, sq) * 16 * k.care;                                     // walking into danger
+      if (pos >= 0 && pos <= 50) v += threat(s, seat, square(s, seat, pos)) * 13 * k.care; // getting out of it
+      // hunting: rivals one to six squares ahead of where it lands can be caught next turn
+      if (sq >= 0) v += prey(s, seat, sq) * 7 * k.hunt;
+      // a safe square is worth staying on: leaving it for a square in reach of a rival costs more
+      if (pos >= 0 && pos <= 50 && SAFE.includes(square(s, seat, pos)) && threat(s, seat, sq) > 0) v -= 12;
+      // Quick game: only the first token home counts, so the one in front runs
+      if (s.style === 'quick' && pos >= 0) { const lead = Math.max(...s.t[seat].filter(p => p !== HOME)); if (pos === lead) v += 28; }
       if (rule(s, 'block') && to <= 50 && s.t[seat].some((p, k) => k !== m.t && p === to)) v += 18;
       return v + rng() * 2;
     }, rng);
@@ -315,7 +352,7 @@ export default {
           : n.kind === 'place' ? `${nameOf(n.seat)} finished ${['first 🥇', 'second 🥈', 'third 🥉'][n.place - 1] || ''}! The others play on.`
             : `${nameOf(n.seat)} brought a token home! Roll again.`;
     const myLeft = ctx.me >= 0 ? Math.max(0, MOVES - (v.used?.[ctx.me] || 0)) : MOVES;
-    const round = v.style === 'moves' ? (ctx.me >= 0 && !ctx.pass ? `${myLeft} of your ${MOVES} moves left · most points wins` : `${MOVES} moves each · most points wins`) : v.style === 'score' ? (v.limitMs ? `Most points in ${Math.round(v.limitMs / 60000)} minutes wins` : `Round ${Math.min(v.round, SCORE.rounds)} of ${SCORE.rounds}`) : '';
+    const round = v.style === 'quick' ? 'Quick game · the first token home wins' : v.style === 'moves' ? (ctx.me >= 0 && !ctx.pass ? `${myLeft} of your ${MOVES} moves left · most points wins` : `${MOVES} moves each · most points wins`) : v.style === 'score' ? (v.limitMs ? `Most points in ${Math.round(v.limitMs / 60000)} minutes wins` : `Round ${Math.min(v.round, SCORE.rounds)} of ${SCORE.rounds}`) : '';
     const lock = rule(v, 'capture') && ctx.me >= 0 && !v.caps[ctx.me] ? 'Capture a token to open your home path 🔒' : '';
     // your three lifelines: green, and red for each turn the computer had to play for you
     const livesOf = ctx.pass ? who : ctx.me;
@@ -334,8 +371,11 @@ export default {
       const d = describe(v, ctx.me, ctx.legal[i].t);
       return { label: `${d.text}${d.tag === 'risky' ? ' · ⚠️ risky' : ''}`, i, wide: true };
     });
-    // you move your own token, even when only one can go: the game never plays your turn for you
-    panel.lead = says || (seen.size === 1 ? 'Only one token can move: tap it.' : 'Tap a raised token. The ring shows where it lands.');
+    // on the website you move your own token, even when only one can go; the Android app moves it for you,
+    // as Ludo King does, a moment after you see the roll (table.js panel.auto)
+    const appAuto = seen.size === 1 && typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+    if (appAuto) panel.auto = [...seen.values()][0];
+    panel.lead = says || (seen.size === 1 ? (appAuto ? 'Only one token can move: moving it…' : 'Only one token can move: tap it.') : 'Tap a raised token. The ring shows where it lands.');
     if (counts(v)) panel.buttons = panel.buttons.map((b) => {
       const pos = v.t[ctx.me][ctx.legal[b.i].t];
       const to = destination(v, ctx.me, ctx.legal[b.i].t);
