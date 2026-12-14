@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Hamiltonian Cycles &amp; Tail-Chasing: Graph Theory of Snake | ChitPlay</title>
+<meta name="description" content="Discover why Snake is a classic graph-theory puzzle: Hamiltonian cycles, the even-grid bipartite proof, and why greedy shortest-path chasing traps your snake.">
+<link rel="canonical" href="https://www.chitplay.com/articles/hamiltonian-cycles-snake-graph-theory/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Hamiltonian Cycles &amp; Tail-Chasing: The Graph Theory Behind Perfect Snake Play">
+<meta property="og:description" content="Compare Greedy Shortest-Path chasing vs. a 100%-safe Hamiltonian Cycle live on a 6x6 grid.">
+<meta property="og:url" content="https://www.chitplay.com/articles/hamiltonian-cycles-snake-graph-theory/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/hungry-snake.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.5);color:#86efac;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(34,197,94,.14);color:#bbf7d0;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.snk-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.snk-pill.is-on{background:rgba(34,197,94,.24);border-color:#4ade80;color:#bbf7d0}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Hamiltonian Cycles & Tail-Chasing: The Graph Theory Behind Perfect Snake Play","description":"Learn how Hamiltonian cycles, bipartite even-grid parity, and BFS tail-safety rules solve the classic Snake game without self-collisions.","image":"https://www.chitplay.com/assets/gameplay/hungry-snake.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Strategy & Game Theory"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@context":"https://schema.org","@type":"Question","name":"What is a Hamiltonian cycle in the Snake game?","acceptedAnswer":{"@type":"Answer","text":"A Hamiltonian cycle is a closed loop that visits every single square of the grid exactly once before returning to the start. Following it guarantees the snake will never hit itself and will eventually fill the entire board."}},{"@context":"https://schema.org","@type":"Question","name":"Why must a Snake grid have at least one even dimension for a Hamiltonian cycle?","acceptedAnswer":{"@type":"Answer","text":"A grid is a bipartite graph (alternating black and white squares like a chessboard). A closed cycle must alternate evenly between colors, so an odd-by-odd grid (like 5x5 = 25 cells) cannot form a complete Hamiltonian cycle."}},{"@context":"https://schema.org","@type":"Question","name":"Why does greedy shortest-path chasing fail in Snake?","acceptedAnswer":{"@type":"Answer","text":"Always taking the shortest Manhattan path to the apple eventually folds the snake's growing body into a closed pocket, cutting off access to its own tail and forcing a self-collision."}},{"@context":"https://schema.org","@type":"Question","name":"How do fast Snake AIs avoid traps while still taking shortcuts?","acceptedAnswer":{"@type":"Answer","text":"Hybrid Snake AIs run a BFS check before taking any shortcut toward food, verifying that after eating the apple the snake still has an open escape path back to its moving tail."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Hamiltonian Cycles & Snake Graph Theory","item":"https://www.chitplay.com/articles/hamiltonian-cycles-snake-graph-theory/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Strategy &amp; Game Theory › Hamiltonian Cycles &amp; Snake</nav>
+
+<h1>Hamiltonian Cycles &amp; Tail-Chasing: The Graph Theory Behind Perfect Snake Play</h1>
+<div class="art-meta">
+  <span class="art-cat">Strategy &amp; Game Theory</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>When your snake is only five squares long in ChitPlay’s <em>Hungry Snake</em>, chasing every apple in a straight line feels effortless. Yet once your body stretches past half the board, that same greedy instinct suddenly walls you into a dead end. The moment you understand why, you stop seeing Snake as an arcade reflex test and start seeing it as a <strong>graph-theory puzzle</strong>.</p>
+
+<p>Every square on a Snake board is a vertex in a grid graph, and survival depends on two concepts from computer science: <strong>Hamiltonian Cycles</strong> and <strong>Tail-Safety</strong>. Watch a strict Hamiltonian loop conquer a 6×6 grid compared to a greedy shortest-path bot in our live <strong>Grid Pathfinding Lab</strong> below.</p>
+
+<div id="snk-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#0f2618,#080f0b);border:1.5px solid rgba(34,197,94,.48);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="snk-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('snk-logo');
+        const g = gameBySlug('hungry-snake');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#86efac;text-transform:uppercase;letter-spacing:.06em;">🐍 Live 6×6 Graph Theory Simulator</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Hamiltonian Loop vs. Greedy Chaser</h3>
+        <div style="font-size:13px;color:#cbd5e1;">See why a Hamiltonian cycle never traps itself while greedy chasing hits dead ends!</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="snk-pill is-on" data-m="ham">♾️ Hamiltonian Loop</button>
+      <button type="button" class="snk-pill" data-m="greedy">⚡ Greedy Shortest-Path</button>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <canvas id="snk-canvas" width="264" height="264" style="max-width:100%;border-radius:14px;background:#091118;border:2px solid rgba(34,197,94,.42);"></canvas>
+    <div style="margin:10px 0 8px;">
+      <button id="snk-run" type="button" class="btn btn--big" style="cursor:pointer;">▶️ Run Simulation</button>
+    </div>
+    <div id="snk-msg" style="font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:10px;">Pick a strategy and press Run Simulation!</div>
+  </div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Snake Length: <strong id="snk-len" style="color:#86efac;">3 / 36</strong></span>
+    <span>Steps: <strong id="snk-steps" style="color:#93c5fd;">0</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=hungry-snake&mode=play" target="_blank" rel="noopener">🐍 Play Hungry Snake</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cv = document.getElementById('snk-canvas'), ctx = cv.getContext('2d');
+  var runBtn = document.getElementById('snk-run'), msgEl = document.getElementById('snk-msg');
+  var lenEl = document.getElementById('snk-len'), stepsEl = document.getElementById('snk-steps');
+  var pills = document.querySelectorAll('#snk-widget .snk-pill[data-m]');
+  var N = 6, cell = 44, mode = 'ham', timer = null;
+
+  // Build 6x6 Hamiltonian cycle: col 0 down, then zig-zag rows across cols 1..5, return along row 0
+  var cycle = [];
+  for (var r = 0; r < N; r++) cycle.push({ x: 0, y: r });
+  for (var r2 = N - 1; r2 >= 1; r2--){
+    if ((N - 1 - r2) % 2 === 0){
+      for (var c = 1; c < N; c++) cycle.push({ x: c, y: r2 });
+    } else {
+      for (var c2 = N - 1; c2 >= 1; c2--) cycle.push({ x: c2, y: r2 });
+    }
+  }
+  for (var c3 = N - 1; c3 >= 1; c3--) cycle.push({ x: c3, y: 0 });
+
+  var snake = [], apple = { x: 3, y: 3 }, hamIdx = 2, steps = 0;
+
+  function spawnApple(){
+    var occ = {};
+    snake.forEach(function(s){ occ[s.x + ',' + s.y] = true; });
+    var free = [];
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (!occ[x + ',' + y]) free.push({ x: x, y: y });
+    apple = free.length ? free[Math.floor(Math.random() * free.length)] : null;
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, 264, 264);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    for (var i = 1; i < N; i++){
+      ctx.beginPath(); ctx.moveTo(i*cell, 0); ctx.lineTo(i*cell, 264); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i*cell); ctx.lineTo(264, i*cell); ctx.stroke();
+    }
+    if (mode === 'ham'){
+      ctx.strokeStyle = 'rgba(74,222,128,0.18)'; ctx.lineWidth = 2; ctx.setLineDash([4,4]);
+      ctx.beginPath();
+      cycle.forEach(function(p, idx){
+        var px = p.x*cell + cell/2, py = p.y*cell + cell/2;
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (apple){
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(apple.x*cell + cell/2, apple.y*cell + cell/2, 11, 0, Math.PI*2); ctx.fill();
+    }
+    snake.forEach(function(s, idx){
+      ctx.fillStyle = idx === 0 ? '#4ade80' : '#16a34a';
+      ctx.fillRect(s.x*cell + 4, s.y*cell + 4, cell - 8, cell - 8);
+    });
+  }
+
+  function reset(){
+    if (timer) clearInterval(timer);
+    hamIdx = 2; steps = 0;
+    snake = [cycle[2], cycle[1], cycle[0]];
+    spawnApple();
+    lenEl.textContent = snake.length + ' / 36';
+    stepsEl.textContent = '0';
+    draw();
+  }
+
+  function step(){
+    steps += 1;
+    stepsEl.textContent = steps;
+    var next;
+    if (mode === 'ham'){
+      hamIdx = (hamIdx + 1) % cycle.length;
+      next = cycle[hamIdx];
+    } else {
+      var h = snake[0];
+      var dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}].map(function(d){
+        return { x: h.x + d.x, y: h.y + d.y };
+      }).filter(function(p){
+        if (p.x < 0 || p.x >= N || p.y < 0 || p.y >= N) return false;
+        return !snake.slice(0, -1).some(function(s){ return s.x === p.x && s.y === p.y; });
+      });
+      if (!dirs.length){
+        clearInterval(timer);
+        msgEl.textContent = '💥 Greedy AI trapped itself at length ' + snake.length + '/36!';
+        return;
+      }
+      dirs.sort(function(a, b){
+        return (Math.abs(a.x - apple.x) + Math.abs(a.y - apple.y)) - (Math.abs(b.x - apple.x) + Math.abs(b.y - apple.y));
+      });
+      next = dirs[0];
+    }
+    snake.unshift(next);
+    if (apple && next.x === apple.x && next.y === apple.y){
+      lenEl.textContent = snake.length + ' / 36';
+      if (snake.length === 36){
+        clearInterval(timer); apple = null; draw();
+        msgEl.textContent = '🏆 36/36 Perfect Board Clear via Hamiltonian Cycle!';
+        return;
+      }
+      spawnApple();
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  pills.forEach(function(p){
+    p.addEventListener('click', function(){
+      mode = p.dataset.m;
+      pills.forEach(function(x){ x.classList.toggle('is-on', x.dataset.m === mode); });
+      reset();
+      msgEl.textContent = mode === 'ham' ? 'Hamiltonian Loop: slower, but 100% immune to self-traps!' : 'Greedy Chaser: fast early on, but watch it box itself in!';
+    });
+  });
+
+  runBtn.addEventListener('click', function(){
+    reset();
+    msgEl.textContent = mode === 'ham' ? 'Tracing Hamiltonian cycle...' : 'Chasing apples greedily...';
+    timer = setInterval(step, 85);
+  });
+
+  reset();
+})();
+</script>
+
+<h2>Why Even Grids Guarantee a Hamiltonian Cycle</h2>
+<p>A <strong>Hamiltonian cycle</strong> is a closed loop that visits every vertex of a graph exactly once before returning to its starting cell. On a Snake board, if your snake follows a Hamiltonian loop cell by cell, its tail vacates the exact square its head needs next—making a self-collision mathematically impossible until all 100% of squares are filled.</p>
+<p>There is one famous geometric catch: the grid must have an <strong>even number of cells</strong> (at least one dimension, width or height, must be even). Because a grid is a <strong>bipartite graph</strong>—just like a black-and-white chessboard—any closed loop must alternate evenly between black and white squares. On an odd-by-odd grid like 5×5 (25 squares), there are 13 squares of one color and 12 of the other, so no complete Hamiltonian cycle can exist.</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Strategy</th><th>Speed to Apple</th><th>Self-Trap Risk</th><th>Max Board Coverage</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Greedy Manhattan</strong></td><td>Fastest</td><td>High (boxes in tail)</td><td>Usually fails at 30–60%</td></tr>
+    <tr><td><strong>Strict Hamiltonian Cycle</strong></td><td>Slowest</td><td><strong>Zero (mathematically safe)</strong></td><td><strong>100% guaranteed (even grids)</strong></td></tr>
+    <tr><td><strong>Hybrid (BFS + Tail Check)</strong></td><td>Fast &amp; adaptive</td><td>Low (requires escape proof)</td><td>95–100% with shortcuts</td></tr>
+  </tbody>
+</table>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/hungry-snake.jpg" alt="ChitPlay Hungry Snake classic grid arcade game" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Hungry Snake rewards tail-chasing discipline and space-preserving zig-zag loops.</figcaption>
+</figure>
+
+<h2>Three Human Habits Inspired by Snake Graph Theory</h2>
+<ul>
+  <li><strong>Chase your own tail when crowded:</strong> Whenever your body fills more than half the board in <a href="../../play/?game=hungry-snake&mode=play" style="color:#86efac;">Hungry Snake</a>, steer toward your moving tail—it is the only guaranteed safe exit.</li>
+  <li><strong>Coil in even-width zig-zags:</strong> Packing turns back-and-forth along walls preserves open space in one connected component instead of slicing the board into trapped islands.</li>
+  <li><strong>Skip tempting corner apples if trapped:</strong> If grabbing food near a wall seals off your return corridor, loop around the outside first and eat it on the safe pass.</li>
+</ul>
+
+<h2>How Hybrid BFS Shortcuts Speed Up Perfect Snake Runs</h2>
+<p>While a pure Hamiltonian cycle guarantees survival, crawling around the entire 36-cell or 400-cell loop to reach an apple two squares away feels painfully slow. To combine speed with safety, modern Snake solvers treat the Hamiltonian loop as an ordered highway (numbering every cell from <code>0</code> to <code>N - 1</code>) and use <strong>Breadth-First Search (BFS)</strong> to look for legal shortcuts.</p>
+<p>Before taking any shortcut toward food, the solver runs two checks: first, the shortcut must not jump ahead of the snake’s own tail index on the loop; second, after eating the apple, there must still be a clear BFS path back to the moving tail. Whenever a shortcut fails either check, the snake seamlessly drops back onto the Hamiltonian track until space opens up again.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>What is a Hamiltonian cycle in the Snake game?</h3>
+<p>It is a closed path visiting every grid square once before returning to the start, guaranteeing zero self-collisions all the way to a full board.</p>
+<h3>Why must a Snake grid have at least one even dimension?</h3>
+<p>Grid graphs are bipartite (chessboard-colored), so a closed cycle needs equal black and white cells. Odd-by-odd grids have an odd cell count and cannot host a full cycle.</p>
+<h3>Why does greedy shortest-path chasing fail in Snake?</h3>
+<p>Taking the shortest path to food without checking exits folds your body into a closed pocket and blocks access to your own tail.</p>
+<h3>How do fast Snake AIs avoid traps while taking shortcuts?</h3>
+<p>They run Breadth-First Search (BFS) before deviating from the cycle to verify that an open path back to their tail still exists after eating the apple.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=hungry-snake&mode=play">🐍 Play Hungry Snake</a>
+  <a class="btn btn--mode" href="../minimax-alpha-beta-pruning-board-game-ai/">♟️ Try Article #38: Minimax AI</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
