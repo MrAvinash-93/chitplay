@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Reversi &amp; Othello Strategy: Why Corner Control &amp; Mobility Beat Early Discs | ChitPlay</title>
+<meta name="description" content="Master Reversi (Othello) strategy: why flipping fewer discs early wins, Corner Control, X-Squares vs C-Squares, Frontier Discs, Logistello (1997), and a live 6x6 Reversi Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/reversi-othello-strategy-corners-mobility/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Reversi &amp; Othello Strategy: Why Corner Control &amp; Mobility Beat Early Discs">
+<meta property="og:description" content="Play a live 6x6 Mini-Reversi Lab tracking Legal Mobility and Corners Held, and learn why X-Squares and early disc greed lose games.">
+<meta property="og:url" content="https://www.chitplay.com/articles/reversi-othello-strategy-corners-mobility/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/reversi.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.45);color:#86efac;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(74,222,128,.12);color:#bbf7d0;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.rv-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.rv-board{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:288px;margin:0 auto 12px;padding:8px;border-radius:14px;background:#14532d;border:2px solid rgba(74,222,128,.35)}
+.rv-cell{aspect-ratio:1/1;border-radius:8px;background:#166534;border:1px solid rgba(255,255,255,.12);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.rv-disc{width:76%;height:76%;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.45)}
+.rv-disc.b{background:radial-gradient(circle at 32% 30%,#475569,#0f172a 70%)}
+.rv-disc.w{background:radial-gradient(circle at 32% 30%,#ffffff,#cbd5e1 75%)}
+.rv-dot{width:10px;height:10px;border-radius:50%;background:rgba(253,224,71,.75)}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Reversi & Othello Strategy: Why Corner Control & Mobility Beat Early Discs","description":"Learn why fewer discs early wins in Reversi (Othello), how Corner Control, X-Squares, C-Squares, Frontier Discs, and Logistello's 1997 AI breakthroughs work, plus a live 6x6 Mini-Reversi Lab.","image":"https://www.chitplay.com/assets/gameplay/reversi.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why should you avoid flipping lots of discs early in Reversi?","acceptedAnswer":{"@type":"Answer","text":"Flipping many discs early increases your exposed frontier discs and reduces your opponent's obstacles, giving them wide mobility while starving your own future legal moves."}},{"@type":"Question","name":"Why are corners so valuable in Reversi (Othello)?","acceptedAnswer":{"@type":"Answer","text":"Once a disc occupies a corner square, it can never be bracketed or flipped for the rest of the match, creating a permanent anchor to stabilize entire edges."}},{"@type":"Question","name":"What are X-Squares and C-Squares in Reversi?","acceptedAnswer":{"@type":"Answer","text":"X-Squares sit diagonally inside each corner, while C-Squares sit directly adjacent to a corner along the edge. Playing on them early usually hands the neighboring corner straight to your opponent."}},{"@type":"Question","name":"What was Logistello's 1997 milestone in Othello?","acceptedAnswer":{"@type":"Answer","text":"Created by Michael Buro, the Othello program Logistello defeated reigning human World Champion Takeshi Murakami 6–0 in August 1997 using pattern evaluation, mobility heuristics, and endgame search."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Reversi & Othello Strategy","item":"https://www.chitplay.com/articles/reversi-othello-strategy-corners-mobility/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Reversi &amp; Othello Strategy</nav>
+
+<h1>Reversi &amp; Othello Strategy: Why Corner Control &amp; Mobility Beat Early Disc Count</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>Most beginners play Reversi (also known as Othello) with one instinct: flip as many opponent discs as possible on every turn. Ten minutes later, they look at the board in shock as their 25–10 lead evaporates into a crushing defeat. Why? Because in Reversi, <strong>early disc count is an illusion</strong>—every disc you flip today creates fresh edges for your opponent to flip back tomorrow.</p>
+
+<p>Instead of chasing discs early, strong players and AI engines like <strong>Michael Buro’s Logistello</strong> (which defeated World Champion Takeshi Murakami <strong>6–0 in 1997</strong>) obsess over three hidden metrics: <strong>Corner Control</strong>, <strong>Mobility</strong>, and <strong>Frontier Discs</strong>. See how they interact live in the <strong>6×6 Mini-Reversi Lab</strong> below.</p>
+
+<div id="rv-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#0f261b,#09101c);border:1.5px solid rgba(74,222,128,.45);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="rv-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('rv-logo');
+        const g = gameBySlug('reversi');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#86efac;text-transform:uppercase;letter-spacing:.06em;">⚫⚪ Live 6×6 Mobility &amp; Corner Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Mini-Reversi vs. Positional AI</h3>
+        <div style="font-size:13px;color:#cbd5e1;">You play <strong>Black (⚫)</strong> · Yellow dots show legal moves · Protect those 4 corners!</div>
+      </div>
+    </div>
+    <button id="rv-reset" type="button" class="rv-pill">↺ New Board</button>
+  </div>
+
+  <div id="rv-board" class="rv-board"></div>
+  <div id="rv-msg" style="text-align:center;font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:12px;">Your move (Black). Aim for quiet interior flips!</div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Discs (⚫ / ⚪): <strong id="rv-cnt" style="color:#fff;">2 / 2</strong></span>
+    <span>Your Mobility: <strong id="rv-mob" style="color:#86efac;">4 moves</strong></span>
+    <span>Corners Held: <strong id="rv-cor" style="color:#fde047;">0 / 0</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=reversi&mode=play" target="_blank" rel="noopener">⚫⚪ Play Full 8×8 Reversi</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var N = 6, grid = [], over = false;
+  var dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  var boardEl = document.getElementById('rv-board');
+  var msgEl = document.getElementById('rv-msg');
+  var cntEl = document.getElementById('rv-cnt');
+  var mobEl = document.getElementById('rv-mob');
+  var corEl = document.getElementById('rv-cor');
+  var resetBtn = document.getElementById('rv-reset');
+
+  function flipsFor(b, r, c, p){
+    if (b[r][c] !== '') return [];
+    var opp = p === 'b' ? 'w' : 'b', all = [];
+    for (var d = 0; d < dirs.length; d++) {
+      var dr = dirs[d][0], dc = dirs[d][1], line = [], rr = r + dr, cc = c + dc;
+      while (rr >= 0 && rr < N && cc >= 0 && cc < N && b[rr][cc] === opp) {
+        line.push([rr, cc]); rr += dr; cc += dc;
+      }
+      if (line.length && rr >= 0 && rr < N && cc >= 0 && cc < N && b[rr][cc] === p) {
+        all = all.concat(line);
+      }
+    }
+    return all;
+  }
+
+  function legalMoves(b, p){
+    var m = [];
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var f = flipsFor(b, r, c, p);
+      if (f.length) m.push({ r: r, c: c, flips: f });
+    }
+    return m;
+  }
+
+  function isCorner(r, c){ return (r===0||r===N-1) && (c===0||c===N-1); }
+  function isXSquare(r, c){ return (r===1||r===N-2) && (c===1||c===N-2); }
+
+  function render(){
+    boardEl.innerHTML = '';
+    var leg = over ? [] : legalMoves(grid, 'b');
+    var legMap = {};
+    leg.forEach(function(m){ legMap[m.r+','+m.c] = true; });
+    var bc = 0, wc = 0, bCor = 0, wCor = 0;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var v = grid[r][c];
+      if (v === 'b') { bc++; if (isCorner(r,c)) bCor++; }
+      if (v === 'w') { wc++; if (isCorner(r,c)) wCor++; }
+      var cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'rv-cell';
+      if (v) {
+        var d = document.createElement('span');
+        d.className = 'rv-disc ' + v;
+        cell.appendChild(d);
+      } else if (legMap[r+','+c]) {
+        var dot = document.createElement('span');
+        dot.className = 'rv-dot';
+        cell.appendChild(dot);
+      }
+      (function(rr, cc){ cell.addEventListener('click', function(){ play(rr, cc); }); })(r, c);
+      boardEl.appendChild(cell);
+    }
+    cntEl.textContent = bc + ' / ' + wc;
+    mobEl.textContent = leg.length + ' moves';
+    corEl.textContent = bCor + ' / ' + wCor;
+  }
+
+  function applyMove(r, c, p, f){
+    grid[r][c] = p;
+    f.forEach(function(pt){ grid[pt[0]][pt[1]] = p; });
+  }
+
+  function aiPick(moves){
+    var best = moves[0], bestScore = -999;
+    moves.forEach(function(m){
+      var s = 0;
+      if (isCorner(m.r, m.c)) s += 100;
+      else if (isXSquare(m.r, m.c)) s -= 40;
+      else if (m.r === 0 || m.r === N-1 || m.c === 0 || m.c === N-1) s += 12;
+      s -= m.flips.length * 0.5; // prefer quiet low-frontier flips
+      if (s > bestScore) { bestScore = s; best = m; }
+    });
+    return best;
+  }
+
+  function finishCheck(){
+    var bm = legalMoves(grid, 'b'), wm = legalMoves(grid, 'w');
+    if (!bm.length && !wm.length) {
+      over = true;
+      var bc = 0, wc = 0;
+      grid.forEach(function(row){ row.forEach(function(v){ if(v==='b') bc++; if(v==='w') wc++; }); });
+      msgEl.textContent = bc > wc ? 'Match Over: Black wins ' + bc + '–' + wc + '!' : (wc > bc ? 'Match Over: White wins ' + wc + '–' + bc + '!' : 'Match Over: Draw ' + bc + '–' + wc + '!');
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  function aiTurn(){
+    var wm = legalMoves(grid, 'w');
+    if (!wm.length) {
+      if (!finishCheck()) { msgEl.textContent = 'White has no moves (Pass)! Your turn.'; render(); }
+      return;
+    }
+    var pick = aiPick(wm);
+    applyMove(pick.r, pick.c, 'w', pick.flips);
+    if (finishCheck()) return;
+    var bm = legalMoves(grid, 'b');
+    if (!bm.length) {
+      msgEl.textContent = 'You have no legal moves—White moves again!';
+      render();
+      setTimeout(aiTurn, 420);
+      return;
+    }
+    msgEl.textContent = 'White played (' + (pick.r+1) + ',' + (pick.c+1) + '). Your turn!';
+    render();
+  }
+
+  function play(r, c){
+    if (over) return;
+    var f = flipsFor(grid, r, c, 'b');
+    if (!f.length) return;
+    applyMove(r, c, 'b', f);
+    if (finishCheck()) return;
+    render();
+    setTimeout(aiTurn, 260);
+  }
+
+  function reset(){
+    grid = Array.from({length:N}, function(){ return Array(N).fill(''); });
+    grid[2][2] = 'w'; grid[2][3] = 'b'; grid[3][2] = 'b'; grid[3][3] = 'w';
+    over = false;
+    msgEl.textContent = 'Your move (Black). Aim for quiet interior flips!';
+    render();
+  }
+  resetBtn.addEventListener('click', reset);
+  reset();
+})();
+</script>
+
+<h2>The 4 Golden Zones of a Reversi Board</h2>
+<p>Not all 64 squares on an Othello board are equal. Every experienced player divides the board into four clear strategic zones:</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Board Zone</th><th>Location</th><th>Strategic Value</th><th>When to Play Here</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Corners</strong></td><td>4 outer corner squares</td><td><strong>Highest (+100)</strong> — Can never be flipped</td><td>Capture immediately whenever legally available.</td></tr>
+    <tr><td><strong>Edges</strong></td><td>Outer perimeter (non-C)</td><td><strong>High</strong> — Anchors stable lines once corner is safe</td><td>Use to build walls, but avoid creating isolated gaps.</td></tr>
+    <tr><td><strong>C-Squares</strong></td><td>Next to a corner on the edge</td><td><strong>Dangerous</strong> — Often leaks the adjacent corner</td><td>Only play once you own the adjacent corner or force a wedge.</td></tr>
+    <tr><td><strong>X-Squares</strong></td><td>Diagonally inside a corner</td><td><strong>Trap (-40)</strong> — Hands corner directly to opponent</td><td>Avoid until endgame or when the adjacent corner is already yours.</td></tr>
+  </tbody>
+</table>
+
+<h2>Mobility &amp; Frontier Discs: The Secret Behind “Quiet Moves”</h2>
+<p>If you watch grandmaster Reversi games, you’ll notice something surprising: top players frequently choose moves that flip <strong>only 1 or 2 discs</strong> instead of 5 or 6. Why?</p>
+<ul>
+  <li><strong>Keep Your Frontier Small:</strong> Every disc touching an empty square is a <em>frontier disc</em>—a handle your opponent can use to generate new legal moves. Flipping fewer discs keeps your shape compact inside the center.</li>
+  <li><strong>Shrink Opponent Mobility:</strong> When your opponent runs out of safe interior moves, they are forced into <em>zugzwang</em>—compelled to drop a disc onto an X-Square or C-Square and hand you a permanent corner for free.</li>
+</ul>
+
+<h2>How Logistello Changed Othello Forever (1997)</h2>
+<p>In the 1990s, German computer scientist <strong>Michael Buro</strong> built <strong>Logistello</strong>, combining alpha-beta search with pattern-based positional evaluation trained across more than 100,000 self-play games. In <strong>August 1997</strong>, Logistello stunned the board-game world by sweeping reigning human World Champion <strong>Takeshi Murakami 6–0</strong>—proving that mathematical mobility and edge-pattern scoring outperform human intuition even in deep positional games.</p>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/reversi.jpg" alt="ChitPlay Reversi 8x8 board showing corner and edge strategy" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s full 8×8 Reversi lets you practice quiet interior moves, corner captures, and endgame parity.</figcaption>
+</figure>
+
+<h2>Endgame Parity: Why Moving Last Wins Tight Matches</h2>
+<p>In the final 10–12 empty squares of a match, Reversi shifts from mobility to <strong>parity</strong>. Whenever an empty region has an <em>odd</em> number of open squares, the player who gets to place the final disc inside that pocket flips the last line without giving the opponent a reply. Counting empty regions in the endgame routinely swings close games by 10 to 20 discs on the final two moves.</p>
+
+<h2>Wedges &amp; Unbalanced Edges: Turning C-Squares Into Weapons</h2>
+<p>Once you understand why X-Squares and C-Squares are risky, you can start spotting <strong>unbalanced edges</strong> and <strong>wedges</strong>. An unbalanced edge is a row of four or five same-colored discs sitting beside a single empty C-Square—leaving the corner wide open on the far side. If you force your opponent to play first on that edge, you can drop into the gap (a <em>wedge</em>) or sweep the corner cleanly on the very next turn.</p>
+<p>In general, aim to keep your early discs clustered inside the 4×4 central box, resist tempting 6-disc captures along the outer walls, and track how many legal moves your opponent has left. When their mobility drops to two or three forced squares, victory is usually one corner away.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>Why should you avoid flipping lots of discs early in Reversi?</h3>
+<p>Flipping many discs early expands your exposed frontier, giving your opponent abundant legal moves while drying up your own safe replies.</p>
+<h3>Why are corners so valuable in Reversi (Othello)?</h3>
+<p>Corner discs can never be bracketed or flipped back, allowing you to lock down entire adjacent edges permanently.</p>
+<h3>What are X-Squares and C-Squares in Reversi?</h3>
+<p>X-Squares sit diagonally inside corners and C-Squares sit beside corners along the edge. Playing them early usually surrenders the corner to your opponent.</p>
+<h3>What was Logistello’s 1997 milestone in Othello?</h3>
+<p>Michael Buro’s program <em>Logistello</em> defeated reigning World Champion Takeshi Murakami 6–0 in August 1997 using pattern evaluation and mobility heuristics.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=reversi&mode=play">⚫⚪ Play Full Reversi Now</a>
+  <a class="btn btn--mode" href="../sliding-block-puzzles-bfs-spatial-logic/">🧩 Try Article #10: Unblock Spatial Logic</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
