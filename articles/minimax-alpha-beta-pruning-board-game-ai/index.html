@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Minimax &amp; Alpha-Beta Pruning: How Chess &amp; Reversi AI Looks Ahead | ChitPlay</title>
+<meta name="description" content="Understand Minimax (O(b^d)), Alpha-Beta pruning (O(b^(d/2))), branching factor, and move ordering in Chess and Reversi AI, plus a live Lookahead Tree Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/minimax-alpha-beta-pruning-board-game-ai/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Minimax &amp; Alpha-Beta Pruning: How Chess &amp; Reversi AI Looks Ahead">
+<meta property="og:description" content="Explore why Alpha-Beta pruning doubles effective search depth in Chess and Reversi in our live Minimax Lookahead Lab.">
+<meta property="og:url" content="https://www.chitplay.com/articles/minimax-alpha-beta-pruning-board-game-ai/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/chess.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(99,102,241,.16);border:1px solid rgba(99,102,241,.5);color:#c7d2fe;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(99,102,241,.14);color:#e0e7ff;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.mm-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.mm-pill.is-on{background:rgba(99,102,241,.28);border-color:#818cf8;color:#e0e7ff}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Minimax & Alpha-Beta Pruning: How Chess & Reversi AI Looks Ahead","description":"Learn how Minimax search, Alpha-Beta cutoffs (α ≥ β), and move ordering reduce board-game tree complexity from O(b^d) to O(b^(d/2)) in Chess and Reversi.","image":"https://www.chitplay.com/assets/gameplay/chess.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Strategy & Game Theory"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@context":"https://schema.org","@type":"Question","name":"What is the Minimax algorithm in board games?","acceptedAnswer":{"@type":"Answer","text":"Minimax is a recursive adversarial search algorithm where the MAX player picks the move that maximizes their minimum guaranteed score, assuming the MIN opponent always responds with the strongest counter-move."}},{"@context":"https://schema.org","@type":"Question","name":"Does Alpha-Beta pruning change the final move Minimax chooses?","acceptedAnswer":{"@type":"Answer","text":"No. Alpha-Beta pruning guarantees the exact same optimal move as raw Minimax—it simply skips branches where α ≥ β because a rational opponent would never allow play to enter an already-worse line."}},{"@context":"https://schema.org","@type":"Question","name":"Why does Alpha-Beta pruning reduce complexity from O(b^d) to O(b^(d/2))?","acceptedAnswer":{"@type":"Answer","text":"With optimal move ordering (checking the strongest moves first), Alpha-Beta pruning cuts the effective branching factor to roughly √b, allowing an AI to search twice as deep for the same computational cost."}},{"@context":"https://schema.org","@type":"Question","name":"Why does Reversi AI become much stronger near the endgame?","acceptedAnswer":{"@type":"Answer","text":"In Reversi, the number of empty squares—and therefore the branching factor—shrinks rapidly in the final 12–16 moves, allowing Alpha-Beta search to solve the remainder of the game to exact perfection."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Minimax & Alpha-Beta Pruning","item":"https://www.chitplay.com/articles/minimax-alpha-beta-pruning-board-game-ai/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Strategy &amp; Game Theory › Minimax &amp; Alpha-Beta Pruning</nav>
+
+<h1>Minimax &amp; Alpha-Beta Pruning: How Chess &amp; Reversi AI Looks Ahead</h1>
+<div class="art-meta">
+  <span class="art-cat">Strategy &amp; Game Theory</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>9 min read</span>
+</div>
+
+<p>When you play a computer opponent in ChitPlay’s <em>Chess</em>, <em>Reversi</em>, or <em>Checkers</em>, the AI does not “guess” good moves by intuition—it builds a branching tree of future possibilities and assumes you will always play your sharpest reply. That classic framework is called <strong>Minimax</strong>.</p>
+
+<p>On its own, however, raw Minimax explodes exponentially (<code>O(bᵈ)</code>) after just a few moves. The breakthrough that made modern board-game AI possible is <strong>Alpha-Beta Pruning</strong>, which slices away hopeless branches without ever changing the final answer. Explore how pruning works and compare node counts across Chess, Reversi, and Checkers in our live <strong>Minimax Lookahead Explorer</strong> below.</p>
+
+<div id="mm-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#151833,#090b17);border:1.5px solid rgba(99,102,241,.5);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="mm-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('mm-logo');
+        const g = gameBySlug('chess');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#c7d2fe;text-transform:uppercase;letter-spacing:.06em;">♟️ Live Adversarial Search Tree Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Minimax vs. Alpha-Beta Pruning</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Toggle Alpha-Beta cutoffs and adjust ply depth (d) to see exponential savings!</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="mm-pill is-on" data-ab="1">✂️ Alpha-Beta ON</button>
+      <button type="button" class="mm-pill" data-ab="0">🌳 Raw Minimax</button>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <canvas id="mm-canvas" width="460" height="205" style="max-width:100%;border-radius:14px;background:#0f172a;border:1.5px solid rgba(99,102,241,.4);"></canvas>
+    <div style="margin:10px 0;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;">
+      <label style="font-size:13px;color:#e0e7ff;font-weight:700;">Game:
+        <select id="mm-game" style="margin-left:4px;padding:5px 8px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid rgba(255,255,255,.2);">
+          <option value="35">Chess (b ≈ 35)</option>
+          <option value="12">Reversi (b ≈ 12)</option>
+          <option value="8">Checkers (b ≈ 8)</option>
+        </select>
+      </label>
+      <label style="font-size:13px;color:#e0e7ff;font-weight:700;">Depth (d): <span id="mm-dlbl">4</span> ply
+        <input id="mm-depth" type="range" min="2" max="6" value="4" style="vertical-align:middle;margin-left:4px;">
+      </label>
+    </div>
+    <div id="mm-msg" style="font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:10px;">Alpha-Beta prunes the red dashed subtree because α ≥ β!</div>
+  </div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Raw Minimax (bᵈ): <strong id="mm-raw" style="color:#fda4af;">1,500,625</strong></span>
+    <span>Alpha-Beta Best (bᵈ/²): <strong id="mm-opt" style="color:#86efac;">1,225</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=chess&mode=play" target="_blank" rel="noopener">♟️ Play Chess</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cv = document.getElementById('mm-canvas'), ctx = cv.getContext('2d');
+  var gameSel = document.getElementById('mm-game'), depthIn = document.getElementById('mm-depth');
+  var dLbl = document.getElementById('mm-dlbl'), rawEl = document.getElementById('mm-raw'), optEl = document.getElementById('mm-opt');
+  var msgEl = document.getElementById('mm-msg');
+  var pills = document.querySelectorAll('#mm-widget .mm-pill[data-ab]');
+  var abOn = true;
+
+  function drawTree(){
+    ctx.clearRect(0, 0, 460, 205);
+    var root = { x: 230, y: 26, lbl: 'MAX: 6' };
+    var mins = [
+      { x: 115, y: 92, lbl: 'MIN: 6', pruned: false },
+      { x: 345, y: 92, lbl: abOn ? 'MIN ≤ 4 ✂️' : 'MIN: 4', pruned: false }
+    ];
+    var leaves = [
+      { p: 0, x: 65, y: 168, lbl: '6', cut: false },
+      { p: 0, x: 165, y: 168, lbl: '9', cut: false },
+      { p: 1, x: 295, y: 168, lbl: '4', cut: false },
+      { p: 1, x: 395, y: 168, lbl: abOn ? 'PRUNED' : '2', cut: abOn }
+    ];
+
+    // Edges
+    mins.forEach(function(m){
+      ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2.5; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(m.x, m.y); ctx.stroke();
+    });
+    leaves.forEach(function(l){
+      var m = mins[l.p];
+      ctx.strokeStyle = l.cut ? '#ef4444' : '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash(l.cut ? [5,4] : []);
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(l.x, l.y); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    function node(x, y, text, bg, border){
+      ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x - 42, y - 15, 84, 30, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11.5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y);
+    }
+
+    node(root.x, root.y, root.lbl, '#312e81', '#818cf8');
+    mins.forEach(function(m){ node(m.x, m.y, m.lbl, '#1e293b', '#38bdf8'); });
+    leaves.forEach(function(l){
+      node(l.x, l.y, l.lbl, l.cut ? '#450a0a' : '#0f172a', l.cut ? '#ef4444' : '#4ade80');
+    });
+  }
+
+  function updateCounts(){
+    var b = Number(gameSel.value), d = Number(depthIn.value);
+    dLbl.textContent = d;
+    var raw = Math.pow(b, d);
+    var opt = Math.round(Math.pow(b, d / 2));
+    rawEl.textContent = raw.toLocaleString();
+    optEl.textContent = opt.toLocaleString();
+  }
+
+  pills.forEach(function(p){
+    p.addEventListener('click', function(){
+      abOn = p.dataset.ab === '1';
+      pills.forEach(function(x){ x.classList.toggle('is-on', (x.dataset.ab === '1') === abOn); });
+      msgEl.textContent = abOn
+        ? 'Alpha-Beta prunes the red dashed branch (α=6 ≥ β=4) without losing optimality!'
+        : 'Raw Minimax wastes compute evaluating every leaf node, even dead branches.';
+      drawTree();
+    });
+  });
+
+  gameSel.addEventListener('change', updateCounts);
+  depthIn.addEventListener('input', updateCounts);
+  drawTree();
+  updateCounts();
+})();
+</script>
+
+<h2>Why Raw Minimax Hits a Wall: Branching Factor (<em>b</em>)</h2>
+<p>In adversarial search, the <strong>branching factor (<em>b</em>)</strong> is the average number of legal moves available on a turn. If an engine searches <em>d</em> half-moves (plies) deep, raw Minimax must inspect roughly <code>bᵈ</code> board states:</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Game</th><th>Avg Branching Factor (<em>b</em>)</th><th>4-Ply Raw (<em>b⁴</em>)</th><th>4-Ply Alpha-Beta (<em>b²</em>)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Checkers</strong></td><td>~8 moves</td><td>4,096 nodes</td><td><strong>~64 nodes</strong></td></tr>
+    <tr><td><strong>Reversi</strong></td><td>~12 moves</td><td>20,736 nodes</td><td><strong>~144 nodes</strong></td></tr>
+    <tr><td><strong>Chess</strong></td><td>~35 moves</td><td>1,500,625 nodes</td><td><strong>~1,225 nodes</strong></td></tr>
+  </tbody>
+</table>
+
+<p>Without pruning, searching just 6 plies (3 full turns) in Chess requires evaluating nearly <strong>1.8 billion</strong> positions. Alpha-Beta pruning keeps track of two running bounds: <strong>α (alpha)</strong>, the best score MAX can already guarantee, and <strong>β (beta)</strong>, the lowest score MIN can force. The moment <code>α ≥ β</code> inside a branch, the AI stops searching that subtree immediately—because a rational opponent would never let play enter a worse line.</p>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/chess.jpg" alt="ChitPlay Chess tactical board and piece evaluation" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Chess and Reversi opponents evaluate tactical captures first so Alpha-Beta cutoffs fire early.</figcaption>
+</figure>
+
+<h2>Move Ordering: The Secret Behind <code>O(b^(d/2))</code></h2>
+<p>Alpha-Beta pruning’s speedup depends heavily on <strong>move ordering</strong>. If an engine checks terrible moves first, it establishes weak bounds and barely prunes anything—falling back toward <code>O(bᵈ)</code>. When it checks captures, checks, and corner grabs first, it triggers cutoffs immediately and shrinks complexity to <code>O(b^(d/2))</code>—effectively <strong>doubling search depth</strong> for the same CPU budget.</p>
+
+<h2>Three Ways Humans Can Outthink Minimax AI</h2>
+<ul>
+  <li><strong>Play quiet positional moves in <a href="../../play/?game=chess&mode=play" style="color:#c7d2fe;">Chess</a>:</strong> Shallow AI sees tactical forks easily, but often undervalues long-term pawn structure or king-safety buildup beyond its horizon.</li>
+  <li><strong>Control corner parity in <a href="../../play/?game=reversi&mode=play" style="color:#c7d2fe;">Reversi</a>:</strong> Flipping fewer discs in the mid-game limits the AI’s mobility while preserving safe corner access before the endgame solver kicks in.</li>
+  <li><strong>Watch for horizon-effect traps:</strong> Pushing a threat just past the AI’s search depth can trick lower-level engines into missing delayed counter-attacks.</li>
+</ul>
+
+<h2>Static Evaluation Functions: How Leaf Nodes Are Scored</h2>
+<p>Because even Alpha-Beta pruning cannot reach checkmate from Move 1 in Chess or Reversi, engines stop at depth <em>d</em> and hand the resulting board to a <strong>static evaluation function</strong>. In Chess, that function weighs material values (Pawn = 1, Knight/Bishop = 3, Rook = 5, Queen = 9) alongside center control, passed pawns, and king safety. In Reversi, raw disc count in the mid-game is misleading—so strong engines score <strong>corner ownership</strong>, <strong>edge stability</strong>, and <strong>mobility</strong> (how many legal moves remain) far higher than how many pieces you currently hold.</p>
+<p>Combining fast Alpha-Beta cutoffs with transposition tables—caches that remember previously evaluated positions—lets browser engines play sharp, responsive games in milliseconds without cloud servers.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>What is the Minimax algorithm in board games?</h3>
+<p>Minimax is a recursive search strategy where the AI maximizes its minimum guaranteed score under the assumption that the opponent always plays their best counter-move.</p>
+<h3>Does Alpha-Beta pruning change the final move Minimax chooses?</h3>
+<p>No—it returns the exact same optimal move as raw Minimax while skipping branches where <code>α ≥ β</code>.</p>
+<h3>Why does Alpha-Beta pruning reduce complexity from <code>O(bᵈ)</code> to <code>O(b^(d/2))</code>?</h3>
+<p>With good move ordering, Alpha-Beta cuts the effective branching factor to roughly <code>√b</code>, doubling how deep the AI can look ahead.</p>
+<h3>Why does Reversi AI become much stronger near the endgame?</h3>
+<p>As the board fills up, the branching factor shrinks rapidly, allowing Alpha-Beta search to solve the final 12–16 moves to perfection.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=chess&mode=play">♟️ Play Chess</a>
+  <a class="btn btn--mode" href="../../play/?game=reversi&mode=play">⚫ Play Reversi</a>
+  <a class="btn btn--mode" href="../information-theory-entropy-word-openers/">🔤 Try Article #37: Word Entropy</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
