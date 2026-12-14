@@ -1,7 +1,7 @@
 import { createApp } from './lifecycle.js?v=20261124-0100';
 import { GAME_PHASES } from './config.js?v=20261124-0100';
 import { audioManager } from '../audio/audio-manager.js';
-import { loadWorld } from '../world/world-loader.js?v=20261124-0100';
+import { loadWorld } from '../world/world-loader.js?v=20261214-1125';
 import { GameScreen } from '../ui/screens/game-screen.js?v=20261124-0100';
 import { mountParty } from '../net/party.js?v=20261124-0100';
 import { maybeShowIntro } from '../ui/intro.js?v=20261124-0100';
