@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Game Theory &amp; Minimax: Why Tic-Tac-Toe, Connect 4 &amp; Checkers Are Solved Games | ChitPlay</title>
+<meta name="description" content="Learn how the Minimax algorithm solves Tic-Tac-Toe, why Connect 4 (1988) is a first-player win, how Chinook solved Checkers (2007), and test an unbeatable Minimax AI live.">
+<link rel="canonical" href="https://www.chitplay.com/articles/game-theory-minimax-solved-games/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Game Theory &amp; Minimax: Why Tic-Tac-Toe, Connect 4 &amp; Checkers Are Solved Games">
+<meta property="og:description" content="Play against a live Minimax AI in Tic-Tac-Toe, see how many board states it searches per move, and explore the math of solved board games.">
+<meta property="og:url" content="https://www.chitplay.com/articles/game-theory-minimax-solved-games/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/tic-tac-toe.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.45);color:#7dd3fc;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(56,189,248,.12);color:#bae6fd;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.ttt-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.ttt-pill.is-on{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#7dd3fc}
+.ttt-board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:264px;margin:0 auto 14px}
+.ttt-cell{height:82px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);font:900 34px system-ui,sans-serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .08s ease,background .15s ease}
+.ttt-cell:active{transform:scale(.95)}
+.ttt-cell.is-x{color:#38bdf8}
+.ttt-cell.is-o{color:#fbbf24}
+.ttt-cell.is-win{background:rgba(74,222,128,.2);border-color:#4ade80}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Game Theory & Minimax: Why Tic-Tac-Toe, Connect 4 & Checkers Are Solved Games","description":"Understand the Minimax decision rule, why Tic-Tac-Toe always draws under perfect play, how Connect 4 (1988) and Checkers (2007) were solved, and test Minimax AI live.","image":"https://www.chitplay.com/assets/gameplay/tic-tac-toe.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does it mean when a board game is solved?","acceptedAnswer":{"@type":"Answer","text":"A game is solved when mathematicians or computer algorithms have proven the exact outcome (win, loss, or draw) from the starting position assuming both sides play optimally."}},{"@type":"Question","name":"How does the Minimax algorithm make Tic-Tac-Toe unbeatable?","acceptedAnswer":{"@type":"Answer","text":"Minimax searches every possible future move down to the end of the game, assuming the human opponent will always pick their strongest reply, and chooses the move that guarantees at worst a draw."}},{"@type":"Question","name":"Who solved Connect 4 and what is the winning first move?","acceptedAnswer":{"@type":"Answer","text":"Connect 4 was independently solved in October 1988 by James Dow Allen and Victor Allis. They proved the first player can force a win by dropping their opening disc into the exact center column."}},{"@type":"Question","name":"Is Checkers solved, and who wins under perfect play?","acceptedAnswer":{"@type":"Answer","text":"Yes. In 2007, Jonathan Schaeffer's team at the University of Alberta weakly solved English draughts (Checkers) using the Chinook program, proving perfect play always ends in a draw."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Game Theory & Solved Games","item":"https://www.chitplay.com/articles/game-theory-minimax-solved-games/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Game Theory &amp; Solved Games</nav>
+
+<h1>Game Theory &amp; Minimax: Why Tic-Tac-Toe, Connect 4 &amp; Checkers Are Solved Games</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>6 min read</span>
+</div>
+
+<p>Have you ever wondered why nobody can beat a well-programmed Tic-Tac-Toe bot—no matter how clever a trap they try? In combinatorial game theory, Tic-Tac-Toe is a <strong>solved game</strong>: its optimal outcome (a forced draw) is mathematically known from move zero.</p>
+
+<p>Behind that unbeatable defense sits the <strong>Minimax algorithm</strong>, a recursive search rule that assumes you will always play your best move and picks the counter-move that minimizes its worst-case loss. Try beating the live <strong>Minimax AI</strong> below—then flip it to <strong>Casual AI</strong> to see how quickly human traps work when lookahead is turned off.</p>
+
+<div id="ttt-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#0f1e36,#09101f);border:1.5px solid rgba(56,189,248,.48);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="ttt-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('ttt-logo');
+        const g = gameBySlug('tic-tac-toe');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#7dd3fc;text-transform:uppercase;letter-spacing:.06em;">❌⭕ Live Minimax AI Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Can You Beat an Unbeatable Minimax Bot?</h3>
+        <div style="font-size:13px;color:#cbd5e1;">You play <strong>X</strong> · AI plays <strong>O</strong> · Watch positions searched per turn!</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="ttt-mode" type="button" class="ttt-pill is-on">AI: 🧠 Minimax</button>
+      <button id="ttt-reset" type="button" class="ttt-pill">↺ New Board</button>
+    </div>
+  </div>
+
+  <div id="ttt-board" class="ttt-board"></div>
+  <div id="ttt-msg" style="text-align:center;font-size:14px;font-weight:700;color:#fde047;min-height:22px;margin-bottom:12px;">Your move! Tap any square to place X.</div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>States Searched: <strong id="ttt-nodes" style="color:#7dd3fc;">0</strong></span>
+    <span>Score (W / D / L): <strong id="ttt-score" style="color:#fff;">0 / 0 / 0</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=tic-tac-toe&mode=play" target="_blank" rel="noopener">❌⭕ Play Full Tic-Tac-Toe</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var board = Array(9).fill(''), over = false, useMinimax = true, nodes = 0;
+  var stats = { w: 0, d: 0, l: 0 };
+  var boardEl = document.getElementById('ttt-board');
+  var msgEl = document.getElementById('ttt-msg');
+  var nodesEl = document.getElementById('ttt-nodes');
+  var scoreEl = document.getElementById('ttt-score');
+  var modeBtn = document.getElementById('ttt-mode');
+  var resetBtn = document.getElementById('ttt-reset');
+
+  function checkWin(b){
+    for (var i = 0; i < wins.length; i++) {
+      var w = wins[i];
+      if (b[w[0]] && b[w[0]] === b[w[1]] && b[w[1]] === b[w[2]]) return { who: b[w[0]], line: w };
+    }
+    if (b.every(function(c){ return c !== ''; })) return { who: 'D', line: [] };
+    return null;
+  }
+
+  function minimax(b, depth, isMax){
+    nodes++;
+    var res = checkWin(b);
+    if (res) {
+      if (res.who === 'O') return 10 - depth;
+      if (res.who === 'X') return depth - 10;
+      return 0;
+    }
+    var best = isMax ? -99 : 99;
+    for (var i = 0; i < 9; i++) {
+      if (b[i] !== '') continue;
+      b[i] = isMax ? 'O' : 'X';
+      var val = minimax(b, depth + 1, !isMax);
+      b[i] = '';
+      best = isMax ? Math.max(best, val) : Math.min(best, val);
+    }
+    return best;
+  }
+
+  function aiPick(){
+    nodes = 0;
+    var empty = [];
+    for (var i = 0; i < 9; i++) if (board[i] === '') empty.push(i);
+    if (!useMinimax) {
+      nodes = empty.length;
+      return empty[Math.floor(Math.random() * empty.length)];
+    }
+    var bestScore = -99, bestMove = empty[0];
+    for (var j = 0; j < empty.length; j++) {
+      var idx = empty[j];
+      board[idx] = 'O';
+      var sc = minimax(board, 0, false);
+      board[idx] = '';
+      if (sc > bestScore) { bestScore = sc; bestMove = idx; }
+    }
+    return bestMove;
+  }
+
+  function render(winLine){
+    boardEl.innerHTML = '';
+    for (var i = 0; i < 9; i++) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ttt-cell' + (board[i] === 'X' ? ' is-x' : (board[i] === 'O' ? ' is-o' : '')) + (winLine && winLine.indexOf(i) !== -1 ? ' is-win' : '');
+      btn.textContent = board[i];
+      (function(idx){
+        btn.addEventListener('click', function(){ play(idx); });
+      })(i);
+      boardEl.appendChild(btn);
+    }
+    scoreEl.textContent = stats.w + ' / ' + stats.d + ' / ' + stats.l;
+  }
+
+  function finish(res){
+    over = true;
+    if (res.who === 'X') { stats.w++; msgEl.textContent = 'You won! (Only possible against Casual AI!)'; }
+    else if (res.who === 'O') { stats.l++; msgEl.textContent = 'AI wins! Minimax spotted the fork.'; }
+    else { stats.d++; msgEl.textContent = 'Draw! Perfect defense held the board.'; }
+    render(res.line);
+  }
+
+  function play(i){
+    if (over || board[i] !== '') return;
+    board[i] = 'X';
+    var res = checkWin(board);
+    if (res) { finish(res); return; }
+    var move = aiPick();
+    nodesEl.textContent = nodes.toLocaleString();
+    board[move] = 'O';
+    res = checkWin(board);
+    if (res) { finish(res); return; }
+    msgEl.textContent = useMinimax ? 'Minimax searched ' + nodes + ' futures—your turn!' : 'Casual AI picked randomly—your turn!';
+    render();
+  }
+
+  function reset(){
+    board = Array(9).fill(''); over = false; nodes = 0;
+    nodesEl.textContent = '0';
+    msgEl.textContent = 'Your move! Tap any square to place X.';
+    render();
+  }
+
+  modeBtn.addEventListener('click', function(){
+    useMinimax = !useMinimax;
+    modeBtn.classList.toggle('is-on', useMinimax);
+    modeBtn.textContent = useMinimax ? 'AI: 🧠 Minimax' : 'AI: 🤖 Casual';
+    reset();
+  });
+  resetBtn.addEventListener('click', reset);
+  reset();
+})();
+</script>
+
+<h2>Famous Solved Games: From Tic-Tac-Toe to Checkers</h2>
+<p>As board size grows, solving a game requires vastly more computing power. Yet mathematicians have cracked several classic strategy games:</p>
+<table class="art-table">
+  <thead>
+    <tr><th>Game</th><th>Solved Year &amp; Pioneers</th><th>State Space</th><th>Proven Optimal Outcome</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Tic-Tac-Toe</strong></td><td>Classical / Minimax</td><td>Trivial (~255k games)</td><td><strong>Draw</strong> with perfect play by both sides</td></tr>
+    <tr><td><strong>Connect 4</strong></td><td>1988 — James Dow Allen &amp; Victor Allis</td><td>~4.5 trillion positions</td><td><strong>First-player win</strong> (must open in center column)</td></tr>
+    <tr><td><strong>Checkers</strong></td><td>2007 — Jonathan Schaeffer (<em>Chinook</em>)</td><td>~5 × 10²⁰ positions</td><td><strong>Draw</strong> (weakly solved after 18 years of compute)</td></tr>
+  </tbody>
+</table>
+
+<h2>Why Solving Games Trains Human Forward Thinking</h2>
+<p>Humans can’t search 10,000 future board states in milliseconds like a CPU—instead, strong players rely on <strong>pattern pruning</strong>: recognizing forks, center control, and double threats two or three moves ahead. Practicing on <a href="../../play/?game=tic-tac-toe&mode=play">Tic-Tac-Toe</a>, <a href="../../play/?game=four-in-a-row&mode=play">Four in a Row</a>, and <a href="../../play/?game=checkers&mode=play">Checkers</a> builds that exact habit of asking: <em>“If I play here, what is my opponent’s strongest reply?”</em></p>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/tic-tac-toe.jpg" alt="ChitPlay Tic-Tac-Toe board showing clean 3x3 strategy layout" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Tic-Tac-Toe lets you test opening center vs. corner strategies against AI or a friend.</figcaption>
+</figure>
+
+<h2>Frequently Asked Questions</h2>
+<h3>What does it mean when a board game is solved?</h3>
+<p>It means the mathematically optimal outcome (win, loss, or draw) from the starting position is completely proven when both players make zero mistakes.</p>
+<h3>How does the Minimax algorithm make Tic-Tac-Toe unbeatable?</h3>
+<p>Minimax evaluates every remaining move sequence to the end, assumes the opponent always chooses their best reply, and picks the move guaranteeing at least a draw.</p>
+<h3>Who solved Connect 4 and what is the winning first move?</h3>
+<p>James Dow Allen and Victor Allis independently solved Connect 4 in October 1988, proving the first player wins by opening in the exact center column.</p>
+<h3>Is Checkers solved, and who wins under perfect play?</h3>
+<p>Yes—in 2007, Jonathan Schaeffer’s team weakly solved Checkers with <em>Chinook</em>, proving perfect play by both sides always ends in a draw.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=tic-tac-toe&mode=play">❌⭕ Play Tic-Tac-Toe Now</a>
+  <a class="btn btn--mode" href="../../play/?game=four-in-a-row&mode=play">🔴 Play Connect 4 (Four in a Row)</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+</main>
+</body>
+</html>
