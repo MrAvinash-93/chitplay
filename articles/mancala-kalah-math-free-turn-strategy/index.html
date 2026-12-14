@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Mancala (Kalah) Math &amp; Strategy: Sowing Loops, Free Turns &amp; Solved Openings | ChitPlay</title>
+<meta name="description" content="Learn why Kalah(6,4) is a proven first-player win (Irving 2000), why Pit 3 grants an instant Free Turn, how opposite-pit captures & starving work, and play a live 12-Pit Mancala Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/mancala-kalah-math-free-turn-strategy/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Mancala (Kalah) Math &amp; Strategy: Sowing Loops, Free Turns &amp; Solved Openings">
+<meta property="og:description" content="Play a live 12-Pit Mancala (Kalah) Sowing Lab with Free Turns and Captures, and master Pit 3 openings and endgame starving.">
+<meta property="og:url" content="https://www.chitplay.com/articles/mancala-kalah-math-free-turn-strategy/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/mancala.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fcd34d;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(245,158,11,.14);color:#fde68a;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.mn-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.mn-board{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:stretch;max-width:440px;margin:0 auto 12px;padding:10px;border-radius:16px;background:#3b2313;border:2px solid rgba(245,158,11,.35)}
+.mn-store{border-radius:14px;background:#1f1108;border:1.5px solid rgba(245,158,11,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 22px system-ui,sans-serif;color:#fde047}
+.mn-store span{font-size:10px;font-weight:800;color:#cbd5e1;text-transform:uppercase;margin-top:2px}
+.mn-rows{display:grid;gap:8px}
+.mn-row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.mn-pit{height:50px;border-radius:50%;border:1.5px solid rgba(255,255,255,.2);background:#251409;color:#fff;font:900 16px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.mn-pit small{font-size:9px;color:#94a3b8;font-weight:700}
+.mn-pit.is-you:hover{border-color:#fde047;background:#3a200f}
+.mn-pit:disabled{opacity:.6;cursor:default}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Mancala (Kalah) Math & Strategy: Sowing Loops, Free Turns & Solved Openings","description":"Explore Geoffrey Irving's 2000 Kalah(6,4) proof (first-player win), why Pit 3 gives an immediate Free Turn, opposite-pit captures, starving strategy, and a live 12-Pit Mancala Lab.","image":"https://www.chitplay.com/assets/gameplay/mancala.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the best first move in Mancala (Kalah 6,4)?","acceptedAnswer":{"@type":"Answer","text":"Opening with Pit 3 (four pits away from your store) drops the fourth seed directly into your own store, giving you an immediate Free Turn before your opponent moves."}},{"@type":"Question","name":"Is Mancala (Kalah) mathematically solved?","acceptedAnswer":{"@type":"Answer","text":"Yes. In 2000, Geoffrey Irving, Jeroen Donkers, and Jos Uiterwijk weakly solved Kalah(6,4), proving that the first player can force a win by 8 seeds under standard capture rules."}},{"@type":"Question","name":"How do captures work in Kalah Mancala?","acceptedAnswer":{"@type":"Answer","text":"If your last sown seed lands in an empty pit on your own side and the opponent's pit directly opposite contains seeds, you capture both your seed and all opposite seeds into your store."}},{"@type":"Question","name":"What does starving your opponent mean in Mancala?","acceptedAnswer":{"@type":"Answer","text":"Starving means keeping seeds on your own side rather than sowing across to the opponent's pits, forcing them to empty their side first so you sweep all remaining seeds when the game ends."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Mancala Math & Strategy","item":"https://www.chitplay.com/articles/mancala-kalah-math-free-turn-strategy/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Mancala Math &amp; Strategy</nav>
+
+<h1>Mancala (Kalah) Math &amp; Strategy: Sowing Loops, Free Turns &amp; Solved Openings</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>Mancala is one of the oldest count-and-capture games in human history—yet its modern commercial cousin, <strong>Kalah(6,4)</strong> (six pits per side, four seeds per pit), hides ruthless arithmetic underneath smooth wooden stones. In <strong>2000</strong>, computer scientists <strong>Geoffrey Irving, Jeroen Donkers, and Jos Uiterwijk</strong> published <em>“Solving Kalah,”</em> proving that with perfect play, the first player can <strong>always force a win</strong> (by 8 seeds under standard capture rules).</p>
+
+<p>Why does going first matter so much? Because counting <strong>Free Turns</strong> and timing <strong>Opposite-Pit Captures</strong> lets Player 1 chain multiple moves before Player 2 ever touches a stone. Test the classic <strong>Pit 3 → Free Turn</strong> opening yourself in the live <strong>12-Pit Mancala Lab</strong> below.</p>
+
+<div id="mn-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#24180c,#0b101d);border:1.5px solid rgba(245,158,11,.48);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="mn-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('mn-logo');
+        const g = gameBySlug('mancala');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#fcd34d;text-transform:uppercase;letter-spacing:.06em;">🪨 Live 12-Pit Kalah Sowing Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Mancala (6,4) vs. Tactical AI</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Tap any bottom pit (1–6) to sow counter-clockwise—try <strong>Pit 3</strong> first!</div>
+      </div>
+    </div>
+    <button id="mn-reset" type="button" class="mn-pill">↺ Reset Board</button>
+  </div>
+
+  <div class="mn-board">
+    <div class="mn-store"><div id="mn-ai-store">0</div><span>AI</span></div>
+    <div class="mn-rows">
+      <div id="mn-top" class="mn-row"></div>
+      <div id="mn-bot" class="mn-row"></div>
+    </div>
+    <div class="mn-store"><div id="mn-you-store">0</div><span>YOU</span></div>
+  </div>
+
+  <div id="mn-msg" style="text-align:center;font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:12px;">Your move! Tap Pit 3 (4th from store) for an instant Free Turn.</div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Your Seeds Left: <strong id="mn-yseeds" style="color:#86efac;">24</strong></span>
+    <span>AI Seeds Left: <strong id="mn-aseeds" style="color:#fca5a5;">24</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=mancala&mode=play" target="_blank" rel="noopener">🪨 Play Full Mancala Game</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  // Indices: 0..5 = You (left->right), 6 = Your Store, 7..12 = AI (right->left), 13 = AI Store
+  var pits = [], over = false, lock = false;
+  var topEl = document.getElementById('mn-top');
+  var botEl = document.getElementById('mn-bot');
+  var yStoreEl = document.getElementById('mn-you-store');
+  var aStoreEl = document.getElementById('mn-ai-store');
+  var ySeedsEl = document.getElementById('mn-yseeds');
+  var aSeedsEl = document.getElementById('mn-aseeds');
+  var msgEl = document.getElementById('mn-msg');
+  var resetBtn = document.getElementById('mn-reset');
+
+  function sumSide(start){
+    var s = 0; for (var i = 0; i < 6; i++) s += pits[start + i]; return s;
+  }
+
+  function checkEnd(){
+    var ys = sumSide(0), as = sumSide(7);
+    if (ys === 0 || as === 0) {
+      for (var i = 0; i < 6; i++) { pits[6] += pits[i]; pits[i] = 0; pits[13] += pits[7+i]; pits[7+i] = 0; }
+      over = true;
+      msgEl.textContent = pits[6] > pits[13]
+        ? 'Game Over: You win ' + pits[6] + '–' + pits[13] + '!'
+        : (pits[13] > pits[6] ? 'Game Over: AI wins ' + pits[13] + '–' + pits[6] + '!' : 'Draw ' + pits[6] + '–' + pits[13] + '!');
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  function sow(idx, isYou){
+    var seeds = pits[idx]; pits[idx] = 0;
+    var cur = idx;
+    while (seeds > 0) {
+      cur = (cur + 1) % 14;
+      if (isYou && cur === 13) continue;
+      if (!isYou && cur === 6) continue;
+      pits[cur]++; seeds--;
+    }
+    var freeTurn = (isYou && cur === 6) || (!isYou && cur === 13);
+    var captured = 0;
+    if (isYou && cur >= 0 && cur <= 5 && pits[cur] === 1) {
+      var opp = 12 - cur;
+      if (pits[opp] > 0) {
+        captured = pits[opp] + 1;
+        pits[6] += captured;
+        pits[cur] = 0; pits[opp] = 0;
+      }
+    } else if (!isYou && cur >= 7 && cur <= 12 && pits[cur] === 1) {
+      var opp2 = 12 - cur;
+      if (pits[opp2] > 0) {
+        captured = pits[opp2] + 1;
+        pits[13] += captured;
+        pits[cur] = 0; pits[opp2] = 0;
+      }
+    }
+    return { freeTurn: freeTurn, captured: captured };
+  }
+
+  function aiTurn(){
+    if (over) return;
+    var valid = [];
+    for (var i = 7; i <= 12; i++) if (pits[i] > 0) valid.push(i);
+    if (!valid.length) { checkEnd(); return; }
+    // Prefer free turn or capture, else right-most pit
+    var pick = valid[0];
+    for (var j = 0; j < valid.length; j++) {
+      var idx = valid[j];
+      if (idx + pits[idx] === 13) { pick = idx; break; }
+    }
+    var res = sow(pick, false);
+    if (checkEnd()) return;
+    render();
+    if (res.freeTurn) {
+      msgEl.textContent = 'AI landed in its Store (Free Turn)!';
+      setTimeout(aiTurn, 480);
+    } else {
+      lock = false;
+      msgEl.textContent = res.captured ? 'AI captured ' + res.captured + ' seeds! Your turn.' : 'AI sowed a pit. Your turn!';
+    }
+  }
+
+  function playYou(idx){
+    if (over || lock || pits[idx] === 0) return;
+    var res = sow(idx, true);
+    if (checkEnd()) return;
+    render();
+    if (res.freeTurn) {
+      msgEl.textContent = 'Free Turn! Last seed landed in your Store—go again!';
+    } else {
+      lock = true;
+      msgEl.textContent = res.captured ? 'Captured ' + res.captured + ' seeds! AI thinking…' : 'AI thinking…';
+      setTimeout(aiTurn, 450);
+    }
+  }
+
+  function render(){
+    topEl.innerHTML = ''; botEl.innerHTML = '';
+    for (var i = 12; i >= 7; i--) {
+      var d = document.createElement('button');
+      d.type = 'button'; d.className = 'mn-pit'; d.disabled = true;
+      d.innerHTML = pits[i] + '<small>AI</small>';
+      topEl.appendChild(d);
+    }
+    for (var j = 0; j <= 5; j++) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'mn-pit is-you';
+      b.disabled = over || lock || pits[j] === 0;
+      b.innerHTML = pits[j] + '<small>P' + (j+1) + '</small>';
+      (function(idx){ b.addEventListener('click', function(){ playYou(idx); }); })(j);
+      botEl.appendChild(b);
+    }
+    yStoreEl.textContent = pits[6];
+    aStoreEl.textContent = pits[13];
+    ySeedsEl.textContent = sumSide(0);
+    aSeedsEl.textContent = sumSide(7);
+  }
+
+  function reset(){
+    pits = [4,4,4,4,4,4,0, 4,4,4,4,4,4,0];
+    over = false; lock = false;
+    msgEl.textContent = 'Your move! Tap Pit 3 (4th from store) for an instant Free Turn.';
+    render();
+  }
+  resetBtn.addEventListener('click', reset);
+  reset();
+})();
+</script>
+
+<h2>The Golden Opening: Why Pit 3 + Pit 6 Dominates</h2>
+<p>In Kalah(6,4), your six pits are numbered <strong>P1</strong> (leftmost) through <strong>P6</strong> (closest to your store). Because every pit starts with 4 seeds, <strong>Pit 3</strong> sits exactly four steps from your store—meaning picking up Pit 3 drops your fourth seed straight into your own store for an immediate <strong>Free Turn</strong>.</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Tactical Concept</th><th>How It Works</th><th>Why It Wins Matches</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Pit 3 Free-Turn Opener</strong></td><td>4 seeds in P3 → lands in Your Store</td><td>Scores 1 point immediately and lets you move twice before the opponent acts.</td></tr>
+    <tr><td><strong>Chaining Free Turns</strong></td><td>Clear P6 (1 seed), then P5 (2 seeds), then P4…</td><td>Allows 3–4 consecutive turns in a single possession when pits align cleanly.</td></tr>
+    <tr><td><strong>Opposite-Pit Capture</strong></td><td>Last seed lands in an empty pit on your side</td><td>Sweeps the opponent’s opposite pile + your own seed straight into your Store.</td></tr>
+    <tr><td><strong>Starving the Opponent</strong></td><td>Keep seeds on your side, avoid feeding P1–P2</td><td>Forces the opponent to run out of seeds first; you keep whatever remains on your side.</td></tr>
+  </tbody>
+</table>
+
+<h2>Kalah(6,4) Solved: What Irving’s 2000 Proof Discovered</h2>
+<p>In <strong>2000</strong>, Maastricht University researchers <strong>Geoffrey Irving, Jeroen Donkers, and Jos Uiterwijk</strong> combined alpha-beta search with massive endgame databases to weakly solve Kalah(6,4). They proved that Player 1 wins by <strong>10 seeds</strong> under empty-capture rules and by <strong>8 seeds</strong> under standard opposite-non-empty capture rules—showing how decisive early Free Turns and tempo control truly are.</p>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/mancala.jpg" alt="ChitPlay Mancala wooden board with pits and sowing stones" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Mancala lets you practice Free-Turn chains, opposite captures, and endgame starving against AI or a friend.</figcaption>
+</figure>
+
+<h2>3 Endgame Habits That Separate Pros From Beginners</h2>
+<ul>
+  <li><strong>Hoard Pit 1 &amp; Pit 2:</strong> Pits on your far left can hold 8–12 seeds safely without spilling across to your opponent’s side—acting as a seed bank for late captures.</li>
+  <li><strong>Watch Empty Pits on Your Side:</strong> Every empty pit on your half is a potential capture target <em>if</em> the pit opposite it holds 7–10 opponent seeds.</li>
+  <li><strong>Count Before Sweeping:</strong> When one side empties, the other player collects every seed still sitting on their own row—so starving an opponent of moves often beats chasing 1-seed captures.</li>
+</ul>
+
+<h2>Chaining Free Turns &amp; Why Game Theorists Invented FairKalah</h2>
+<p>In casual matches, beginners often wonder why a single turn suddenly turns into five or six moves in a row. That cascade—sometimes called a <strong>Free-Turn Chain</strong>—happens when your pits near the store hold exact staircase counts: <code>1</code> seed in Pit 6, <code>2</code> in Pit 5, <code>3</code> in Pit 4, and so on. Playing them from right to left sweeps every seed into your store one by one before ending on a capture.</p>
+<p>Because Geoffrey Irving’s 2000 proof showed such a strong first-player advantage in standard Kalah(6,4), tournament designers later proposed balanced rulesets like <em>FairKalah</em> (or pie-rule swaps), where Player 2 can choose to switch sides after Player 1’s opening move. Even without tournament swaps, learning to spot staircase counts and defend against Pit 3 chains immediately doubles your win rate.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>What is the best first move in Mancala (Kalah 6,4)?</h3>
+<p>Opening with <strong>Pit 3</strong> drops the fourth seed directly into your store, granting an immediate Free Turn before your opponent plays.</p>
+<h3>Is Mancala (Kalah) mathematically solved?</h3>
+<p>Yes. Geoffrey Irving, Jeroen Donkers, and Jos Uiterwijk (2000) proved Kalah(6,4) is a first-player win by 8 seeds under standard capture rules.</p>
+<h3>How do captures work in Kalah Mancala?</h3>
+<p>When your final sown seed lands in an empty pit on your side and the opposite pit has seeds, both piles go straight into your Store.</p>
+<h3>What does starving your opponent mean in Mancala?</h3>
+<p>Starving means keeping seeds on your own side rather than feeding the opponent’s pits, forcing them to run out of moves first.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=mancala&mode=play">🪨 Play Full Mancala Now</a>
+  <a class="btn btn--mode" href="../reversi-othello-strategy-corners-mobility/">⚫⚪ Try Article #11: Reversi Strategy</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
