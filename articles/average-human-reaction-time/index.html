@@ -51,27 +51,82 @@
 
 <p>For a standard visual cue, such as tapping a screen the moment a red box turns green, the <strong>average human reaction time is between 250 ms and 300 ms</strong> (roughly a quarter of a second), with large online benchmarks recording a median right around <strong>273 ms</strong>. Yet depending on your age, your sleep, whether you are reacting to sound or sight, and even your phone screen’s refresh rate, that number can swing dramatically.</p>
 
-<div class="art-callout">
-  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px;">
-    <img src="../../assets/gameplay/reaction-time-800.webp" alt="Reaction Time Game Logo" width="76" height="76" style="border-radius:16px;border:2px solid rgba(74,222,128,.6);object-fit:cover;flex:none;">
-    <div style="flex:1;min-width:200px;">
-      <div style="font-size:11.5px;font-weight:800;color:#86efac;text-transform:uppercase;letter-spacing:.06em;">⚡ Interactive Test · Play Right Here</div>
-      <h3 style="margin:2px 0 4px;">Reaction Time — 5-Round Reflex Test</h3>
-      <p style="margin:0;font-size:13.5px;color:#d6d3d1;">Check your real millisecond speed directly inside this guide (fake-out protection included, no sign-up).</p>
+<div class="art-callout" id="rt-widget" style="padding:20px;border-radius:18px;background:linear-gradient(160deg,#111827,#0b1322);border:1.5px solid rgba(74,222,128,.45);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" style="flex:none;border-radius:14px;box-shadow:0 6px 16px rgba(34,197,94,.32);">
+        <defs><linearGradient id="rtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/></linearGradient></defs>
+        <rect width="64" height="64" rx="16" fill="url(#rtg)"/>
+        <circle cx="32" cy="32" r="23" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="2.5" stroke-dasharray="4 4"/>
+        <path d="M35 12L19 35h12l-3 17 17-24H33z" fill="#fde047" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#86efac;text-transform:uppercase;letter-spacing:.06em;">⚡ Interactive Reflex Widget · Zero Popups</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Test Your Reaction Time (5 Rounds)</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Tap below, wait for green, and compare your millisecond score live.</div>
+      </div>
+    </div>
+    <button id="rt-reset" type="button" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12.5px system-ui,sans-serif;cursor:pointer;">↺ Reset</button>
+  </div>
+
+  <button id="rt-pad" type="button" style="width:100%;min-height:190px;border:2px solid rgba(255,255,255,.16);border-radius:16px;background:linear-gradient(135deg,#1e3a8a,#1e293b);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px;text-align:center;transition:background .12s ease;user-select:none;">
+    <span id="rt-pad-ico" style="font-size:36px;line-height:1;">⚡</span>
+    <strong id="rt-pad-title" style="font-size:22px;font-weight:900;">Click or Tap Here to Start</strong>
+    <span id="rt-pad-sub" style="font-size:14px;color:rgba(255,255,255,.82);">Round 1 of 5 · Uses high-precision browser timer</span>
+  </button>
+
+  <div id="rt-results" style="margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:13.5px;">
+      <span>Rounds: <strong id="rt-rounds" style="color:#fde68a;">—</strong></span>
+      <span>Your Average: <strong id="rt-avg" style="color:#4ade80;font-size:16px;">— ms</strong></span>
+    </div>
+    <div id="rt-bars" style="display:grid;gap:7px;font-size:12.5px;color:#cbd5e1;">
+      <div style="display:grid;grid-template-columns:125px 1fr 56px;align-items:center;gap:8px;"><span>🎮 Pro Gamer</span><div style="height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;"><div style="width:41%;height:100%;background:#38bdf8;"></div></div><strong style="text-align:right;">165 ms</strong></div>
+      <div style="display:grid;grid-template-columns:125px 1fr 56px;align-items:center;gap:8px;"><span>🏎️ F1 Driver</span><div style="height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;"><div style="width:50%;height:100%;background:#a78bfa;"></div></div><strong style="text-align:right;">200 ms</strong></div>
+      <div style="display:grid;grid-template-columns:125px 1fr 56px;align-items:center;gap:8px;"><span>🧑 Adult Avg</span><div style="height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;"><div style="width:68%;height:100%;background:#fbbf24;"></div></div><strong style="text-align:right;">273 ms</strong></div>
+      <div style="display:grid;grid-template-columns:125px 1fr 56px;align-items:center;gap:8px;"><span style="color:#4ade80;font-weight:800;">⚡ You</span><div style="height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;"><div id="rt-you-bar" style="width:0%;height:100%;background:#4ade80;transition:width .25s ease;"></div></div><strong id="rt-you-ms" style="text-align:right;color:#4ade80;">—</strong></div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <a class="btn btn--mode" href="../../play/?game=reaction-time&mode=play" target="_blank" rel="noopener">⚔️ Challenge AI in Full Game</a>
     </div>
   </div>
-  <div id="rt-embed-wrap" style="display:none;margin:12px 0;border-radius:16px;overflow:hidden;border:1.5px solid rgba(74,222,128,.45);background:#090612;">
-    <iframe id="rt-embed-frame" title="Reaction Time Live Game" style="width:100%;height:540px;border:0;display:block;" allow="fullscreen"></iframe>
-  </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-    <button id="rt-play-inline" type="button" class="btn btn--big" style="cursor:pointer;">▶ Play Right Here (30s)</button>
-    <a class="btn btn--mode" href="../../play/?game=reaction-time&mode=play" target="_blank" rel="noopener">⛶ Open Fullscreen</a>
-  </div>
+
   <script>
-    (function(){
-      var b=document.getElementById('rt-play-inline'),w=document.getElementById('rt-embed-wrap'),f=document.getElementById('rt-embed-frame');
-      if(b&&w&&f){b.addEventListener('click',function(){if(!f.src)f.src='../../play/?game=reaction-time&mode=play';w.style.display='block';b.textContent='✓ Playing Below';b.disabled=true;w.scrollIntoView({behavior:'smooth',block:'center'});});}
-    })();
+  (function(){
+    var pad=document.getElementById('rt-pad'), ico=document.getElementById('rt-pad-ico'), ttl=document.getElementById('rt-pad-title'), sub=document.getElementById('rt-pad-sub');
+    var roundsEl=document.getElementById('rt-rounds'), avgEl=document.getElementById('rt-avg'), youBar=document.getElementById('rt-you-bar'), youMs=document.getElementById('rt-you-ms'), resetBtn=document.getElementById('rt-reset');
+    var state='idle', timer=0, goAt=0, scores=[];
+    function paint(bg,i,t,s){ pad.style.background=bg; ico.textContent=i; ttl.textContent=t; sub.textContent=s; }
+    function updateStats(){
+      roundsEl.textContent=scores.length?scores.map(function(x){return x+'ms';}).join(' · '):'—';
+      if(!scores.length){ avgEl.textContent='— ms'; youBar.style.width='0%'; youMs.textContent='—'; return; }
+      var avg=Math.round(scores.reduce(function(a,b){return a+b;},0)/scores.length);
+      avgEl.textContent=avg+' ms'; youMs.textContent=avg+' ms';
+      youBar.style.width=Math.min(100,Math.max(12,Math.round((avg/400)*100)))+'%';
+    }
+    function arm(){
+      clearTimeout(timer); state='waiting';
+      paint('linear-gradient(135deg,#b91c1c,#7f1d1d)','🛑','Wait for Green...','Round '+(scores.length+1)+' of 5 — do not tap early!');
+      timer=setTimeout(function(){ state='ready'; goAt=performance.now(); paint('linear-gradient(135deg,#16a34a,#15803d)','⚡','TAP NOW!','Click or tap as fast as you can!'); }, 1400+Math.random()*2400);
+    }
+    pad.addEventListener('pointerdown',function(e){
+      e.preventDefault();
+      if(state==='idle'||state==='result'){ if(scores.length>=5) scores=[]; updateStats(); arm(); }
+      else if(state==='waiting'){ clearTimeout(timer); state='early'; paint('linear-gradient(135deg,#d97706,#92400e)','⚠️','Too Soon!','Tap here to retry Round '+(scores.length+1)); }
+      else if(state==='early'){ arm(); }
+      else if(state==='ready'){
+        var ms=Math.max(80,Math.round(performance.now()-goAt));
+        scores.push(ms); updateStats(); state='result';
+        if(scores.length>=5){
+          var avg=Math.round(scores.reduce(function(a,b){return a+b;},0)/scores.length);
+          paint('linear-gradient(135deg,#0f766e,#115e59)','🏆','5-Round Average: '+avg+' ms','Compare your bar below! Tap to test again.');
+        } else {
+          paint('linear-gradient(135deg,#1d4ed8,#1e3a8a)','⏱️',ms+' ms!','Tap here for Round '+(scores.length+1)+' of 5');
+        }
+      }
+    });
+    resetBtn.addEventListener('click',function(){ clearTimeout(timer); state='idle'; scores=[]; updateStats(); paint('linear-gradient(135deg,#1e3a8a,#1e293b)','⚡','Click or Tap Here to Start','Round 1 of 5 · Uses high-precision browser timer'); });
+  })();
   </script>
 </div>
 
