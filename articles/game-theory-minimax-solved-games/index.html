@@ -225,6 +225,16 @@
   <figcaption>ChitPlay’s Tic-Tac-Toe lets you test opening center vs. corner strategies against AI or a friend.</figcaption>
 </figure>
 
+<h2>Weakly Solved vs. Strongly Solved: What the Math Actually Means</h2>
+<p>In game theory, researchers distinguish between three levels of solving a game:</p>
+<ul>
+  <li><strong>Ultra-Weakly Solved:</strong> The optimal outcome from the start is proven (e.g., first player wins), without necessarily giving a concrete move tree for every reply.</li>
+  <li><strong>Weakly Solved:</strong> An explicit strategy guarantees the optimal outcome from the <em>starting position</em> (like Victor Allis’s 1988 Connect 4 proof and Schaeffer’s 2007 Checkers proof).</li>
+  <li><strong>Strongly Solved:</strong> The optimal move is known from <em>every possible legal board state</em>—even after huge blunders—such as Tic-Tac-Toe with Minimax.</li>
+</ul>
+<h2>Alpha-Beta Pruning: How AI Thinks Deeper Without Checking Everything</h2>
+<p>Pure Minimax works effortlessly on Tic-Tac-Toe because 9 squares produce at most a few hundred thousand branches. On larger boards like Connect 4 or Chess, checking every branch is impossible. Modern game engines solve this using <strong>Alpha-Beta Pruning</strong>—skipping entire sub-trees the moment a move is proven worse than an already discovered option, letting AI search twice as deep in the exact same time.</p>
+
 <h2>Frequently Asked Questions</h2>
 <h3>What does it mean when a board game is solved?</h3>
 <p>It means the mathematically optimal outcome (win, loss, or draw) from the starting position is completely proven when both players make zero mistakes.</p>
@@ -240,6 +250,16 @@
   <a class="btn btn--mode" href="../../play/?game=four-in-a-row&mode=play">🔴 Play Connect 4 (Four in a Row)</a>
   <a class="btn btn--mode" href="../">📖 All Guides</a>
 </div>
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
 </main>
 </body>
 </html>

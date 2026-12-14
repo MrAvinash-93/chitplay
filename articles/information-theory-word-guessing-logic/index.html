@@ -202,6 +202,12 @@
   <figcaption>ChitPlay’s Word Guess trains pattern elimination and deductive reasoning in quick 2-minute rounds.</figcaption>
 </figure>
 
+<h2>Hard Mode Traps: Why Repeating Known Greens Can Hurt You</h2>
+<p>Counterintuitively, guessing a word that <em>cannot</em> be the answer is often the smartest mathematical move. Suppose after two guesses you know the pattern is <code>_IGHT</code>—leaving <code>FIGHT</code>, <code>LIGHT</code>, <code>MIGHT</code>, <code>NIGHT</code>, <code>RIGHT</code>, and <code>SIGHT</code>. Testing them one by one risks running out of tries if luck goes against you.</p>
+<p>Instead, a high-entropy <strong>probe word</strong> like <code>FLAMS</code> or <code>PRISM</code> tests multiple candidate starting letters (<code>F</code>, <code>L</code>, <code>M</code>, <code>R</code>, <code>S</code>) in a single turn. Even if every tile turns grey or yellow, you collapse six uncertain possibilities down to one guaranteed answer on the next line.</p>
+<h2>Vowel Placement &amp; Positional Letter Frequency</h2>
+<p>Not all letter positions carry equal weight in English. For example, <code>S</code> appears heavily at the start (<code>STARE</code>, <code>SMILE</code>) and end of words, whereas <code>E</code> dominates position 5 and position 4. Choosing openers that test letters in their <em>most probable positions</em> maximizes Green hits early—shrinking entropy faster than random five-letter guesses.</p>
+
 <h2>Frequently Asked Questions</h2>
 <h3>How does Information Theory apply to 5-letter word games?</h3>
 <p>Each guess splits the remaining dictionary into Green, Yellow, and Grey feedback patterns. High-entropy words maximize the expected bits of uncertainty eliminated per guess.</p>
@@ -217,6 +223,16 @@
   <a class="btn btn--mode" href="../picture-superiority-effect-visual-memory/">🃏 Try Article #5: Visual Memory</a>
   <a class="btn btn--mode" href="../">📖 All Guides</a>
 </div>
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
 </main>
 </body>
 </html>
