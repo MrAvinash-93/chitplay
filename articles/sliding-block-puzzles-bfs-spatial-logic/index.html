@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Sliding Block Puzzles &amp; PSPACE Logic: How Unblock Trains Spatial Planning | ChitPlay</title>
+<meta name="description" content="Explore the computer science behind sliding block puzzles: Flake & Baum's 2002 PSPACE-complete proof, Breadth-First Search (BFS) shortest paths, backward chaining, and a live 6x6 Unblock Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/sliding-block-puzzles-bfs-spatial-logic/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Sliding Block Puzzles &amp; PSPACE Logic: How Unblock Trains Spatial Planning">
+<meta property="og:description" content="Escape the 6x6 Sliding Block Lab in 5 optimal moves and see how BFS, backward chaining, and PSPACE-complete logic power spatial reasoning.">
+<meta property="og:url" content="https://www.chitplay.com/articles/sliding-block-puzzles-bfs-spatial-logic/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/unblock-puzzle.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#6ee7b7;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(52,211,153,.12);color:#a7f3d0;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.ub-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.ub-board{position:relative;width:288px;height:288px;margin:0 auto 12px;border-radius:14px;background:#09101d;border:2px solid rgba(52,211,153,.35);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:48px 48px}
+.ub-exit{position:absolute;right:-10px;top:96px;width:12px;height:48px;background:#4ade80;border-radius:0 6px 6px 0;box-shadow:0 0 12px rgba(74,222,128,.6)}
+.ub-blk{position:absolute;border-radius:10px;border:2px solid rgba(255,255,255,.25);cursor:pointer;display:flex;align-items:center;justify-content:center;font:900 13px system-ui,sans-serif;color:#fff;transition:left .14s ease,top .14s ease,box-shadow .12s ease;user-select:none}
+.ub-blk.is-sel{box-shadow:0 0 0 3px #fde047;z-index:2}
+.ub-ctrl{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+.ub-dir{padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer}
+.ub-dir:disabled{opacity:.35;cursor:not-allowed}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Sliding Block Puzzles & PSPACE Logic: How Unblock Trains Spatial Planning","description":"Explore the computer science and cognitive psychology of sliding block puzzles: Flake & Baum's 2002 PSPACE-complete proof, Breadth-First Search (BFS), backward chaining, and a live 6x6 Unblock Lab.","image":"https://www.chitplay.com/assets/gameplay/unblock-puzzle.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why are sliding block puzzles like Rush Hour and Unblock so hard for computers?","acceptedAnswer":{"@type":"Answer","text":"In 2002, Gary Flake and Eric Baum proved that generalized n x n sliding block puzzles are PSPACE-complete, meaning worst-case boards can require exponentially long move sequences to solve."}},{"@type":"Question","name":"What algorithm finds the shortest solution to a sliding block puzzle?","acceptedAnswer":{"@type":"Answer","text":"Breadth-First Search (BFS) treats each unique board layout as a node in a graph and explores one move deeper at a time, guaranteeing the minimum possible number of moves."}},{"@type":"Question","name":"What is backward chaining in Unblock Puzzle?","acceptedAnswer":{"@type":"Answer","text":"Backward chaining starts at the exit gate on the right edge, identifies which vertical or horizontal blockers stop the red block, and works backward to clear space for those blockers first."}},{"@type":"Question","name":"Do sliding block puzzles improve spatial working memory?","acceptedAnswer":{"@type":"Answer","text":"Yes. Mental rotation, multi-step obstacle clearing, and visualizing future board states directly exercise your brain's visuospatial sketchpad and executive planning."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Sliding Block Puzzles & Spatial Logic","item":"https://www.chitplay.com/articles/sliding-block-puzzles-bfs-spatial-logic/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Sliding Block Puzzles &amp; Spatial Logic</nav>
+
+<h1>Sliding Block Puzzles &amp; PSPACE Logic: How Unblock Trains Spatial Planning</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>Sliding a single red block out of a crowded 6×6 parking grid looks deceptively simple—until three vertical bars lock each other in a tight traffic jam. Unlike trivia or reaction games, sliding block puzzles (such as <em>Rush Hour</em> and ChitPlay’s <em>Unblock Puzzle</em>) force your brain to simulate future physical states without losing track of earlier constraints.</p>
+
+<p>In fact, computer scientists <strong>Gary William Flake and Eric B. Baum</strong> proved in <strong>2002</strong> that generalized <em>n × n</em> sliding block puzzles are <strong>PSPACE-complete</strong>—a complexity class considered even harder than classic NP-complete problems. Before exploring how Breadth-First Search (BFS) and backward chaining crack these grids, try escaping the live <strong>6×6 Unblock Lab</strong> below in the <strong>5-move optimal path</strong>.</p>
+
+<div id="ub-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#0d241e,#0a101d);border:1.5px solid rgba(52,211,153,.45);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="ub-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('ub-logo');
+        const g = gameBySlug('unblock-puzzle');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:.06em;">🧩 Live 6×6 Spatial Escape Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Escape the Red Block (Optimal: 5 Moves)</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Tap any block to select it, then use the slide buttons to clear Row 3!</div>
+      </div>
+    </div>
+    <button id="ub-reset" type="button" class="ub-pill">↺ Reset Grid</button>
+  </div>
+
+  <div id="ub-board" class="ub-board"><div class="ub-exit" title="Exit"></div></div>
+
+  <div class="ub-ctrl">
+    <button id="ub-back" type="button" class="ub-dir">◀ / ▲ Slide Back</button>
+    <button id="ub-fwd" type="button" class="ub-dir">Slide Forward ▶ / ▼</button>
+  </div>
+  <div id="ub-msg" style="text-align:center;font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:12px;">Tap a block (Red = target) and slide it toward the green exit!</div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Moves Taken: <strong id="ub-mvs" style="color:#fff;">0</strong></span>
+    <span>Par (BFS Optimal): <strong style="color:#6ee7b7;">5 Moves</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=unblock-puzzle&mode=play" target="_blank" rel="noopener">🧩 Play Full Unblock Puzzle</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var initBlocks = [
+    { id:'R', r:2, c:0, len:2, dir:'h', col:'#ef4444', label:'EXIT' },
+    { id:'A', r:1, c:3, len:3, dir:'v', col:'#3b82f6', label:'A' },
+    { id:'C', r:4, c:2, len:2, dir:'h', col:'#a855f7', label:'C' },
+    { id:'H', r:5, c:4, len:2, dir:'h', col:'#f59e0b', label:'H' },
+    { id:'G', r:0, c:5, len:3, dir:'v', col:'#14b8a6', label:'G' }
+  ];
+  var blocks = [], sel = 'R', moves = 0, won = false;
+  var boardEl = document.getElementById('ub-board');
+  var backBtn = document.getElementById('ub-back');
+  var fwdBtn = document.getElementById('ub-fwd');
+  var msgEl = document.getElementById('ub-msg');
+  var mvsEl = document.getElementById('ub-mvs');
+  var resetBtn = document.getElementById('ub-reset');
+
+  function occupied(skipId){
+    var g = Array.from({length:6}, function(){ return Array(6).fill(false); });
+    blocks.forEach(function(b){
+      if (b.id === skipId) return;
+      for (var k = 0; k < b.len; k++) {
+        var rr = b.dir === 'v' ? b.r + k : b.r;
+        var cc = b.dir === 'h' ? b.c + k : b.c;
+        g[rr][cc] = true;
+      }
+    });
+    return g;
+  }
+
+  function canMove(b, delta){
+    var g = occupied(b.id);
+    var nr = b.dir === 'v' ? b.r + delta : b.r;
+    var nc = b.dir === 'h' ? b.c + delta : b.c;
+    for (var k = 0; k < b.len; k++) {
+      var rr = b.dir === 'v' ? nr + k : nr;
+      var cc = b.dir === 'h' ? nc + k : nc;
+      if (rr < 0 || rr >= 6 || cc < 0 || cc >= 6 || g[rr][cc]) return false;
+    }
+    return true;
+  }
+
+  function slide(delta){
+    if (won) return;
+    var b = blocks.find(function(x){ return x.id === sel; });
+    if (!b) return;
+    var moved = false;
+    while (canMove(b, delta)) {
+      if (b.dir === 'h') b.c += delta; else b.r += delta;
+      moved = true;
+    }
+    if (moved) {
+      moves++;
+      var red = blocks[0];
+      if (red.c === 4) {
+        won = true;
+        msgEl.textContent = 'Escaped in ' + moves + ' moves! ' + (moves <= 5 ? 'Perfect BFS optimal score!' : 'Try solving in 5 moves!');
+      } else {
+        msgEl.textContent = 'Slid ' + b.id + '. Keep clearing Row 3!';
+      }
+      render();
+    }
+  }
+
+  function render(){
+    var exit = boardEl.querySelector('.ub-exit');
+    boardEl.innerHTML = '';
+    boardEl.appendChild(exit);
+    blocks.forEach(function(b){
+      var d = document.createElement('div');
+      d.className = 'ub-blk' + (b.id === sel ? ' is-sel' : '');
+      d.style.left = (b.c * 48 + 3) + 'px';
+      d.style.top = (b.r * 48 + 3) + 'px';
+      d.style.width = ((b.dir === 'h' ? b.len * 48 : 48) - 6) + 'px';
+      d.style.height = ((b.dir === 'v' ? b.len * 48 : 48) - 6) + 'px';
+      d.style.background = b.col;
+      d.textContent = b.label;
+      d.addEventListener('click', function(){ sel = b.id; render(); });
+      boardEl.appendChild(d);
+    });
+    var cur = blocks.find(function(x){ return x.id === sel; });
+    backBtn.disabled = won || !cur || !canMove(cur, -1);
+    fwdBtn.disabled = won || !cur || !canMove(cur, 1);
+    backBtn.textContent = cur && cur.dir === 'v' ? '▲ Slide Up' : '◀ Slide Left';
+    fwdBtn.textContent = cur && cur.dir === 'v' ? '▼ Slide Down' : 'Slide Right ▶';
+    mvsEl.textContent = moves;
+  }
+
+  function reset(){
+    blocks = initBlocks.map(function(b){ return Object.assign({}, b); });
+    sel = 'R'; moves = 0; won = false;
+    msgEl.textContent = 'Tap a block (Red = target) and slide it toward the green exit!';
+    render();
+  }
+
+  backBtn.addEventListener('click', function(){ slide(-1); });
+  fwdBtn.addEventListener('click', function(){ slide(1); });
+  resetBtn.addEventListener('click', reset);
+  reset();
+})();
+</script>
+
+<h2>Why Sliding Block Puzzles Are PSPACE-Complete</h2>
+<p>In <strong>2002</strong>, Gary William Flake and Eric B. Baum published a landmark computer science proof showing that generalizing <em>Rush Hour</em> to an arbitrary <em>n × n</em> grid makes it <strong>PSPACE-complete</strong>. By arranging sliding cars into mechanical <em>AND</em>, <em>OR</em>, and crossover logic gates, they demonstrated that a sliding-block board can simulate complex Quantified Boolean Formulas (QBF).</p>
+<p>Later, researchers <strong>Robert Hearn and Erik Demaine</strong> unified this framework using <em>Constraint Logic</em>, showing that puzzles like Sokoban and generalized 15-puzzles share the same deep computational difficulty. In plain terms: there is no magic shortcut formula that solves every sliding-block puzzle instantly—solving them requires genuine multi-step search.</p>
+
+<h2>Breadth-First Search (BFS) vs. Human Intuition</h2>
+<p>When a computer solver attacks a 6×6 Unblock board, it treats every unique arrangement of blocks as a <strong>vertex</strong> in a state graph, and every legal slide as a <strong>directed edge</strong>. Using <strong>Breadth-First Search (BFS)</strong>, the solver explores every 1-move state, then every 2-move state, and so on—guaranteeing it finds the absolute shortest escape path.</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Solving Method</th><th>How It Works</th><th>Strength</th><th>Weakness</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Breadth-First Search (BFS)</strong></td><td>Explores all boards 1 move deep, then 2, then 3…</td><td>Always finds the shortest optimal move count</td><td>Memory grows fast on huge boards</td></tr>
+    <tr><td><strong>Depth-First Search (DFS)</strong></td><td>Follows one move chain deeply until stuck, then backtracks</td><td>Uses very little memory</td><td>Often finds long, winding 30-move paths</td></tr>
+    <tr><td><strong>Human Backward Chaining</strong></td><td>Starts at the exit gate and asks “what blocks what?”</td><td>Skips 90% of irrelevant outer-edge moves</td><td>Requires holding 3–4 sub-goals in working memory</td></tr>
+  </tbody>
+</table>
+
+<h2>How to Solve Any Unblock Puzzle Fast: The 3-Step Backward Chaining Method</h2>
+<p>You don’t need a supercomputer to beat 20-move sliding puzzles—just stop pushing random blocks from the start and work backward from the exit:</p>
+<ol>
+  <li><strong>Identify the Direct Blocker:</strong> Look at the red block’s row and name the first vertical bar standing in its way (in the lab above, that’s vertical bar <code>A</code>).</li>
+  <li><strong>Clear the Blocker’s Runway:</strong> Ask why <code>A</code> cannot slide out of the way. In the lab, <code>C</code> and <code>H</code> sit underneath <code>A</code>—so sliding <code>C</code> and <code>H</code> left creates the exact pocket <code>A</code> needs.</li>
+  <li><strong>Sweep the Exit Gate Last:</strong> Check whether any vertical bar (like <code>G</code> on Column 6) still guards the exit itself, and drop it clear before sliding Red straight out.</li>
+</ol>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/unblock-puzzle.jpg" alt="ChitPlay Unblock Puzzle 6x6 sliding block board" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Unblock Puzzle scales from 5-move warmups to multi-layer constraint-logic boards.</figcaption>
+</figure>
+
+<h2>Spatial Working Memory: What Your Brain Gains</h2>
+<p>Every time you mentally trace <em>“If C moves left, then H can move left, which lets A drop down”</em> without touching the screen, you are exercising your brain’s <strong>visuospatial sketchpad</strong> and <strong>executive lookahead</strong>. That same forward-simulation skill transfers directly to coding architecture, driving in tight traffic, packing luggage, and chess calculation.</p>
+
+<h2>Common Deadlock Loops &amp; How A* Heuristics Beat Them</h2>
+<p>The biggest time-waster in sliding block puzzles is <strong>oscillating</strong>—sliding the same two blocks back and forth between empty corners without changing the bottleneck in Row 3. In computer science, Breadth-First Search prevents loops using a <em>visited set</em> (a hash table of every board layout already seen). Humans can mimic this rule easily: never undo a move unless a brand-new corridor has opened somewhere else on the grid.</p>
+<p>Advanced AI solvers go one step further with <strong>A* (A-Star) Search</strong>, pairing exact move count with a quick heuristic—such as counting how many blockers currently touch the red block’s exit lane. Whenever two moves look equally promising, pick the move that reduces the number of vertical blockers sitting in Row 3, or shifts a 3-unit bar toward the outer edge where it blocks fewer rows.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>Why are sliding block puzzles like Rush Hour and Unblock so hard for computers?</h3>
+<p>Gary Flake and Eric Baum (2002) proved that generalized <em>n × n</em> sliding block puzzles are <strong>PSPACE-complete</strong>, meaning worst-case boards require deep multi-step state exploration.</p>
+<h3>What algorithm finds the shortest solution to a sliding block puzzle?</h3>
+<p><strong>Breadth-First Search (BFS)</strong> explores board states level-by-level by move count, guaranteeing the minimum possible number of moves.</p>
+<h3>What is backward chaining in Unblock Puzzle?</h3>
+<p>Backward chaining starts at the exit gate, identifies which blockers stop the red block, and clears space for those blockers first instead of guessing randomly.</p>
+<h3>Do sliding block puzzles improve spatial working memory?</h3>
+<p>Yes—visualizing multi-step obstacle chains before sliding pieces directly trains visuospatial working memory and executive planning.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=unblock-puzzle&mode=play">🧩 Play Unblock Puzzle Now</a>
+  <a class="btn btn--mode" href="../yacht-dice-probability-expected-value/">🎲 Try Article #9: Yacht Probability</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
