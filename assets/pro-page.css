@@ -104,7 +104,8 @@ html, body {
   color: #fde68a;
   font-size: 20px;
 }
-.pro-card a { color: var(--pro-gold); }
+.pro-card a:not(.card__play):not(.btn) { color: var(--pro-gold); }
+.pro-card a.card__play { color: #08070a !important; font-weight: 800; }
 .pro-card ul, .pro-card ol { padding-left: 20px; }
 .pro-card li { margin: 8px 0; color: var(--pro-muted); }
 .pro-card p { color: var(--pro-muted); }
@@ -140,9 +141,7 @@ html, body {
   .pro-nav {
     order: 3;
     width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
     gap: 6px;
     padding-top: 6px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);

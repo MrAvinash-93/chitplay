@@ -356,3 +356,13 @@
 @media (max-width: 520px) {
   .game-guide .more-games { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 }
+@media (max-width: 640px) {
+  .game-guide .art-table,
+  .game-guide .guide table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
