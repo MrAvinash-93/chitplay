@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Hick’s Law &amp; Choice Reaction Time: Why More Options Slow Decisions | ChitPlay</title>
+<meta name="description" content="Explore Hick's Law (RT = a + b log₂(n + 1)), information bits, and choice overload in psychology, UX design, and fast reflex games—plus a live 2/4/8-Choice Reaction Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/hicks-law-choice-reaction-time/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Hick’s Law &amp; Choice Reaction Time: Why More Options Slow Decisions">
+<meta property="og:description" content="Measure your own 2-choice vs. 4-choice vs. 8-choice reaction times live in our Hick's Law Choice-RT Lab.">
+<meta property="og:url" content="https://www.chitplay.com/articles/hicks-law-choice-reaction-time/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/stroop-test.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.48);color:#6ee7b7;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(16,185,129,.14);color:#a7f3d0;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.hk-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.hk-pill.is-on{background:rgba(16,185,129,.25);border-color:#34d399;color:#a7f3d0}
+.hk-board{display:grid;gap:8px;max-width:360px;margin:12px auto}
+.hk-btn{padding:14px 8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:800 16px system-ui,sans-serif;cursor:pointer}
+.hk-btn:hover{background:rgba(16,185,129,.2)}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Hick's Law & Choice Reaction Time: Why Adding More Choices Slows Decisions","description":"Learn the Hick-Hyman Law formula RT = a + b log2(n + 1), why choice reaction time grows logarithmically, and how UX designers and gamers minimize cognitive load.","image":"https://www.chitplay.com/assets/gameplay/stroop-test.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Brain & Attention Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@context":"https://schema.org","@type":"Question","name":"What is Hick's Law in simple terms?","acceptedAnswer":{"@type":"Answer","text":"Hick's Law (the Hick-Hyman Law) states that the time it takes to make a decision increases logarithmically as the number of available choices increases."}},{"@context":"https://schema.org","@type":"Question","name":"What is the Hick-Hyman formula RT = a + b log₂(n + 1)?","acceptedAnswer":{"@type":"Answer","text":"RT is reaction time, a is baseline visual and motor delay, b is cognitive processing speed per bit of information, and log₂(n + 1) measures the information uncertainty across n equally likely choices."}},{"@context":"https://schema.org","@type":"Question","name":"Why does doubling choices not double reaction time?","acceptedAnswer":{"@type":"Answer","text":"Because the brain narrows options hierarchically like a binary search, each doubling of choices adds only 1 extra bit of information—adding a fixed increment of milliseconds rather than doubling total time."}},{"@context":"https://schema.org","@type":"Question","name":"When does Hick's Law stop applying?","acceptedAnswer":{"@type":"Answer","text":"Hick's Law flattens out for deeply overlearned layouts like QWERTY keyboards or familiar game hotkeys, and breaks down if hiding choices behind too many nested menus creates a frustrating scavenger hunt."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Hick's Law & Choice Reaction Time","item":"https://www.chitplay.com/articles/hicks-law-choice-reaction-time/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Brain &amp; Attention Science › Hick’s Law &amp; Choice Reaction Time</nav>
+
+<h1>Hick’s Law &amp; Choice Reaction Time: Why Adding More Choices Slows Decisions</h1>
+<div class="art-meta">
+  <span class="art-cat">Brain &amp; Attention Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>Reacting to a single green screen in a simple reflex test takes most healthy adults around 210–250 milliseconds. Yet the moment you have to choose between four colored buttons—or pick the right counter-move in a fast arcade duel—your response suddenly stretches to 400–550 milliseconds. That predictable slowdown is governed by <strong>Hick’s Law</strong> (also called the <strong>Hick–Hyman Law</strong>).</p>
+
+<p>Discovered in the early 1950s by psychologists William Edmund Hick and Ray Hyman, the law proves that decision time grows <strong>logarithmically</strong> with the number of choices. Measure your own slowdown across 2, 4, and 8 options in our live <strong>Hick’s Law Choice-RT Lab</strong> below.</p>
+
+<div id="hick-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#0f241e,#080f0d);border:1.5px solid rgba(16,185,129,.48);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="hk-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('hk-logo');
+        const g = gameBySlug('reaction-time');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:.06em;">⚡ Live Choice Reaction Time Experiment</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Hick’s Law: 2 vs. 4 vs. 8 Choices</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Test each choice count and watch your milliseconds climb by ~100–150 ms per extra bit!</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="hk-pill is-on" data-n="2">2 Choices (1 bit)</button>
+      <button type="button" class="hk-pill" data-n="4">4 Choices (2 bits)</button>
+      <button type="button" class="hk-pill" data-n="8">8 Choices (3 bits)</button>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <div id="hk-prompt" style="font-size:18px;font-weight:800;color:#fde047;min-height:28px;margin-bottom:8px;">Pick 2, 4, or 8 choices and click Start Trial!</div>
+    <div id="hk-board" class="hk-board" style="grid-template-columns:repeat(2,1fr);"></div>
+    <button id="hk-go" type="button" class="btn btn--big" style="cursor:pointer;margin-top:6px;">⚡ Start Trial</button>
+  </div>
+
+  <div style="margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>2-Choice: <strong id="hk-r2" style="color:#6ee7b7;">—</strong></span>
+    <span>4-Choice: <strong id="hk-r4" style="color:#93c5fd;">—</strong></span>
+    <span>8-Choice: <strong id="hk-r8" style="color:#fda4af;">—</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=stroop-test&mode=play" target="_blank" rel="noopener">🎨 Play Stroop Test</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var board = document.getElementById('hk-board'), promptEl = document.getElementById('hk-prompt');
+  var goBtn = document.getElementById('hk-go');
+  var rEls = { 2: document.getElementById('hk-r2'), 4: document.getElementById('hk-r4'), 8: document.getElementById('hk-r8') };
+  var pills = document.querySelectorAll('#hick-widget .hk-pill[data-n]');
+  var labels = ['🔴 A','🔵 B','🟢 C','🟡 D','🟣 E','🟠 F','⚪ G','🟤 H'];
+  var n = 2, target = '', t0 = 0, active = false, timer = null, best = { 2: [], 4: [], 8: [] };
+
+  function renderBoard(){
+    board.style.gridTemplateColumns = n === 8 ? 'repeat(4,1fr)' : 'repeat(2,1fr)';
+    board.innerHTML = '';
+    for (var i = 0; i < n; i++){
+      (function(lbl){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'hk-btn'; b.textContent = lbl;
+        b.addEventListener('click', function(){
+          if (!active) return;
+          active = false;
+          var rt = Math.round(performance.now() - t0);
+          if (lbl === target){
+            best[n].push(rt);
+            var avg = Math.round(best[n].reduce(function(a,c){return a+c;},0)/best[n].length);
+            rEls[n].textContent = avg + ' ms';
+            promptEl.textContent = '✅ ' + rt + ' ms! (Avg ' + n + '-choice: ' + avg + ' ms)';
+          } else {
+            promptEl.textContent = '❌ Wrong button! Target was ' + target;
+          }
+          goBtn.textContent = '⚡ Next Trial';
+        });
+        board.appendChild(b);
+      })(labels[i]);
+    }
+  }
+
+  pills.forEach(function(p){
+    p.addEventListener('click', function(){
+      if (timer) clearTimeout(timer);
+      active = false;
+      n = Number(p.dataset.n);
+      pills.forEach(function(x){ x.classList.toggle('is-on', Number(x.dataset.n) === n); });
+      renderBoard();
+      promptEl.textContent = n + ' choices ready — click Start Trial!';
+    });
+  });
+
+  goBtn.addEventListener('click', function(){
+    if (timer) clearTimeout(timer);
+    active = false;
+    promptEl.textContent = 'Wait for target...';
+    timer = setTimeout(function(){
+      target = labels[Math.floor(Math.random() * n)];
+      t0 = performance.now();
+      active = true;
+      promptEl.textContent = 'TAP: ' + target;
+    }, 550 + Math.random() * 850);
+  });
+
+  renderBoard();
+})();
+</script>
+
+<h2>The Choice Reaction Time Formula: <code>RT = a + b · log₂(n + 1)</code></h2>
+<p>Hick and Hyman borrowed Claude Shannon’s <strong>Information Theory</strong> to explain why our brains slow down when options multiply. Every time you double the number of equally likely alternatives (<em>n</em>), you add <strong>1 bit</strong> of uncertainty:</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Choices (<em>n</em>)</th><th>Information Load</th><th>Typical Adult RT</th><th>Cognitive Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>1 (Simple RT)</strong></td><td>0 bits</td><td>~210 – 250 ms</td><td>No decision needed—pure stimulus-to-muscle trigger</td></tr>
+    <tr><td><strong>2 Choices</strong></td><td>1 bit</td><td>~310 – 360 ms</td><td>Single binary split (Left vs. Right)</td></tr>
+    <tr><td><strong>4 Choices</strong></td><td>2 bits</td><td>~410 – 470 ms</td><td>Two sequential binary decisions</td></tr>
+    <tr><td><strong>8 Choices</strong></td><td>3 bits</td><td>~510 – 590 ms</td><td>Three bits of uncertainty; noticeable hesitation</td></tr>
+  </tbody>
+</table>
+
+<p>In the equation <code>RT = a + b · log₂(n + 1)</code>, <strong><em>a</em></strong> is your baseline sensory and motor delay (around 200 ms), while <strong><em>b</em></strong> is your brain’s cognitive processing slope—typically <strong>100 to 150 milliseconds per bit</strong>. Crucially, doubling choices from 4 to 8 does <em>not</em> double your reaction time; it simply adds one more <em>b</em>-sized step.</p>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/stroop-test.jpg" alt="ChitPlay Stroop Test multi-choice color-word conflict game" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Stroop Test stacks choice-reaction load with color-word interference for maximum mental speed training.</figcaption>
+</figure>
+
+<h2>Why UX Designers &amp; Game Architects Use Hick’s Law</h2>
+<p>In software and game interfaces, every extra button, weapon slot, or ungrouped menu option taxes the player’s working memory. Great designers keep interfaces snappy without hiding features by applying three rules:</p>
+<ul>
+  <li><strong>Progressive disclosure:</strong> Show only the 2–4 primary actions needed right now (like Play, Mode, and Rules) and tuck secondary settings behind a clean menu.</li>
+  <li><strong>Visual hierarchy:</strong> Highlight the primary call-to-action with high contrast so the user’s eyes skip irrelevant buttons—effectively shrinking <em>n</em> to 1.</li>
+  <li><strong>Chunked categorization:</strong> Grouping 16 options into 4 clear categories of 4 reduces perceived clutter, provided you avoid burying choices in deep multi-layer scavenger hunts.</li>
+</ul>
+
+<h2>When Hick’s Law Breaks Down</h2>
+<p>Hick’s Law assumes choices are <strong>unfamiliar or equally likely</strong>. Once you memorize a QWERTY keyboard or a fighting game’s four-button layout through hundreds of hours of muscle memory, your brain switches from deliberate choice search to direct motor recall—flattening the logarithmic curve almost completely.</p>
+
+<h2>Three Ways to Beat Choice Overload in Fast Games</h2>
+<ul>
+  <li><strong>Pre-commit your default action:</strong> In timed rounds, decide your baseline response before the prompt flashes so you only evaluate exceptions rather than scanning every option from scratch.</li>
+  <li><strong>Group visual cues by color or quadrant:</strong> Splitting four buttons into two spatial pairs lets your brain eliminate half the board in a single glance.</li>
+  <li><strong>Build muscle memory on fixed layouts:</strong> Repeated practice turns a multi-bit cognitive search into an automatic motor reflex.</li>
+</ul>
+
+<h2>Frequently Asked Questions</h2>
+<h3>What is Hick’s Law in simple terms?</h3>
+<p>Hick’s Law states that the time needed to make a decision increases logarithmically as the number of available choices grows.</p>
+<h3>What is the Hick–Hyman formula <code>RT = a + b log₂(n + 1)</code>?</h3>
+<p><code>RT</code> is total reaction time, <code>a</code> is baseline motor/visual delay, <code>b</code> is processing time per bit, and <code>log₂(n + 1)</code> measures information uncertainty across <code>n</code> options.</p>
+<h3>Why does doubling choices not double reaction time?</h3>
+<p>Because human decision-making narrows options logarithmically, doubling choices adds only 1 extra bit of information—a steady ~100–150 ms increment rather than 2× total time.</p>
+<h3>When does Hick’s Law stop applying?</h3>
+<p>It flattens out on overlearned layouts like keyboards or familiar hotkeys, and can backfire if over-nesting menus forces users into a slow multi-click search.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=reaction-time&mode=play">⚡ Play Reaction Time</a>
+  <a class="btn btn--mode" href="../../play/?game=stroop-test&mode=play">🎨 Play Stroop Test</a>
+  <a class="btn btn--mode" href="../useful-field-of-view-peripheral-processing-tunnel-race/">👁️ Try Article #35: UFOV Vision</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
