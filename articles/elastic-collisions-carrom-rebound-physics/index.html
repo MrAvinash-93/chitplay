@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Elastic Collisions &amp; Rebound Geometry: The Physics of Carrom Bank Shots | ChitPlay</title>
+<meta name="description" content="Master 2D elastic collisions, the line-of-centers cut-shot rule, and coefficient of restitution (tan θ₂ = tan θ₁ / e) in Carrom bank shots with our live Striker &amp; Rebound Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/elastic-collisions-carrom-rebound-physics/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Elastic Collisions &amp; Rebound Geometry: The Physics of Carrom Bank Shots">
+<meta property="og:description" content="Test cut-shot angles and cushion restitution live in our Carrom Striker &amp; Rebound Lab.">
+<meta property="og:url" content="https://www.chitplay.com/articles/elastic-collisions-carrom-rebound-physics/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/carrom.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(234,179,8,.15);border:1px solid rgba(234,179,8,.48);color:#fde047;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(234,179,8,.14);color:#fef08a;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.cr-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.cr-pill.is-on{background:rgba(234,179,8,.24);border-color:#facc15;color:#fef08a}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Elastic Collisions & Rebound Geometry: The Physics of Carrom Bank Shots","description":"Learn how 2D momentum conservation, the line-of-centers cut-shot rule, and coefficient of restitution govern Carrom bank and rebound shots.","image":"https://www.chitplay.com/assets/gameplay/carrom.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Strategy & Game Theory"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@context":"https://schema.org","@type":"Question","name":"Why does a Carrom rebound shot bounce wider than a mirror reflection?","acceptedAnswer":{"@type":"Answer","text":"Wooden cushions are not perfectly elastic (e < 1). While parallel speed along the rail stays nearly constant, perpendicular speed drops by e, giving tan(θ₂) = tan(θ₁) / e and widening the exit angle."}},{"@context":"https://schema.org","@type":"Question","name":"How do you aim a Carrom cut shot accurately?","acceptedAnswer":{"@type":"Answer","text":"Extend a straight line from the target pocket through the center of the carrom coin to find the ghost-ball contact point, then aim the center of your striker at that exact spot."}},{"@context":"https://schema.org","@type":"Question","name":"What is the 90-degree rule in Carrom collisions?","acceptedAnswer":{"@type":"Answer","text":"In a nearly elastic, low-friction off-center collision between discs, the outgoing paths of the striker and target coin separate at roughly 90 degrees when no heavy spin is applied."}},{"@context":"https://schema.org","@type":"Question","name":"Why do Carrom players sprinkle boric acid powder on the board?","acceptedAnswer":{"@type":"Answer","text":"Fine powder lowers sliding friction across the plywood surface, preserving linear momentum and making cut-shot and bank-shot geometry far more predictable."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Elastic Collisions & Carrom Physics","item":"https://www.chitplay.com/articles/elastic-collisions-carrom-rebound-physics/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Strategy &amp; Game Theory › Elastic Collisions &amp; Carrom</nav>
+
+<h1>Elastic Collisions &amp; Rebound Geometry: The Physics of Carrom Bank Shots</h1>
+<div class="art-meta">
+  <span class="art-cat">Strategy &amp; Game Theory</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>Every crisp pocket in Carrom—from a razor-thin cut shot to a double-rail bank shot—is a live demonstration of <strong>2D Conservation of Momentum</strong> and <strong>Coefficient of Restitution (<em>e</em>)</strong>. Unlike pool balls that roll with heavy topspin, Carrom discs slide across a powdered flat deck, making their collision geometry remarkably clean to calculate.</p>
+
+<p>Still, most casual players miss rebound shots by aiming at a textbook 1:1 mirror angle. Test why real wooden rails widen your bounce angle and practice lining up ghost-ball cut shots in our interactive <strong>Carrom Striker &amp; Rebound Lab</strong> below.</p>
+
+<div id="carrom-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#261b12,#0f0b08);border:1.5px solid rgba(234,179,8,.48);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="cr-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('cr-logo');
+        const g = gameBySlug('carrom');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#fde047;text-transform:uppercase;letter-spacing:.06em;">🎯 Live 2D Collision &amp; Restitution Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Carrom Striker: Cut Shot vs. Cushion Rebound</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Adjust the striker aim angle and watch how <code>e = 0.78</code> flattens real bank rebounds!</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="cr-pill is-on" data-m="rebound">🪵 Cushion Rebound (e=0.78)</button>
+      <button type="button" class="cr-pill" data-m="cut">🎯 Cut Shot (Line of Centers)</button>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <canvas id="carrom-canvas" width="440" height="230" style="max-width:100%;border-radius:14px;background:#e7cfa3;border:6px solid #5c3a21;"></canvas>
+    <div style="margin:12px 0 8px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;">
+      <label style="font-size:13px;color:#fef08a;font-weight:700;">Aim Angle: <span id="cr-ang-lbl">28°</span>
+        <input id="cr-ang" type="range" min="10" max="52" value="28" style="vertical-align:middle;margin-left:6px;">
+      </label>
+      <button id="cr-strike" type="button" class="btn btn--big" style="cursor:pointer;">💥 Strike!</button>
+    </div>
+    <div id="cr-msg" style="font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:10px;">Set your angle and hit Strike to compare mirror vs. real rebound!</div>
+  </div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Incidence (θ₁): <strong id="cr-in" style="color:#93c5fd;">28°</strong></span>
+    <span>Exit (θ₂): <strong id="cr-out" style="color:#fde047;">34.3°</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=carrom&mode=play" target="_blank" rel="noopener">🎯 Play Full Carrom</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cv = document.getElementById('carrom-canvas'), ctx = cv.getContext('2d');
+  var angIn = document.getElementById('cr-ang'), angLbl = document.getElementById('cr-ang-lbl');
+  var strikeBtn = document.getElementById('cr-strike'), msgEl = document.getElementById('cr-msg');
+  var inEl = document.getElementById('cr-in'), outEl = document.getElementById('cr-out');
+  var pills = document.querySelectorAll('#carrom-widget .cr-pill[data-m]');
+
+  var mode = 'rebound', e = 0.78, raf = null, running = false;
+  var sx = 120, sy = 185, vx = 0, vy = 0, cx = 250, cy = 95, cvx = 0, cvy = 0;
+
+  function calcOutAngle(deg){
+    if (mode === 'rebound'){
+      var rad = deg * Math.PI / 180;
+      return (Math.atan(Math.tan(rad) / e) * 180 / Math.PI).toFixed(1);
+    }
+    return Math.max(5, 90 - deg).toFixed(1);
+  }
+
+  function updateReadout(){
+    var d = Number(angIn.value);
+    angLbl.textContent = d + '°';
+    inEl.textContent = d + '°';
+    outEl.textContent = calcOutAngle(d) + '°';
+  }
+
+  function drawBoard(){
+    ctx.clearRect(0, 0, 440, 230);
+    // Corner pocket
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath(); ctx.arc(418, 22, 16, 0, Math.PI*2); ctx.fill();
+    // Baseline
+    ctx.strokeStyle = 'rgba(120,53,15,0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(40, 185); ctx.lineTo(400, 185); ctx.stroke();
+
+    var d = Number(angIn.value), rad = d * Math.PI / 180;
+    if (mode === 'rebound'){
+      // Mirror vs real preview
+      var hitX = 120 + Math.tan(rad) * 168;
+      if (hitX > 410) hitX = 410;
+      ctx.setLineDash([4,4]);
+      ctx.strokeStyle = 'rgba(59,130,246,0.6)';
+      ctx.beginPath(); ctx.moveTo(120, 185); ctx.lineTo(hitX, 17); ctx.stroke();
+      // Mirror line (e=1)
+      var mx = hitX + Math.tan(rad) * 120;
+      ctx.strokeStyle = 'rgba(148,163,184,0.55)';
+      ctx.beginPath(); ctx.moveTo(hitX, 17); ctx.lineTo(mx, 137); ctx.stroke();
+      // Real line (e=0.78)
+      var outRad = Math.atan(Math.tan(rad) / e);
+      var rx = hitX + Math.tan(outRad) * 120;
+      ctx.strokeStyle = '#dc2626';
+      ctx.beginPath(); ctx.moveTo(hitX, 17); ctx.lineTo(rx, 137); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      // Cut shot target coin
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2; ctx.stroke();
+      // Aim guide
+      ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(59,130,246,0.6)';
+      ctx.beginPath(); ctx.moveTo(120, 185); ctx.lineTo(120 + Math.sin(rad)*210, 185 - Math.cos(rad)*210); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Striker
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#854d0e'; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+
+  function step(){
+    if (!running) return;
+    sx += vx; sy += vy;
+    vx *= 0.992; vy *= 0.992;
+    if (mode === 'rebound'){
+      if (sy <= 17 && vy < 0){ sy = 17; vy = -vy * e; }
+      if (sx >= 423 && vx > 0){ sx = 423; vx = -vx * e; }
+    } else {
+      cx += cvx; cy += cvy;
+      cvx *= 0.992; cvy *= 0.992;
+      var dx = cx - sx, dy = cy - sy, dist = Math.hypot(dx, dy);
+      if (dist <= 25 && cvx === 0 && cvy === 0){
+        var nx = dx / dist, ny = dy / dist;
+        var dot = vx * nx + vy * ny;
+        if (dot > 0){
+          cvx = nx * dot * 1.05; cvy = ny * dot * 1.05;
+          vx -= nx * dot * 0.85; vy -= ny * dot * 0.85;
+        }
+      }
+      if (Math.hypot(cx - 418, cy - 22) < 18){
+        running = false; msgEl.textContent = '🎉 Pocket Hit! Line of centers sent the coin straight in!'; drawBoard(); return;
+      }
+    }
+    drawBoard();
+    if (Math.hypot(vx, vy) + Math.hypot(cvx, cvy) < 0.25 || sy > 235 || sx > 445){
+      running = false;
+      msgEl.textContent = mode === 'rebound' ? 'Notice how the red real bounce (e=0.78) exited wider than the grey mirror line!' : 'Adjust the angle slightly to align the line of centers with the corner pocket!';
+      return;
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  function resetPos(){
+    sx = 120; sy = 185; vx = 0; vy = 0; cx = 250; cy = 95; cvx = 0; cvy = 0;
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    drawBoard();
+  }
+
+  pills.forEach(function(p){
+    p.addEventListener('click', function(){
+      mode = p.dataset.m;
+      pills.forEach(function(b){ b.classList.toggle('is-on', b.dataset.m === mode); });
+      updateReadout();
+      resetPos();
+      msgEl.textContent = mode === 'rebound' ? 'Blue = aim, Grey = ideal mirror, Red = real cushion bounce (e=0.78).' : 'Aim the striker to cut the red coin into the top-right pocket!';
+    });
+  });
+
+  angIn.addEventListener('input', function(){ updateReadout(); resetPos(); });
+  strikeBtn.addEventListener('click', function(){
+    resetPos();
+    var rad = Number(angIn.value) * Math.PI / 180;
+    vx = Math.sin(rad) * 6.5;
+    vy = -Math.cos(rad) * 6.5;
+    running = true;
+    raf = requestAnimationFrame(step);
+  });
+
+  updateReadout();
+  resetPos();
+})();
+</script>
+
+<h2>The Line-of-Centers Rule for Carrom Cut Shots</h2>
+<p>When your striker clips a target coin off-center, the coin does not travel in the direction your striker was moving. Instead, during the fraction of a millisecond of contact, the impulse acts strictly along the <strong>line of centers</strong>—the straight normal vector connecting the center of the striker to the center of the coin.</p>
+<p>That single rule explains why elite players use the <strong>Ghost-Ball Method</strong>: imagine a phantom striker touching the target coin on the exact side opposite the pocket. Aim the center of your real striker at that ghost-ball position, and the collision normal will drive the coin cleanly into the pocket—while your striker deflects roughly <strong>90 degrees</strong> away from the coin’s path.</p>
+
+<h2>Why Real Cushion Rebounds Never Match Mirror Angles</h2>
+<p>In high-school optics, a light ray bounces off a mirror with its angle of reflection equal to its angle of incidence (<code>θ₂ = θ₁</code>). A wooden Carrom frame, however, absorbs perpendicular impact energy. Its <strong>Coefficient of Restitution (<em>e</em>)</strong> typically sits between <code>0.75</code> and <code>0.85</code>:</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Collision Surface</th><th>Restitution (e)</th><th>Angle Behavior</th><th>Practical Shot Adjustment</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Ideal Mirror Wall</strong></td><td>1.00</td><td><code>θ₂ = θ₁</code> (symmetric)</td><td>Theoretical baseline only</td></tr>
+    <tr><td><strong>Carrom Wooden Cushion</strong></td><td><strong>0.75 – 0.85</strong></td><td><code>tan(θ₂) = tan(θ₁) / e</code> (wider exit)</td><td>Aim slightly steeper into the rail than the mirror point</td></tr>
+    <tr><td><strong>Striker-to-Coin Impact</strong></td><td>0.85 – 0.92</td><td>Near-elastic momentum transfer</td><td>Minimal energy loss; crisp follow-through</td></tr>
+  </tbody>
+</table>
+
+<p>Because the striker’s speed parallel to the rail stays nearly unchanged while its perpendicular rebound speed shrinks by factor <em>e</em>, the exit angle widens (<code>θ₂ &gt; θ₁</code>). Hit the rail softly or at a shallow angle, and the cushion flattens the bounce even more noticeably.</p>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/carrom.jpg" alt="ChitPlay Carrom board and striker gameplay" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Carrom models realistic striker-coin momentum transfer and cushion rebound angles.</figcaption>
+</figure>
+
+<h2>Three Precision Habits for Higher Carrom Break &amp; Finish Rates</h2>
+<ul>
+  <li><strong>Pick your baseline spot first:</strong> Moving the striker along the baseline changes the line-of-centers angle without forcing awkward wrist twists—always align your easiest straight line before settling for a thin cut.</li>
+  <li><strong>Control rebound speed on double-backs:</strong> Hard bank shots compress the rail slightly differently than soft touch rebounds; medium-firm strokes keep <em>e</em> most consistent across shots.</li>
+  <li><strong>Keep the striker alive in center board:</strong> Because striker and coin separate near 90 degrees on medium cuts, predict where your striker will stop so you do not accidentally scratch into a pocket.</li>
+</ul>
+
+<h2>Follow Shots vs. Stop Shots: Controlling Striker Position</h2>
+<p>In a straight head-on collision between a striker and a lighter Carrom coin, momentum transfer leaves the striker moving forward slowly—a natural <strong>follow shot</strong>. By snapping your wrist slightly downward or striking with crisp deceleration on a square hit, you can kill most of the striker’s post-impact drift so it parks safely in the middle of the board instead of rolling into an open pocket.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>Why does a Carrom rebound shot bounce wider than a mirror reflection?</h3>
+<p>Wooden rails absorb part of the perpendicular impact energy (<code>e &lt; 1</code>), which increases the tangent of the exit angle according to <code>tan(θ₂) = tan(θ₁) / e</code>.</p>
+<h3>How do you aim a Carrom cut shot accurately?</h3>
+<p>Trace a straight line from the target pocket through the coin’s center to find the ghost-ball impact spot, then aim your striker’s center directly at that point.</p>
+<h3>What is the 90-degree rule in Carrom collisions?</h3>
+<p>In low-friction, off-center impacts between discs without heavy spin, the striker and target coin separate along paths roughly 90 degrees apart.</p>
+<h3>Why do Carrom players sprinkle boric acid powder on the board?</h3>
+<p>Powder reduces sliding friction across the board, preserving linear momentum and keeping cut-shot and rebound angles consistent.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=carrom&mode=play">🎯 Play Full Carrom</a>
+  <a class="btn btn--mode" href="../geometry-of-racing-lines-apex-cornering/">🏁 Try Article #33: Racing Lines</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
