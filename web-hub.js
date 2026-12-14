@@ -1,5 +1,8 @@
 /* Copyright (c) 2026 ChitPlay (https://www.chitplay.com). All Rights Reserved. */
-import { ALL_GAMES, CATEGORIES, HOT_DEFAULT, gameBySlug } from './src/arcade/catalog.js';
+import { ALL_GAMES as _ARCADE_GAMES, CATEGORIES, HOT_DEFAULT, gameBySlug as _gameBySlug } from './src/arcade/catalog.js';
+const COPS_GAME = { slug: 'cops-and-robbers', name: 'Cops and Robbers', icon: '🕵️', min: 4, max: 4, seats: 4, minutes: '3–5', kind: 'Party', accent: '#f59e0b', aka: 'raja rani chor police king queen police thief chit', blurb: 'Pick secret paper chits in a 3D room. Spot the robber as the Police!' };
+const ALL_GAMES = [..._ARCADE_GAMES, COPS_GAME];
+const gameBySlug = (s) => ALL_GAMES.find(g => g.slug === s) || _gameBySlug(s);
 import { logoSvg } from './src/arcade/logo.js';
 import { AI_BOTS } from './src/app/bots-data.js';
 import { profile, formatCP } from './src/persistence/profile-store.js?v=20261205-1945';
