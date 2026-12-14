@@ -52,9 +52,27 @@
 <p>For a standard visual cue, such as tapping a screen the moment a red box turns green, the <strong>average human reaction time is between 250 ms and 300 ms</strong> (roughly a quarter of a second), with large online benchmarks recording a median right around <strong>273 ms</strong>. Yet depending on your age, your sleep, whether you are reacting to sound or sight, and even your phone screen’s refresh rate, that number can swing dramatically.</p>
 
 <div class="art-callout">
-  <h3>⚡ Want to Check Your Real Millisecond Score First?</h3>
-  <p style="margin:0 0 12px;">Before reading the benchmarks below, take a quick 5-round reflex test (with fake-out protection and fair frame timing) right in your browser—no sign-up needed.</p>
-  <a class="btn btn--big" href="../../play/?game=reaction-time&mode=play">▶ Test Your Reaction Time Now (30s)</a>
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px;">
+    <img src="../../assets/gameplay/reaction-time-800.webp" alt="Reaction Time Game Logo" width="76" height="76" style="border-radius:16px;border:2px solid rgba(74,222,128,.6);object-fit:cover;flex:none;">
+    <div style="flex:1;min-width:200px;">
+      <div style="font-size:11.5px;font-weight:800;color:#86efac;text-transform:uppercase;letter-spacing:.06em;">⚡ Interactive Test · Play Right Here</div>
+      <h3 style="margin:2px 0 4px;">Reaction Time — 5-Round Reflex Test</h3>
+      <p style="margin:0;font-size:13.5px;color:#d6d3d1;">Check your real millisecond speed directly inside this guide (fake-out protection included, no sign-up).</p>
+    </div>
+  </div>
+  <div id="rt-embed-wrap" style="display:none;margin:12px 0;border-radius:16px;overflow:hidden;border:1.5px solid rgba(74,222,128,.45);background:#090612;">
+    <iframe id="rt-embed-frame" title="Reaction Time Live Game" style="width:100%;height:540px;border:0;display:block;" allow="fullscreen"></iframe>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <button id="rt-play-inline" type="button" class="btn btn--big" style="cursor:pointer;">▶ Play Right Here (30s)</button>
+    <a class="btn btn--mode" href="../../play/?game=reaction-time&mode=play" target="_blank" rel="noopener">⛶ Open Fullscreen</a>
+  </div>
+  <script>
+    (function(){
+      var b=document.getElementById('rt-play-inline'),w=document.getElementById('rt-embed-wrap'),f=document.getElementById('rt-embed-frame');
+      if(b&&w&&f){b.addEventListener('click',function(){if(!f.src)f.src='../../play/?game=reaction-time&mode=play';w.style.display='block';b.textContent='✓ Playing Below';b.disabled=true;w.scrollIntoView({behavior:'smooth',block:'center'});});}
+    })();
+  </script>
 </div>
 
 <h2>Reaction Time Benchmarks: Where Do You Stand?</h2>
