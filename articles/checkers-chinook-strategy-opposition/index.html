@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Checkers Strategy &amp; Chinook: How 39 Trillion Endgame Positions Solved Draughts | ChitPlay</title>
+<meta name="description" content="Explore how Jonathan Schaeffer's Chinook solved Checkers in 2007 across 39 trillion endgame positions (237 GB), learn Opposition, Back-Rank Guard & 1-for-2 Shots, and play a 6x6 Mini-Checkers Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/checkers-chinook-strategy-opposition/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Checkers Strategy &amp; Chinook: How 39 Trillion Endgame Positions Solved Draughts">
+<meta property="og:description" content="Play a live 6x6 Mini-Checkers Lab with mandatory jumps and Kings, and learn how Chinook proved Checkers is a draw across 39 trillion endgame states.">
+<meta property="og:url" content="https://www.chitplay.com/articles/checkers-chinook-strategy-opposition/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/checkers.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#fca5a5;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(248,113,113,.14);color:#fecaca;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.ck-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.ck-board{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;max-width:288px;margin:0 auto 12px;padding:6px;border-radius:14px;background:#3f2718;border:2px solid rgba(248,113,113,.35)}
+.ck-sq{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border:none;padding:0;cursor:pointer}
+.ck-sq.lt{background:#d6c3a5;cursor:default}
+.ck-sq.dk{background:#4a2e1b}
+.ck-sq.hi{box-shadow:inset 0 0 0 3px #fde047}
+.ck-pc{width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 13px system-ui,sans-serif;box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.ck-pc.r{background:radial-gradient(circle at 32% 30%,#fca5a5,#dc2626 70%);color:#fff}
+.ck-pc.b{background:radial-gradient(circle at 32% 30%,#475569,#0f172a 75%);color:#fde047}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Checkers Strategy & Chinook: How 39 Trillion Endgame Positions Solved Draughts","description":"Learn how Jonathan Schaeffer's Chinook weakly solved Checkers in 2007 across 39 trillion endgame positions (237 GB), master Opposition and 1-for-2 sacrifice shots, and play a 6x6 Mini-Checkers Lab.","image":"https://www.chitplay.com/assets/gameplay/checkers.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Who solved Checkers and when?","acceptedAnswer":{"@type":"Answer","text":"In 2007, Jonathan Schaeffer and his team at the University of Alberta announced that their program Chinook had weakly solved English draughts (Checkers) after an 18-year effort, proving perfect play ends in a draw."}},{"@type":"Question","name":"How many endgame positions did Chinook calculate?","acceptedAnswer":{"@type":"Answer","text":"Chinook solved all 39 trillion board positions containing 10 or fewer pieces, compressing that endgame database down to 237 gigabytes and linking it to forward search from the opening."}},{"@type":"Question","name":"What is The Opposition in Checkers?","acceptedAnswer":{"@type":"Answer","text":"The Opposition (also called 'having the move') is an endgame tempo advantage where your pieces face off against the opponent's pieces so they are forced to give up key squares or step into a capture."}},{"@type":"Question","name":"Why should beginners guard their back row in Checkers?","acceptedAnswer":{"@type":"Answer","text":"Keeping pieces on your back rank prevents your opponent from crowning Kings easily, stopping fast multi-directional counterattacks from behind."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Checkers Strategy & Chinook","item":"https://www.chitplay.com/articles/checkers-chinook-strategy-opposition/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Checkers Strategy &amp; Chinook</nav>
+
+<h1>Checkers Strategy &amp; Chinook: How 39 Trillion Endgame Positions Solved Draughts</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>With roughly <strong>5 × 10²⁰ (500 billion billion)</strong> possible board states, English Draughts—better known as <strong>Checkers</strong>—is vastly too large to brute-force from move one. Yet in <strong>2007</strong>, after an 18-year computational marathon at the University of Alberta, computer scientist <strong>Jonathan Schaeffer</strong> proved with his program <strong>Chinook</strong> that Checkers is a <strong>theoretical draw</strong>.</p>
+
+<p>To bridge the gap between opening and endgame, Schaeffer’s team pre-solved every single board with 10 or fewer pieces—a staggering <strong>39 trillion endgame positions</strong> compressed into 237 gigabytes—and met them in the middle with forward search. Practice captures, mandatory jumps, and crowning Kings in our live <strong>6×6 Mini-Checkers Lab</strong> below.</p>
+
+<div id="ck-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#241315,#0a0f1d);border:1.5px solid rgba(248,113,113,.45);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="ck-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('ck-logo');
+        const g = gameBySlug('checkers');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#fca5a5;text-transform:uppercase;letter-spacing:.06em;">🔴⚫ Live 6×6 Capture &amp; King Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Mini-Checkers vs. Tactical AI</h3>
+        <div style="font-size:13px;color:#cbd5e1;">You play <strong>Red</strong> (moves up) · Jumps are mandatory when available!</div>
+      </div>
+    </div>
+    <button id="ck-reset" type="button" class="ck-pill">↺ Reset Board</button>
+  </div>
+
+  <div id="ck-board" class="ck-board"></div>
+  <div id="ck-msg" style="text-align:center;font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:12px;">Your move (Red). Tap a Red piece, then a highlighted dark square!</div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Red Pieces: <strong id="ck-rc" style="color:#fca5a5;">6</strong></span>
+    <span>Black Pieces: <strong id="ck-bc" style="color:#cbd5e1;">6</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=checkers&mode=play" target="_blank" rel="noopener">🔴 Play Full 8×8 Checkers</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var N = 6, b = [], sel = null, over = false, lock = false;
+  var boardEl = document.getElementById('ck-board'), msgEl = document.getElementById('ck-msg');
+  var rcEl = document.getElementById('ck-rc'), bcEl = document.getElementById('ck-bc'), resetBtn = document.getElementById('ck-reset');
+
+  function dirsFor(p){
+    if (p.k) return [[-1,-1],[-1,1],[1,-1],[1,1]];
+    return p.c === 'r' ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]];
+  }
+
+  function movesFor(who){
+    var jumps = [], steps = [];
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var p = b[r][c];
+      if (!p || p.c !== who) continue;
+      dirsFor(p).forEach(function(d){
+        var nr = r + d[0], nc = c + d[1];
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N) return;
+        if (!b[nr][nc]) steps.push({ fr:r, fc:c, tr:nr, tc:nc, cap:null });
+        else if (b[nr][nc].c !== who) {
+          var jr = nr + d[0], jc = nc + d[1];
+          if (jr >= 0 && jr < N && jc >= 0 && jc < N && !b[jr][jc]) {
+            jumps.push({ fr:r, fc:c, tr:jr, tc:jc, cap:[nr, nc] });
+          }
+        }
+      });
+    }
+    return jumps.length ? jumps : steps;
+  }
+
+  function applyMove(m){
+    var p = b[m.fr][m.fc];
+    b[m.fr][m.fc] = null;
+    b[m.tr][m.tc] = p;
+    if (m.cap) b[m.cap[0]][m.cap[1]] = null;
+    if (p.c === 'r' && m.tr === 0) p.k = true;
+    if (p.c === 'b' && m.tr === N - 1) p.k = true;
+  }
+
+  function countPieces(){
+    var rc = 0, bc = 0;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      if (b[r][c]) { if (b[r][c].c === 'r') rc++; else bc++; }
+    }
+    rcEl.textContent = rc; bcEl.textContent = bc;
+    return { r: rc, b: bc };
+  }
+
+  function checkWin(){
+    var cnt = countPieces();
+    if (cnt.b === 0 || !movesFor('b').length) { over = true; msgEl.textContent = 'Red wins! Black has no pieces or legal moves.'; render(); return true; }
+    if (cnt.r === 0 || !movesFor('r').length) { over = true; msgEl.textContent = 'Black AI wins! Red is out of moves.'; render(); return true; }
+    return false;
+  }
+
+  function aiTurn(){
+    if (over) return;
+    var mvs = movesFor('b');
+    if (!mvs.length) { checkWin(); return; }
+    // Prefer jumps or crowning moves
+    mvs.sort(function(x, y){
+      var sx = (x.cap ? 10 : 0) + (x.tr === N - 1 ? 5 : 0);
+      var sy = (y.cap ? 10 : 0) + (y.tr === N - 1 ? 5 : 0);
+      return sy - sx;
+    });
+    var pick = mvs[0];
+    applyMove(pick);
+    lock = false;
+    if (!checkWin()) {
+      msgEl.textContent = pick.cap ? 'Black jumped a piece! Your turn.' : 'Your move (Red).';
+      render();
+    }
+  }
+
+  function onSquare(r, c){
+    if (over || lock) return;
+    var mvs = movesFor('r');
+    if (sel) {
+      var found = mvs.find(function(m){ return m.fr === sel[0] && m.fc === sel[1] && m.tr === r && m.tc === c; });
+      if (found) {
+        sel = null;
+        applyMove(found);
+        if (!checkWin()) {
+          lock = true;
+          msgEl.textContent = found.cap ? 'Nice capture! Black thinking…' : 'Black thinking…';
+          render();
+          setTimeout(aiTurn, 360);
+        }
+        return;
+      }
+    }
+    if (b[r][c] && b[r][c].c === 'r') {
+      var hasMove = mvs.some(function(m){ return m.fr === r && m.fc === c; });
+      if (hasMove) { sel = [r, c]; render(); }
+      else msgEl.textContent = 'Mandatory jump available on another Red piece!';
+    }
+  }
+
+  function render(){
+    boardEl.innerHTML = '';
+    var mvs = (!over && !lock) ? movesFor('r') : [];
+    var targets = sel ? mvs.filter(function(m){ return m.fr === sel[0] && m.fc === sel[1]; }) : [];
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var dark = (r + c) % 2 === 1;
+      var sq = document.createElement('button');
+      sq.type = 'button';
+      var isHi = targets.some(function(t){ return t.tr === r && t.tc === c; });
+      sq.className = 'ck-sq ' + (dark ? 'dk' : 'lt') + (isHi ? ' hi' : '');
+      if (b[r][c]) {
+        var pc = document.createElement('span');
+        pc.className = 'ck-pc ' + b[r][c].c;
+        pc.textContent = b[r][c].k ? '👑' : '';
+        sq.appendChild(pc);
+      }
+      if (dark) (function(rr, cc){ sq.addEventListener('click', function(){ onSquare(rr, cc); }); })(r, c);
+      boardEl.appendChild(sq);
+    }
+    countPieces();
+  }
+
+  function reset(){
+    b = Array.from({length:N}, function(){ return Array(N).fill(null); });
+    for (var r = 0; r < 2; r++) for (var c = 0; c < N; c++) if ((r+c)%2===1) b[r][c] = { c:'b', k:false };
+    for (var r2 = 4; r2 < 6; r2++) for (var c2 = 0; c2 < N; c2++) if ((r2+c2)%2===1) b[r2][c2] = { c:'r', k:false };
+    sel = null; over = false; lock = false;
+    msgEl.textContent = 'Your move (Red). Tap a Red piece, then a highlighted dark square!';
+    render();
+  }
+  resetBtn.addEventListener('click', reset);
+  reset();
+})();
+</script>
+
+<h2>How Chinook Weakly Solved 39 Trillion Positions</h2>
+<p>Instead of searching blindly from the starting setup, Jonathan Schaeffer’s team built Checkers backward and forward at the same time:</p>
+<table class="art-table">
+  <thead>
+    <tr><th>Component</th><th>Scale</th><th>Role in the 2007 Proof</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Total Legal Positions</strong></td><td>~5 × 10²⁰</td><td>Too vast for pure forward search alone.</td></tr>
+    <tr><td><strong>Endgame Databases (≤10 Pieces)</strong></td><td><strong>39 Trillion</strong> states (237 GB)</td><td>Solved backward with exact Win/Loss/Draw values.</td></tr>
+    <tr><td><strong>Forward Alpha-Beta Search</strong></td><td>18 years of compute</td><td>Linked every main opening line straight into the solved 10-piece boundary.</td></tr>
+  </tbody>
+</table>
+
+<h2>4 Essential Checkers Tactics That Beat Human Players</h2>
+<ul>
+  <li><strong>Guard Your Back Rank:</strong> Keep at least two pieces on your home row early so your opponent cannot crown a King without sacrificing material.</li>
+  <li><strong>Control the Center Squares:</strong> Pieces in the middle four squares control two diagonals at once, whereas edge pieces only attack inward.</li>
+  <li><strong>Use Mandatory Jumps as Traps (The 1-for-2 Shot):</strong> Because captures are forced in Checkers, sacrificing one bait piece often pulls an opponent’s defender into a square where your next piece double-jumps two of theirs.</li>
+  <li><strong>Master “The Opposition” (Tempo):</strong> In tight King endgames, counting whether an odd or even number of diagonal steps separates two facing Kings lets you force the opponent to step aside first.</li>
+</ul>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/checkers.jpg" alt="ChitPlay Checkers 8x8 board with red and black pieces" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s full 8×8 Checkers lets you practice back-rank defense, multi-jump traps, and King endgame opposition.</figcaption>
+</figure>
+
+<h2>Weakly Solved vs. Strongly Solved: Why Humans Still Lose Fast</h2>
+<p>Calling Checkers a “solved draw” often misleads newcomers into thinking matches are boring. In reality, Schaeffer’s proof is <strong>weakly solved</strong>: it proves a draw only if <em>both</em> players avoid every single mistake across dozens of razor-thin moves. One careless flank push—like abandoning your back rank too early or leaving a gap behind a forward man—breaks the draw instantly and lets a sharp opponent force a win.</p>
+<p>In fact, human grandmasters regularly beat intermediate players in under 20 moves by setting up <strong>1-for-2</strong> or <strong>2-for-3</strong> forced-jump combinations (called <em>shots</em>) that clear out an entire side of the board.</p>
+
+<h2>How to Spot “The Move” (Opposition) in 3 Seconds</h2>
+<p>When only a few Kings or single checkers remain on an 8×8 board, winning or holding a draw often comes down to <strong>The Opposition</strong>. Divide the board mentally into two alternating systems of diagonal ranks. Count the total number of opposing pieces facing off along the same color system: if it is your turn to move and an <strong>odd</strong> number of steps separates your piece from the opponent’s piece along the files, you hold the tempo advantage—meaning you can force their King into the double-corner trap or out of the central bridge. Remember also that the <em>double corner</em> (two adjacent dark squares) is far easier to defend with a lone King than the cramped <em>single corner</em>.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>Who solved Checkers and when?</h3>
+<p>In 2007, Jonathan Schaeffer’s team at the University of Alberta weakly solved Checkers with <em>Chinook</em> after an 18-year effort, proving perfect play ends in a draw.</p>
+<h3>How many endgame positions did Chinook calculate?</h3>
+<p>Chinook solved all <strong>39 trillion positions</strong> with 10 or fewer pieces, storing them in a compressed 237 GB database.</p>
+<h3>What is The Opposition in Checkers?</h3>
+<p>The Opposition (or “having the move”) is an endgame tempo advantage where your pieces force the opponent to retreat from key squares or walk into a capture.</p>
+<h3>Why should beginners guard their back row in Checkers?</h3>
+<p>Guarding your back rank prevents opponents from crowning Kings early and attacking your pieces from behind.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=checkers&mode=play">🔴 Play Full Checkers Now</a>
+  <a class="btn btn--mode" href="../dominoes-math-168-pips-eulerian-strategy/">🁢 Try Article #18: Dominoes Math</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
