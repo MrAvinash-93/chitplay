@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Information Theory &amp; 5-Letter Word Guessing: The Math Behind Smart Guesses | ChitPlay</title>
+<meta name="description" content="Learn how Claude Shannon's Information Entropy explains 5-letter word puzzles, why SALET, SLATE & CRANE dominate, and play a live 5-letter Word Guess puzzle.">
+<link rel="canonical" href="https://www.chitplay.com/articles/information-theory-word-guessing-logic/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Information Theory &amp; 5-Letter Word Guessing: The Math Behind Smart Guesses">
+<meta property="og:description" content="Play a live 5-letter Word Guess mini-puzzle and see how Shannon Entropy turns Green, Yellow, and Grey tiles into pure deductive logic.">
+<meta property="og:url" content="https://www.chitplay.com/articles/information-theory-word-guessing-logic/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/word-guess.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.45);color:#86efac;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(74,222,128,.12);color:#bbf7d0;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.wg-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.wg-grid{display:grid;gap:6px;max-width:290px;margin:0 auto 14px}
+.wg-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wg-cell{height:48px;border-radius:10px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;font:900 20px system-ui,sans-serif;color:#fff;text-transform:uppercase}
+.wg-cell.g{background:#16a34a;border-color:#4ade80}
+.wg-cell.y{background:#ca8a04;border-color:#fde047}
+.wg-cell.x{background:#334155;border-color:#475569;color:#cbd5e1}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Information Theory & 5-Letter Word Guessing: The Math Behind Smart Guesses","description":"Learn how Claude Shannon's 1948 Information Entropy explains 5-letter word puzzles, why SALET, SLATE and CRANE are optimal openers, and play a live Word Guess puzzle.","image":"https://www.chitplay.com/assets/gameplay/word-guess.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does Information Theory apply to 5-letter word games?","acceptedAnswer":{"@type":"Answer","text":"Each guess acts like a query that splits the ~2,315 possible target words into Green, Yellow, and Grey groups. High-entropy openers eliminate the most uncertainty (measured in bits) per turn."}},{"@type":"Question","name":"What are the mathematically best 5-letter starting words?","acceptedAnswer":{"@type":"Answer","text":"Algorithmic entropy simulations consistently rank SALET, SLATE, and CRANE at the top because they test high-frequency vowels (A, E) and common consonants (S, L, T, C, R, N) in strong positions."}},{"@type":"Question","name":"How many bits of uncertainty are in a standard 5-letter word puzzle?","acceptedAnswer":{"@type":"Answer","text":"Starting with roughly 2,315 common 5-letter answers gives log2(2315) ≈ 11.18 bits of initial uncertainty. A strong first guess resolves nearly 5.8 to 5.9 bits in one move."}},{"@type":"Question","name":"Why is a grey letter almost as useful as a green letter?","acceptedAnswer":{"@type":"Answer","text":"Ruling out a common letter like E or S immediately eliminates hundreds or thousands of candidate words from the remaining search space."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Information Theory & Word Guessing","item":"https://www.chitplay.com/articles/information-theory-word-guessing-logic/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Information Theory &amp; Word Guessing</nav>
+
+<h1>Information Theory &amp; 5-Letter Word Guessing: The Math Behind Smart Guesses</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>6 min read</span>
+</div>
+
+<p>A 5-letter word puzzle looks like a vocabulary game, but underneath the colored tiles it is actually a textbook lesson in <strong>Claude Shannon’s Information Theory</strong>. Every time you submit a 5-letter word, those Green, Yellow, and Grey tiles act as a mathematical signal that slices through thousands of possibilities.</p>
+
+<p>With roughly <strong>2,315 common 5-letter answers</strong>, a fresh board starts with <strong>log₂(2,315) ≈ 11.18 bits</strong> of uncertainty. A mathematically strong opener like <code>SALET</code>, <code>SLATE</code>, or <code>CRANE</code> cuts that uncertainty nearly in half on turn one. Try it yourself in the live 5-letter Word Guess puzzle below.</p>
+
+<div id="wg-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#0f261b,#0a101b);border:1.5px solid rgba(74,222,128,.45);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="wg-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('wg-logo');
+        const g = gameBySlug('word-guess');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#86efac;text-transform:uppercase;letter-spacing:.06em;">🟩 Live 5-Letter Deduction Puzzle</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Word Guess Mini-Lab (6 Tries)</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Green = exact spot · Yellow = wrong spot · Grey = not in word</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="wg-slate" type="button" class="wg-pill">💡 Try SLATE</button>
+      <button id="wg-new" type="button" class="wg-pill">↻ New Word</button>
+    </div>
+  </div>
+
+  <div id="wg-grid" class="wg-grid"></div>
+
+  <form id="wg-form" style="display:flex;gap:8px;max-width:300px;margin:0 auto 12px;">
+    <input id="wg-in" type="text" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="5-LETTER WORD" style="flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(74,222,128,.5);background:#0b131e;color:#fff;font:800 17px ui-monospace,monospace;text-align:center;letter-spacing:.14em;text-transform:uppercase;">
+    <button type="submit" class="btn btn--mode" style="cursor:pointer;white-space:nowrap;">Guess</button>
+  </form>
+
+  <div id="wg-msg" style="text-align:center;font-size:13.5px;color:#fde047;min-height:20px;margin-bottom:10px;"></div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Confirmed Letters: <strong id="wg-known" style="color:#86efac;">0 / 5</strong></span>
+    <span>Eliminated Letters: <strong id="wg-elim" style="color:#cbd5e1;">0</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=word-guess&mode=play" target="_blank" rel="noopener">🟩 Play Full Word Guess Game</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var words = ['CRANE','BRAIN','PLANT','LIGHT','SMART','SCORE','FLASH','TRACK','SOUND','CHESS','STONE','FLAME'];
+  var target = '', rows = [], over = false, eliminated = {};
+  var grid = document.getElementById('wg-grid');
+  var form = document.getElementById('wg-form');
+  var inp = document.getElementById('wg-in');
+  var msg = document.getElementById('wg-msg');
+  var knownEl = document.getElementById('wg-known');
+  var elimEl = document.getElementById('wg-elim');
+  var newBtn = document.getElementById('wg-new');
+  var slateBtn = document.getElementById('wg-slate');
+
+  function scoreGuess(guess, ans){
+    var res = ['x','x','x','x','x'], pool = ans.split('');
+    for (var i = 0; i < 5; i++) {
+      if (guess[i] === ans[i]) { res[i] = 'g'; pool[i] = null; }
+    }
+    for (var j = 0; j < 5; j++) {
+      if (res[j] === 'g') continue;
+      var idx = pool.indexOf(guess[j]);
+      if (idx !== -1) { res[j] = 'y'; pool[idx] = null; }
+    }
+    return res;
+  }
+
+  function render(){
+    grid.innerHTML = '';
+    var greenPos = 0;
+    for (var r = 0; r < 6; r++) {
+      var rowDiv = document.createElement('div');
+      rowDiv.className = 'wg-row';
+      var item = rows[r];
+      for (var c = 0; c < 5; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'wg-cell' + (item ? ' ' + item.states[c] : '');
+        cell.textContent = item ? item.word[c] : '';
+        rowDiv.appendChild(cell);
+      }
+      grid.appendChild(rowDiv);
+    }
+    for (var k = 0; k < 5; k++) {
+      if (rows.some(function(rw){ return rw.states[k] === 'g'; })) greenPos++;
+    }
+    knownEl.textContent = greenPos + ' / 5';
+    elimEl.textContent = Object.keys(eliminated).length;
+  }
+
+  function submitWord(raw){
+    if (over) return;
+    var g = raw.toUpperCase().replace(/[^A-Z]/g, '');
+    if (g.length !== 5) { msg.textContent = 'Enter a 5-letter English word.'; return; }
+    var st = scoreGuess(g, target);
+    for (var i = 0; i < 5; i++) {
+      if (st[i] === 'x' && target.indexOf(g[i]) === -1) eliminated[g[i]] = true;
+    }
+    rows.push({ word: g, states: st });
+    inp.value = '';
+    if (g === target) {
+      over = true;
+      msg.textContent = 'Solved in ' + rows.length + '/6! Entropy reduced to 0 bits.';
+    } else if (rows.length >= 6) {
+      over = true;
+      msg.textContent = 'Out of tries! The word was ' + target + '.';
+    } else {
+      msg.textContent = (6 - rows.length) + ' tries left—use your green & grey clues!';
+    }
+    render();
+  }
+
+  function init(){
+    target = words[Math.floor(Math.random() * words.length)];
+    rows = []; over = false; eliminated = {};
+    inp.value = '';
+    msg.textContent = 'Tip: Open with SLATE or CRANE to maximize information!';
+    render();
+  }
+
+  form.addEventListener('submit', function(e){ e.preventDefault(); submitWord(inp.value); });
+  newBtn.addEventListener('click', function(){ init(); inp.focus(); });
+  slateBtn.addEventListener('click', function(){ if (!over) submitWord('SLATE'); inp.focus(); });
+  init();
+})();
+</script>
+
+<h2>Why <code>SALET</code>, <code>SLATE</code>, and <code>CRANE</code> Beat Random Words</h2>
+<p>In 1948, mathematician <strong>Claude Shannon</strong> defined <em>information entropy</em> as the average number of bits needed to resolve uncertainty. Applied to 5-letter word games, a smart opener isn’t just guessing lucky letters—it is trying to split the 2,315 possible answers into the most balanced buckets possible.</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Opener Word</th><th>Why Information Theory Loves It</th><th>Core Strategy</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>SALET</strong></td><td>Top-ranked in multi-step algorithmic entropy simulations</td><td>Tests high-frequency vowels (A, E) + consonants (S, L, T) in prime slots.</td></tr>
+    <tr><td><strong>SLATE</strong></td><td>Huge expected information gain (~5.8+ bits on turn 1)</td><td>Clears common endings and <code>S-</code> / <code>-T-</code> / <code>-E</code> structures fast.</td></tr>
+    <tr><td><strong>CRANE</strong></td><td>Balanced consonant-vowel probe</td><td>Checks <code>C</code>, <code>R</code>, <code>N</code> alongside <code>A</code> and <code>E</code> for rapid narrowing.</td></tr>
+  </tbody>
+</table>
+
+<h2>Why Grey Letters Are Secretly Your Best Clues</h2>
+<p>New players feel disappointed when all five tiles turn grey. Mathematically, though, ruling out <code>S</code>, <code>A</code>, <code>E</code>, <code>T</code>, and <code>L</code> in one turn eliminates well over half the dictionary. Instead of repeating grey letters on turn two, probing five <em>fresh</em> common letters (like <code>ROUND</code> or <code>CHIMP</code>) gives your brain maximum deductive leverage.</p>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/word-guess.jpg" alt="ChitPlay Word Guess 5-letter deduction board" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Word Guess trains pattern elimination and deductive reasoning in quick 2-minute rounds.</figcaption>
+</figure>
+
+<h2>Frequently Asked Questions</h2>
+<h3>How does Information Theory apply to 5-letter word games?</h3>
+<p>Each guess splits the remaining dictionary into Green, Yellow, and Grey feedback patterns. High-entropy words maximize the expected bits of uncertainty eliminated per guess.</p>
+<h3>What are the mathematically best 5-letter starting words?</h3>
+<p>Simulations consistently rank <code>SALET</code>, <code>SLATE</code>, and <code>CRANE</code> at the top because they test the highest-frequency vowels and consonants in strong positions.</p>
+<h3>How many bits of uncertainty are in a standard 5-letter word puzzle?</h3>
+<p>With ~2,315 standard answers, initial uncertainty is <code>log₂(2315) ≈ 11.18 bits</code>, and a strong opener resolves nearly half of that in one turn.</p>
+<h3>Why is a grey letter almost as useful as a green letter?</h3>
+<p>Eliminating a common letter like <code>E</code> or <code>S</code> immediately removes hundreds of candidate words from your mental search space.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=word-guess&mode=play">🟩 Play Word Guess Now</a>
+  <a class="btn btn--mode" href="../picture-superiority-effect-visual-memory/">🃏 Try Article #5: Visual Memory</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+</main>
+</body>
+</html>
