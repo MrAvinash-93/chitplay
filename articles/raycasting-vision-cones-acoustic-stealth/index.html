@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Raycasting, Vision Cones &amp; Acoustic Stealth in Hide-and-Seek Games | ChitPlay</title>
+<meta name="description" content="Learn how stealth games combine Dot Product field-of-view math (cos θ/2), 2D raycasting occlusion, and sound-radius triggers in Ghost Hostel—plus a live Raycast Vision Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/raycasting-vision-cones-acoustic-stealth/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Raycasting, Vision Cones &amp; Acoustic Stealth: The Math Behind Hide-and-Seek Games">
+<meta property="og:description" content="Move the hider behind walls and test Sprint vs. Crouch noise live in our 2D Raycast Vision-Cone Lab.">
+<meta property="og:url" content="https://www.chitplay.com/articles/raycasting-vision-cones-acoustic-stealth/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/ghost-hostel.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.5);color:#ddd6fe;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(139,92,246,.14);color:#ede9fe;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.rc-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.rc-pill.is-on{background:rgba(139,92,246,.28);border-color:#a78bfa;color:#ede9fe}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Raycasting, Vision Cones & Acoustic Stealth: The Math Behind Hide-and-Seek Games","description":"Discover how 2D stealth and hide-and-seek games use Dot Product angle checks, raycasting line-of-sight occlusion, and sound-radius circles to detect players.","image":"https://www.chitplay.com/assets/gameplay/ghost-hostel.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Strategy & Game Theory"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@context":"https://schema.org","@type":"Question","name":"How do stealth games calculate a vision cone?","acceptedAnswer":{"@type":"Answer","text":"First, the engine computes the dot product between the seeker's forward unit vector and the normalized direction to the player. If dot ≥ cos(FOV / 2), the player is inside the cone angle, and a raycast checks whether a wall blocks line of sight."}},{"@context":"https://schema.org","@type":"Question","name":"Why use a dot product before firing a raycast?","acceptedAnswer":{"@type":"Answer","text":"Dot product math uses only multiplication and addition, making it much cheaper than casting rays against wall geometry—so enemies behind or out of range can be skipped immediately."}},{"@context":"https://schema.org","@type":"Question","name":"How does acoustic stealth or footstep radius work in games?","acceptedAnswer":{"@type":"Answer","text":"Moving at sprint speed emits a large sound-radius circle around the player, while crouching shrinks that radius. If a seeker stands within the radius (and walls do not heavily muffle it), they turn to investigate."}},{"@context":"https://schema.org","@type":"Question","name":"How can players hide reliably in Ghost Hostel?","acceptedAnswer":{"@type":"Answer","text":"Break line of sight behind solid pillars or room corners before the seeker's vision cone sweeps over you, and avoid sprinting near doors where your sound radius overlaps patrols."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Raycasting & Acoustic Stealth","item":"https://www.chitplay.com/articles/raycasting-vision-cones-acoustic-stealth/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Strategy &amp; Game Theory › Raycasting &amp; Acoustic Stealth</nav>
+
+<h1>Raycasting, Vision Cones &amp; Acoustic Stealth: The Math Behind Hide-and-Seek Games</h1>
+<div class="art-meta">
+  <span class="art-cat">Strategy &amp; Game Theory</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>8 min read</span>
+</div>
+
+<p>Ducking behind a wooden pillar just as a flashlight beam sweeps past your hiding spot is one of gaming’s purest thrills. Whether you are sneaking down haunted corridors in ChitPlay’s <em>Ghost Hostel</em> or evading seekers in <em>Lapa Chupi</em>, that tense cat-and-mouse feel is powered by three classic algorithms: <strong>Dot Product Field-of-View checks</strong>, <strong>2D Raycasting</strong>, and <strong>Acoustic Sound Circles</strong>.</p>
+
+<p>Click anywhere inside the room below to move the Blue Hider behind walls, and toggle between quiet <strong>Crouch</strong> and loud <strong>Sprint</strong> in our live <strong>Raycast Vision-Cone &amp; Sound-Radius Lab</strong>.</p>
+
+<div id="rc-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#1a1430,#090814);border:1.5px solid rgba(139,92,246,.5);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="rc-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('rc-logo');
+        const g = gameBySlug('ghost-hostel');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#ddd6fe;text-transform:uppercase;letter-spacing:.06em;">🔦 Live Raycast &amp; Sound Radius Simulator</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">2D Vision Cone Occlusion Lab</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Click inside the arena to move Blue behind pillars; watch shadows block the Seeker’s rays!</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="rc-pill is-on" data-n="crouch">🤫 Crouch (Quiet 24px)</button>
+      <button type="button" class="rc-pill" data-n="sprint">🏃 Sprint (Loud 105px)</button>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <canvas id="rc-canvas" width="440" height="215" style="max-width:100%;border-radius:14px;background:#0f172a;border:1.5px solid rgba(139,92,246,.42);cursor:crosshair;"></canvas>
+    <div id="rc-msg" style="font-size:13.5px;font-weight:700;color:#86efac;min-height:20px;margin:10px 0;">Click anywhere on the map to hide behind the gray pillars!</div>
+  </div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Dot(D, P): <strong id="rc-dot" style="color:#93c5fd;">0.00</strong></span>
+    <span>State: <strong id="rc-state" style="color:#86efac;">SAFE</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=ghost-hostel&mode=play" target="_blank" rel="noopener">👻 Play Ghost Hostel</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cv = document.getElementById('rc-canvas'), ctx = cv.getContext('2d');
+  var msgEl = document.getElementById('rc-msg'), dotEl = document.getElementById('rc-dot'), stEl = document.getElementById('rc-state');
+  var pills = document.querySelectorAll('#rc-widget .rc-pill[data-n]');
+
+  var seeker = { x: 95, y: 108, ang: 0 };
+  var hider = { x: 345, y: 112 };
+  var noise = 'crouch', fov = 68 * Math.PI / 180, range = 240;
+  var walls = [
+    { x: 185, y: 42, w: 32, h: 52 },
+    { x: 245, y: 122, w: 34, h: 58 }
+  ];
+
+  function segHitWall(x1, y1, x2, y2){
+    var steps = 48;
+    for (var i = 1; i <= steps; i++){
+      var t = i / steps, px = x1 + (x2 - x1)*t, py = y1 + (y2 - y1)*t;
+      for (var w = 0; w < walls.length; w++){
+        var b = walls[w];
+        if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return t;
+      }
+    }
+    return 1;
+  }
+
+  function render(){
+    seeker.ang += 0.012;
+    ctx.clearRect(0, 0, 440, 215);
+
+    // Draw vision polygon via 46 raycasts
+    ctx.fillStyle = 'rgba(250,204,21,0.18)';
+    ctx.beginPath();
+    ctx.moveTo(seeker.x, seeker.y);
+    for (var i = 0; i <= 46; i++){
+      var a = seeker.ang - fov/2 + (fov * i / 46);
+      var ex = seeker.x + Math.cos(a)*range, ey = seeker.y + Math.sin(a)*range;
+      var t = segHitWall(seeker.x, seeker.y, ex, ey);
+      ctx.lineTo(seeker.x + (ex - seeker.x)*t, seeker.y + (ey - seeker.y)*t);
+    }
+    ctx.closePath(); ctx.fill();
+
+    // Sound circle around hider
+    var sr = noise === 'sprint' ? 105 : 24;
+    ctx.strokeStyle = noise === 'sprint' ? 'rgba(251,113,133,0.65)' : 'rgba(56,189,248,0.45)';
+    ctx.lineWidth = 2; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.arc(hider.x, hider.y, sr, 0, Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Walls
+    ctx.fillStyle = '#475569';
+    walls.forEach(function(b){ ctx.fillRect(b.x, b.y, b.w, b.h); });
+
+    // Seeker & Hider
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(seeker.x, seeker.y, 11, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(hider.x, hider.y, 9, 0, Math.PI*2); ctx.fill();
+
+    // Detection math
+    var dx = hider.x - seeker.x, dy = hider.y - seeker.y, dist = Math.hypot(dx, dy) || 1;
+    var dot = (Math.cos(seeker.ang)*dx + Math.sin(seeker.ang)*dy) / dist;
+    dotEl.textContent = dot.toFixed(2);
+    var inCone = dist <= range && dot >= Math.cos(fov/2) && segHitWall(seeker.x, seeker.y, hider.x, hider.y) === 1;
+    var heard = dist <= sr;
+
+    if (inCone){
+      stEl.textContent = 'SPOTTED (Raycast)!'; stEl.style.color = '#fda4af';
+      msgEl.textContent = '🚨 Spotted! Unblocked raycast hit Blue inside the FOV cone!'; msgEl.style.color = '#fda4af';
+    } else if (heard){
+      stEl.textContent = 'HEARD (Noise)!'; stEl.style.color = '#fde047';
+      msgEl.textContent = '🔊 Heard! Sprint sound radius reached the Seeker!'; msgEl.style.color = '#fde047';
+    } else {
+      stEl.textContent = 'SAFE IN SHADOW'; stEl.style.color = '#86efac';
+      msgEl.textContent = '🤫 Safe! Either outside FOV cone, occluded by a wall, or quiet.'; msgEl.style.color = '#86efac';
+    }
+    requestAnimationFrame(render);
+  }
+
+  cv.addEventListener('click', function(e){
+    var r = cv.getBoundingClientRect();
+    hider.x = (e.clientX - r.left) * (cv.width / r.width);
+    hider.y = (e.clientY - r.top) * (cv.height / r.height);
+  });
+
+  pills.forEach(function(p){
+    p.addEventListener('click', function(){
+      noise = p.dataset.n;
+      pills.forEach(function(x){ x.classList.toggle('is-on', x.dataset.n === noise); });
+    });
+  });
+
+  requestAnimationFrame(render);
+})();
+</script>
+
+<h2>How Stealth Engines Combine Dot Products, Raycasts &amp; Sound</h2>
+<p>Real-time game engines never waste CPU cycles firing hundreds of collision rays when an enemy is facing the opposite direction. Instead, they filter detection in three fast stages:</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Detection Stage</th><th>Core Formula</th><th>Purpose</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>1. Broad-Phase FOV</strong></td><td><code>dot(LookDir, ToPlayer) ≥ cos(FOV / 2)</code></td><td>Checks in O(1) math whether the player is inside the cone angle</td></tr>
+    <tr><td><strong>2. Narrow-Phase Raycast</strong></td><td>Line-segment intersection vs. walls</td><td>Confirms no pillar or doorway blocks direct line of sight</td></tr>
+    <tr><td><strong>3. Acoustic Radius</strong></td><td><code>dist(Seeker, Sound) ≤ NoiseRadius</code></td><td>Detects sprinting footsteps even behind a seeker’s back</td></tr>
+  </tbody>
+</table>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/ghost-hostel.jpg" alt="ChitPlay Ghost Hostel 3D stealth and hide-and-seek hallway" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Ghost Hostel pairs flashlight vision cones with room corners and acoustic footsteps.</figcaption>
+</figure>
+
+<h2>Why Shadows &amp; Doorways Beat Open Hallways</h2>
+<p>When a seeker sweeps a 70-degree flashlight cone across a room, standing near the far wall leaves you exposed for seconds at a time. Hugging a central pillar or doorframe—close to the seeker’s ray origin—casts a wide geometric shadow cone behind it, letting you pivot cleanly around cover as the seeker rotates past.</p>
+
+<h2>Three Stealth Habits That Win Hide-and-Seek Rounds</h2>
+<ul>
+  <li><strong>Stay inside the pillar’s shadow wedge:</strong> In <a href="../../play/?game=ghost-hostel&mode=play" style="color:#ddd6fe;">Ghost Hostel</a>, hiding close to an obstacle blocks a much wider angle of the seeker’s vision rays than standing far behind it.</li>
+  <li><strong>Walk or crouch near patrol turns:</strong> Sprinting expands your acoustic radius in every direction—including behind the seeker’s back.</li>
+  <li><strong>Cross open corridors right after a sweep:</strong> Move behind the rotating edge of a seeker’s FOV cone rather than racing ahead of it.</li>
+</ul>
+
+<h2>Why Dot Products Filter Angles Before Raycasting</h2>
+<p>Casting dozens of collision rays against every wall in a level sixty times per second can bottleneck mobile browsers and low-power phones. To keep frame rates smooth, engines first compute the <strong>dot product</strong> between the seeker’s forward unit vector <code>D</code> and the normalized vector pointing toward the player <code>P</code>. Because <code>dot(D, P) = cos(θ)</code>, checking whether a player sits inside a 70-degree cone (35 degrees to each side) takes a single comparison: <code>dot ≥ cos(35°) ≈ 0.82</code>. Only when a player is both within range and inside that angular wedge does the engine fire a raycast to test for wall occlusion.</p>
+
+<h2>Suspicion Meters &amp; Fair Stealth Pacing</h2>
+<p>Great hide-and-seek games rarely trigger an instant game-over the millisecond a single ray grazes your shoulder. Instead, they feed raycast hits into a <strong>suspicion meter</strong> that fills faster at close range and cools down once you duck back into shadow. That tiny grace window rewards sharp spatial awareness, encourages bold corner peeks, and turns near-misses into memorable escapes.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>How do stealth games calculate a vision cone?</h3>
+<p>They take the dot product of the seeker’s forward unit vector and the normalized vector to the player. If <code>dot ≥ cos(FOV / 2)</code>, a raycast checks for wall occlusion.</p>
+<h3>Why use a dot product before firing a raycast?</h3>
+<p>Dot products only require basic multiplication and addition, letting the engine skip expensive wall-collision raycasts whenever the player is out of angle or range.</p>
+<h3>How does acoustic stealth or footstep radius work?</h3>
+<p>Sprinting emits a large circular noise radius around your character while crouching keeps it tiny. Any seeker inside that radius investigates the sound.</p>
+<h3>How can players hide reliably in Ghost Hostel?</h3>
+<p>Keep solid walls or pillars between yourself and the seeker’s flashlight cone, and avoid sprinting near blind corners.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=ghost-hostel&mode=play">👻 Play Ghost Hostel</a>
+  <a class="btn btn--mode" href="../condorcet-voting-paradox-social-choice-theory/">🗳️ Try Article #43: Voting Paradox</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
