@@ -1358,7 +1358,7 @@ function createWorld() {
    * in the profile) are the room's business again and stay out too (see applyRoom).
    */
   const STAGE = true;
-  const BOARD_STAGE = STAGE && /\/play(\/|$)/.test(location.pathname);
+  const BOARD_STAGE = STAGE && /\/play(\/|$)/.test(location.pathname) && !window.__chitplayCopsPage;
   let staged = false;
   let castHidden = BOARD_STAGE;   // hideCast(): on Android /play/ games, never flash the 4-player room on frame 0
   function stageTexture(size, paint) {
