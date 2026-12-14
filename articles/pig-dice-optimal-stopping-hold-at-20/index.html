@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>Pig Dice Game Math &amp; Optimal Stopping: Why Hold at 20 Works | ChitPlay</title>
+<meta name="description" content="Master the Pig dice game with exact Expected Value math ((20 - t)/6), Todd Neller & Clifton Presser's 2004 Markov optimal-play proof, and a live Pig EV Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/pig-dice-optimal-stopping-hold-at-20/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="Pig Dice Game Math &amp; Optimal Stopping: Why Hold at 20 Works">
+<meta property="og:description" content="Play a live Pig Dice Optimal-Stopping Lab with real-time Expected Value ((20-t)/6) against a Hold-at-20 AI.">
+<meta property="og:url" content="https://www.chitplay.com/articles/pig-dice-optimal-stopping-hold-at-20/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/pig.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(251,146,60,.14);border:1px solid rgba(251,146,60,.45);color:#fdba74;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(251,146,60,.14);color:#fed7aa;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.pg-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Pig Dice Game Math & Optimal Stopping: Why Hold at 20 Works","description":"Explore the mathematics of Pig Dice: why Hold at 20 maximizes single-turn Expected Value ((20-t)/6), Todd Neller & Clifton Presser's 2004 Markov Decision Process solution, and a live Pig Lab.","image":"https://www.chitplay.com/assets/gameplay/pig.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why is Hold at 20 the classic rule in the Pig dice game?","acceptedAnswer":{"@type":"Answer","text":"A non-1 roll averages 4 points (5/6 chance), while rolling a 1 loses your turn total t (1/6 chance). The expected gain (20 - t)/6 equals zero at t = 20, so rolling past 20 has negative expected value on a single turn."}},{"@type":"Question","name":"Who solved the optimal strategy for Pig Dice?","acceptedAnswer":{"@type":"Answer","text":"In 2004, Todd W. Neller and Clifton G.M. Presser published 'Optimal Play of the Dice Game Pig,' using Markov Decision Processes (MDPs) and value iteration to solve the 100-point game."}},{"@type":"Question","name":"Does Hold at 20 always beat every other strategy in Pig?","acceptedAnswer":{"@type":"Answer","text":"No. Neller and Presser showed that score-aware optimal Markov play beats a fixed Hold-at-20 player roughly 54% to 58% of the time by pushing harder when behind and holding earlier when leading."}},{"@type":"Question","name":"When should you roll past 20 in Pig Dice?","acceptedAnswer":{"@type":"Answer","text":"You should push past 20 when you are trailing far behind or when your opponent is within one turn (around 80+ points) of winning the race to 100."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Pig Dice & Optimal Stopping","item":"https://www.chitplay.com/articles/pig-dice-optimal-stopping-hold-at-20/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Pig Dice &amp; Optimal Stopping</nav>
+
+<h1>Pig Dice Game Math &amp; Optimal Stopping: Why “Hold at 20” Works</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>7 min read</span>
+</div>
+
+<p>In the classic jeopardy dice game <strong>Pig</strong>, the rules fit on a sticky note: roll a single six-sided die as many times as you like to build a turn total, or bank your points and pass. Roll a <strong>1</strong>, however, and your entire unbanked turn total vanishes to zero. First player to <strong>100</strong> wins.</p>
+
+<p>Beneath that simple tension sits a famous optimal-stopping equation: rolling again with turn total <em>t</em> has an expected gain of <strong>(20 − t) / 6</strong>—meaning <strong>20</strong> is the exact mathematical tipping point where risk overtakes reward. Watch the Expected Value meter flip live from positive to negative in our <strong>Pig Dice Optimal-Stopping Lab</strong> below.</p>
+
+<div id="pg-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#24150d,#0a0f1d);border:1.5px solid rgba(251,146,60,.48);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="pg-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('pg-logo');
+        const g = gameBySlug('pig');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#fdba74;text-transform:uppercase;letter-spacing:.06em;">🐷 Live Expected Value Lab (Race to 100)</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Pig Dice vs. “Hold at 20” Bot</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Watch <strong>Next-Roll EV</strong> turn negative as your Turn Total passes 20!</div>
+      </div>
+    </div>
+    <button id="pg-reset" type="button" class="pg-pill">↺ New Match</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;text-align:center;">
+    <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);">
+      <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:800;">You</div>
+      <div id="pg-you" style="font:900 26px system-ui,sans-serif;color:#4ade80;">0</div>
+    </div>
+    <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);">
+      <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:800;">Last Die</div>
+      <div id="pg-die" style="font:900 26px system-ui,sans-serif;color:#fde047;">—</div>
+    </div>
+    <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);">
+      <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:800;">Hold-20 AI</div>
+      <div id="pg-ai" style="font:900 26px system-ui,sans-serif;color:#fda4af;">0</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
+    <button id="pg-roll" type="button" class="btn btn--big" style="cursor:pointer;">🎲 Roll Die</button>
+    <button id="pg-hold" type="button" class="btn btn--mode" style="cursor:pointer;">🏦 Hold &amp; Bank (+0)</button>
+  </div>
+  <div id="pg-msg" style="text-align:center;font-size:13.5px;font-weight:700;color:#fde047;min-height:20px;margin-bottom:12px;">Your turn! Roll to build points, Hold to bank them safely.</div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+    <span>Turn Total: <strong id="pg-turn" style="color:#fff;">0</strong></span>
+    <span>Next-Roll EV: <strong id="pg-ev" style="color:#4ade80;">+3.33 pts</strong></span>
+    <a class="btn btn--mode" href="../../play/?game=pig&mode=play" target="_blank" rel="noopener">🐷 Play Full Pig Dice Game</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var you = 0, ai = 0, turn = 0, over = false, lock = false;
+  var youEl = document.getElementById('pg-you'), aiEl = document.getElementById('pg-ai'), dieEl = document.getElementById('pg-die');
+  var turnEl = document.getElementById('pg-turn'), evEl = document.getElementById('pg-ev'), msgEl = document.getElementById('pg-msg');
+  var rollBtn = document.getElementById('pg-roll'), holdBtn = document.getElementById('pg-hold'), resetBtn = document.getElementById('pg-reset');
+
+  function updateEV(){
+    var ev = (20 - turn) / 6;
+    evEl.textContent = (ev >= 0 ? '+' : '') + ev.toFixed(2) + ' pts';
+    evEl.style.color = ev >= 0 ? '#4ade80' : '#fda4af';
+    turnEl.textContent = turn;
+    holdBtn.textContent = '🏦 Hold & Bank (+' + turn + ')';
+    holdBtn.disabled = over || lock || turn === 0;
+    rollBtn.disabled = over || lock;
+  }
+
+  function aiTurn(){
+    if (over) return;
+    var aiTurnPts = 0;
+    function step(){
+      if (over) return;
+      var d = 1 + Math.floor(Math.random() * 6);
+      dieEl.textContent = d;
+      if (d === 1) {
+        msgEl.textContent = 'AI rolled a 1 and busted! Your turn.';
+        lock = false; updateEV(); return;
+      }
+      aiTurnPts += d;
+      if (ai + aiTurnPts >= 100 || aiTurnPts >= 20) {
+        ai += aiTurnPts;
+        aiEl.textContent = ai;
+        if (ai >= 100) { over = true; msgEl.textContent = 'Hold-20 AI wins ' + ai + '–' + you + '!'; lock = false; updateEV(); return; }
+        msgEl.textContent = 'AI banked +' + aiTurnPts + ' (total ' + ai + '). Your turn!';
+        lock = false; updateEV();
+      } else {
+        msgEl.textContent = 'AI rolled ' + d + ' (turn ' + aiTurnPts + ')…';
+        setTimeout(step, 380);
+      }
+    }
+    setTimeout(step, 380);
+  }
+
+  rollBtn.addEventListener('click', function(){
+    if (over || lock) return;
+    var d = 1 + Math.floor(Math.random() * 6);
+    dieEl.textContent = d;
+    if (d === 1) {
+      turn = 0; lock = true;
+      msgEl.textContent = 'Rolled 1! Turn wiped—AI rolling…';
+      updateEV();
+      aiTurn();
+    } else {
+      turn += d;
+      if (you + turn >= 100) {
+        you += turn; youEl.textContent = you; turn = 0; over = true;
+        msgEl.textContent = 'You win ' + you + '–' + ai + '!';
+      } else {
+        msgEl.textContent = turn >= 20 ? 'Turn at ' + turn + '—Next-Roll EV is now <= 0! Hold?' : 'Rolled ' + d + '! Keep rolling or Hold.';
+      }
+      updateEV();
+    }
+  });
+
+  holdBtn.addEventListener('click', function(){
+    if (over || lock || turn === 0) return;
+    you += turn; youEl.textContent = you;
+    var banked = turn; turn = 0;
+    if (you >= 100) { over = true; msgEl.textContent = 'You win ' + you + '–' + ai + '!'; updateEV(); return; }
+    lock = true;
+    msgEl.textContent = 'Banked +' + banked + '! Hold-20 AI rolling…';
+    updateEV();
+    aiTurn();
+  });
+
+  function reset(){
+    you = 0; ai = 0; turn = 0; over = false; lock = false;
+    youEl.textContent = '0'; aiEl.textContent = '0'; dieEl.textContent = '—';
+    msgEl.textContent = 'Your turn! Roll to build points, Hold to bank them safely.';
+    updateEV();
+  }
+  resetBtn.addEventListener('click', reset);
+  reset();
+})();
+</script>
+
+<h2>The Proof Behind “Hold at 20”</h2>
+<p>Suppose your current turn total is <em>t</em>. Five out of six sides on a fair die (<code>2, 3, 4, 5, 6</code>) keep your turn alive and add an average of <code>(2+3+4+5+6)/5 = 4</code> points. One out of six sides (<code>1</code>) wipes out everything you’ve built (<code>−t</code>). Therefore, your expected net change on the next roll is:</p>
+<p><code>Expected Change = (5/6 × 4) + (1/6 × −t) = (20 − t) / 6</code></p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Current Turn Total (t)</th><th>Next-Roll Expected Value</th><th>Single-Turn Verdict</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>0 pts</strong></td><td><strong>+3.33 pts</strong></td><td>Always roll—zero downside.</td></tr>
+    <tr><td><strong>10 pts</strong></td><td><strong>+1.67 pts</strong></td><td>Roll—expected gain comfortably outweighs bust risk.</td></tr>
+    <tr><td><strong>20 pts</strong></td><td><strong>0.00 pts</strong></td><td>Exact break-even threshold (Hold at 20).</td></tr>
+    <tr><td><strong>25 pts</strong></td><td><strong>−0.83 pts</strong></td><td>Negative EV—Hold unless trailing late in the race.</td></tr>
+  </tbody>
+</table>
+
+<h2>Neller &amp; Presser (2004): Why Score-Aware Play Beats “Hold at 20”</h2>
+<p>Maximizing expected points on <em>one turn</em> is not the same as maximizing your chance to win a 100-point race. In <strong>2004</strong>, computer scientists <strong>Todd W. Neller and Clifton G.M. Presser</strong> published <em>“Optimal Play of the Dice Game Pig,”</em> modeling every score state <code>(yourScore, oppScore, turnTotal)</code> as a <strong>Markov Decision Process (MDP)</strong>.</p>
+<p>Their solution proved that an optimal score-aware player defeats a fixed Hold-at-20 player <strong>54% to 58% of the time</strong>:</p>
+<ul>
+  <li><strong>When Trailing Late (e.g., Opponent at 85+):</strong> Abandon Hold at 20. If you bank 20 and pass, your opponent is likely to close out the game next turn—so keep rolling past 25 or 30 to steal the win.</li>
+  <li><strong>When Leading Safely (e.g., You at 90, Opponent at 60):</strong> Hold early (even at 10–12 points) to avoid gifting a bust turn and lock in the finish cleanly.</li>
+</ul>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/pig.jpg" alt="ChitPlay Pig dice game score race and roll interface" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Pig Dice pits your risk tolerance against opponents in a fast race to 100.</figcaption>
+</figure>
+
+<h2>Loss Aversion &amp; Real-World Optimal Stopping</h2>
+<p>Beyond dice tables, Pig is one of the cleanest classrooms for behavioral economics. Psychologists Daniel Kahneman and Amos Tversky showed that humans feel losses roughly twice as strongly as equivalent gains—a bias called <strong>loss aversion</strong>. Because rolling a <code>1</code> wipes out your entire turn total, most beginners hold far too early (at 10 or 12 points), leaving huge expected value on the table.</p>
+<p>Conversely, once a streak hits 18 or 19, overconfidence (“hot-hand fallacy”) tempts players to keep rolling past 25 even when the math turns negative. Practicing in a live Expected Value lab trains your brain to separate emotional streak-chasing from clean, score-aware decision making—helping you convert narrow first-turn edges into consistent 100-point victories.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>Why is Hold at 20 the classic rule in the Pig dice game?</h3>
+<p>Because the expected net gain of another roll is <code>(20 − t) / 6</code>, which equals zero at <code>t = 20</code> and turns negative above 20.</p>
+<h3>Who solved the optimal strategy for Pig Dice?</h3>
+<p>Todd W. Neller and Clifton G.M. Presser (2004) solved optimal Pig play using Markov Decision Processes and dynamic programming.</p>
+<h3>Does Hold at 20 always beat every other strategy in Pig?</h3>
+<p>No—score-aware optimal play beats fixed Hold-at-20 roughly 54%–58% of the time by adapting thresholds to both players’ scores.</p>
+<h3>When should you roll past 20 in Pig Dice?</h3>
+<p>Push past 20 when you are far behind or when your opponent sits within one turn (~80+ points) of reaching 100.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=pig&mode=play">🐷 Play Full Pig Dice Now</a>
+  <a class="btn btn--mode" href="../hamiltonian-cycle-snake-strategy/">🐍 Try Article #16: Snake Graph Theory</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
