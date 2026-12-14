@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chitplay-web-v20261205';
+const CACHE_NAME = 'chitplay-web-v20261214';
 const SHELL_ASSETS = [
   './',
   './assets/icon-192.png',
