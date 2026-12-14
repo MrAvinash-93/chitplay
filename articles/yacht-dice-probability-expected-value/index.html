@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7139397930159559">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7139397930159559" crossorigin="anonymous"></script>
+<title>The Math of Yacht &amp; Yahtzee: Dice Probability, Expected Value &amp; the 63 Bonus | ChitPlay</title>
+<meta name="description" content="Explore 5-dice probability in Yacht & Yahtzee: 7,776 outcomes, 1/1,296 single-roll Yacht odds, 4.6% 3-roll odds, the 63-point Upper Bonus, and test a live 5-Dice Lab.">
+<link rel="canonical" href="https://www.chitplay.com/articles/yacht-dice-probability-expected-value/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ChitPlay">
+<meta property="og:title" content="The Math of Yacht &amp; Yahtzee: Dice Probability, Expected Value &amp; the 63 Bonus">
+<meta property="og:description" content="Roll and hold 5 dice in a live Probability Lab and see how Expected Value and the 63-point Upper Section rule separate lucky rolls from winning strategy.">
+<meta property="og:url" content="https://www.chitplay.com/articles/yacht-dice-probability-expected-value/">
+<meta property="og:image" content="https://www.chitplay.com/assets/gameplay/yacht.jpg">
+<link rel="icon" href="../../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/game-guide.css?v=20261205-1230">
+<style>
+.art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+.art-cat{padding:4px 12px;border-radius:999px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);color:#fde047;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.art-table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;border-radius:12px;overflow:hidden}
+.art-table th,.art-table td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
+.art-table th{background:rgba(251,191,36,.12);color:#fef08a;font-weight:800}
+.art-table tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+.art-figure{margin:20px 0;text-align:center}
+.art-figure img{max-width:100%;height:auto;border-radius:16px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.art-figure figcaption{margin-top:8px;font-size:13px;color:#a8a29e}
+.yt-pill{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2e8f0;font:700 12px system-ui,sans-serif;cursor:pointer}
+.yt-dice{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;max-width:350px;margin:0 auto 14px}
+.yt-die{height:62px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:linear-gradient(155deg,#1e293b,#0f172a);color:#fff;font:900 26px system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;transition:transform .08s ease,border-color .15s ease}
+.yt-die:active{transform:scale(.94)}
+.yt-die.is-held{border-color:#fbbf24;background:linear-gradient(155deg,#422006,#1e1b0a);color:#fde047}
+.yt-die span{font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-top:2px;color:#94a3b8}
+.yt-die.is-held span{color:#fde047}
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"The Math of Yacht & Yahtzee: Dice Probability, Expected Value & the 63 Bonus","description":"Explore 5-dice combinatorics in Yacht and Yahtzee: 7,776 total rolls, 1/1,296 single-roll Yacht odds, 4.6% 3-roll odds, Upper Section 63-point bonus math, and a live 5-Dice Lab.","image":"https://www.chitplay.com/assets/gameplay/yacht.jpg","author":{"@type":"Person","name":"Avinash"},"publisher":{"@type":"Organization","name":"ChitPlay","url":"https://www.chitplay.com/"},"datePublished":"2026-12-14","dateModified":"2026-12-14","articleSection":"Logic & Strategy Science"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What are the odds of rolling a Yacht (5 of a kind) in one roll?","acceptedAnswer":{"@type":"Answer","text":"Out of 7,776 ordered outcomes (6^5) on five six-sided dice, 6 outcomes produce five matching dice, giving a probability of 6/7,776 = 1/1,296 (about 0.077%)."}},{"@type":"Question","name":"What are the odds of rolling a Yacht using all three rolls?","acceptedAnswer":{"@type":"Answer","text":"When holding matching dice optimally across up to three rolls in a turn, the probability of completing a Yacht (5 of a kind) is approximately 4.6%, or roughly 1 in 22 turns."}},{"@type":"Question","name":"Why is the Upper Section bonus target set at 63 points?","acceptedAnswer":{"@type":"Answer","text":"63 equals rolling exactly three of every number from 1 through 6: (3x1) + (3x2) + (3x3) + (3x4) + (3x5) + (3x6) = 63. Reaching 63 or higher awards a +35 point bonus."}},{"@type":"Question","name":"What is Expected Value (EV) in Yacht strategy?","acceptedAnswer":{"@type":"Answer","text":"Expected Value multiplies each possible outcome's points by its probability. Smart players compare EV before deciding whether to chase a risky Large Straight or lock in a safe Full House or Upper Section score."}}]},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ChitPlay","item":"https://www.chitplay.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.chitplay.com/articles/"},{"@type":"ListItem","position":3,"name":"Yacht & Dice Probability","item":"https://www.chitplay.com/articles/yacht-dice-probability-expected-value/"}]}]</script>
+</head>
+<body class="game-guide">
+<main id="content" class="guide">
+<div class="guide-topbar"><a href="../../" style="display:inline-block"><img src="../../assets/logo.webp" alt="ChitPlay" width="150" height="26" style="display:block"></a><div class="guide-topbar__links"><a href="../../">🏠 Home</a><a href="../../games/">🎮 All Games</a><a href="../">📖 Guides</a></div></div>
+
+<nav aria-label="Breadcrumb"><a href="../../">ChitPlay</a> › <a href="../">Guides</a> › Logic &amp; Strategy Science › Yacht &amp; Dice Probability</nav>
+
+<h1>The Math of Yacht &amp; Yahtzee: Dice Probability, Expected Value &amp; the 63-Point Bonus</h1>
+<div class="art-meta">
+  <span class="art-cat">Logic &amp; Strategy Science</span>
+  <span>Updated Dec 14, 2026</span>
+  <span>·</span>
+  <span>7 min read</span>
+</div>
+
+<p>Rolling five dice feels like pure luck until you look at the numbers underneath. Every throw of five six-sided dice produces one of <strong>7,776 ordered outcomes (6⁵)</strong>—and deciding which dice to lock between rolls is one of the cleanest real-world playgrounds for <strong>probability and Expected Value (EV)</strong>.</p>
+
+<p>On a single roll, five of a kind (a <strong>Yacht</strong>) happens only <strong>1 in 1,296 times (~0.08%)</strong>. Yet across three rolls with smart holding, those odds jump nearly sixty-fold to <strong>~4.6% (about 1 in 22 turns)</strong>. Test how holding dice changes your hand live in the <strong>5-Dice Probability Lab</strong> below.</p>
+
+<div id="yt-widget" style="margin:20px 0;padding:20px;border-radius:18px;background:linear-gradient(160deg,#241c0d,#0b101d);border:1.5px solid rgba(251,191,36,.48);box-shadow:0 14px 34px rgba(0,0,0,.38);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="yt-logo" style="display:inline-flex;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;"></span>
+      <script type="module">
+        import { logoSvg } from '../../src/arcade/logo.js';
+        import { gameBySlug } from '../../src/arcade/catalog.js';
+        const el = document.getElementById('yt-logo');
+        const g = gameBySlug('yacht');
+        if (el && g) el.innerHTML = logoSvg(g, 64);
+      </script>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#fde047;text-transform:uppercase;letter-spacing:.06em;">🎲 Live 5-Dice Probability Lab</div>
+        <h3 style="margin:2px 0 2px;font-size:18px;color:#fff;">Roll, Hold &amp; Evaluate Expected Hands</h3>
+        <div style="font-size:13px;color:#cbd5e1;">Tap dice to <strong>HOLD</strong> between rolls (3 rolls per turn)</div>
+      </div>
+    </div>
+    <button id="yt-new" type="button" class="yt-pill">↺ New Turn</button>
+  </div>
+
+  <div id="yt-dice" class="yt-dice"></div>
+
+  <div style="text-align:center;margin-bottom:12px;">
+    <button id="yt-roll" type="button" class="btn btn--big" style="cursor:pointer;">🎲 Roll Dice (3 Left)</button>
+  </div>
+
+  <div style="padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13.5px;">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-bottom:8px;">
+      <span>Best Hand Now: <strong id="yt-best" style="color:#4ade80;">—</strong></span>
+      <span>Dice Sum (Chance): <strong id="yt-sum" style="color:#fff;">—</strong></span>
+      <span>Yacht Odds (Next Roll): <strong id="yt-odds" style="color:#fde047;">0.08%</strong></span>
+    </div>
+    <div style="margin-top:8px;">
+      <a class="btn btn--mode" href="../../play/?game=yacht&mode=play" target="_blank" rel="noopener">🎲 Play Full Yacht Dice Game</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var vals = [1,2,3,4,5], held = [false,false,false,false,false], rollsLeft = 3;
+  var diceEl = document.getElementById('yt-dice');
+  var rollBtn = document.getElementById('yt-roll');
+  var newBtn = document.getElementById('yt-new');
+  var bestEl = document.getElementById('yt-best');
+  var sumEl = document.getElementById('yt-sum');
+  var oddsEl = document.getElementById('yt-odds');
+
+  function evaluate(){
+    var counts = [0,0,0,0,0,0,0], sum = 0;
+    vals.forEach(function(v){ counts[v]++; sum += v; });
+    var maxC = Math.max.apply(null, counts);
+    var pairs = counts.filter(function(c){ return c === 2; }).length;
+    var has3 = counts.indexOf(3) !== -1;
+    var uniq = vals.slice().sort().filter(function(v,i,a){ return i===0 || v!==a[i-1]; }).join('');
+    var best = 'Chance (' + sum + ' pts)';
+    if (maxC === 5) best = 'YACHT! (50 pts)';
+    else if (uniq === '12345' || uniq === '23456') best = 'Large Straight (40 pts)';
+    else if (/1234|2345|3456/.test(uniq)) best = 'Small Straight (30 pts)';
+    else if (has3 && pairs === 1) best = 'Full House (25 pts)';
+    else if (maxC === 4) best = '4 of a Kind (' + sum + ' pts)';
+    else if (maxC === 3) best = '3 of a Kind (' + sum + ' pts)';
+
+    bestEl.textContent = rollsLeft === 3 ? 'Roll to start' : best;
+    sumEl.textContent = rollsLeft === 3 ? '—' : sum;
+
+    // Odds of hitting Yacht on the next single roll given currently held dice
+    var heldVals = vals.filter(function(_, i){ return held[i]; });
+    var pct = '0.08%';
+    if (heldVals.length === 0) pct = '0.08% (1/1,296)';
+    else {
+      var allSame = heldVals.every(function(v){ return v === heldVals[0]; });
+      if (!allSame) pct = '0.00% (Mismatch held)';
+      else {
+        var need = 5 - heldVals.length;
+        var prob = Math.pow(1/6, need) * 100;
+        pct = need === 0 ? '100% (YACHT!)' : prob.toFixed(2) + '% (1/' + Math.pow(6, need) + ')';
+      }
+    }
+    oddsEl.textContent = pct;
+  }
+
+  function render(){
+    diceEl.innerHTML = '';
+    for (var i = 0; i < 5; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'yt-die' + (held[i] ? ' is-held' : '');
+      b.innerHTML = (rollsLeft === 3 ? '?' : vals[i]) + '<span>' + (held[i] ? 'HELD' : 'TAP') + '</span>';
+      (function(idx){
+        b.addEventListener('click', function(){
+          if (rollsLeft === 3 || rollsLeft === 0) return;
+          held[idx] = !held[idx];
+          render();
+          evaluate();
+        });
+      })(i);
+      diceEl.appendChild(b);
+    }
+    rollBtn.disabled = rollsLeft <= 0;
+    rollBtn.textContent = rollsLeft > 0 ? '🎲 Roll Dice (' + rollsLeft + ' Left)' : 'Turn Complete (Reset Above)';
+  }
+
+  function roll(){
+    if (rollsLeft <= 0) return;
+    for (var i = 0; i < 5; i++) {
+      if (!held[i] || rollsLeft === 3) vals[i] = 1 + Math.floor(Math.random() * 6);
+    }
+    rollsLeft--;
+    render();
+    evaluate();
+  }
+
+  function reset(){
+    vals = [1,2,3,4,5]; held = [false,false,false,false,false]; rollsLeft = 3;
+    render();
+    evaluate();
+  }
+
+  rollBtn.addEventListener('click', roll);
+  newBtn.addEventListener('click', reset);
+  reset();
+})();
+</script>
+
+<h2>Exact 5-Dice Probabilities Every Yacht Player Should Know</h2>
+<p>Because each die is independent, the math behind Yacht and Yahtzee is exact. Out of <strong>7,776 ordered ways</strong> five dice can land, here are the true single-roll vs. 3-roll odds:</p>
+
+<table class="art-table">
+  <thead>
+    <tr><th>Target Hand</th><th>Single-Roll Odds</th><th>3-Roll Optimal Odds</th><th>Strategic Takeaway</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Yacht (5 of a Kind)</strong></td><td>1 in 1,296 (~0.08%)</td><td>~4.6% (~1 in 22)</td><td>Never chase from 1 matching die unless late in the game.</td></tr>
+    <tr><td><strong>Large Straight (5 in a row)</strong></td><td>240 in 7,776 (~3.09%)</td><td>~26% (with 4-card hold)</td><td>Hold <code>2-3-4-5</code> (open-ended) whenever possible for double outs (1 or 6).</td></tr>
+    <tr><td><strong>Full House (3 + 2)</strong></td><td>300 in 7,776 (~3.86%)</td><td>~36%+</td><td>Safe 25-point anchor when 4-of-a-kind misses on roll 2.</td></tr>
+    <tr><td><strong>4 of a Kind</strong></td><td>150 in 7,776 (~1.93%)</td><td>~28%</td><td>High-value flexible slot when holding triples of 4s, 5s, or 6s.</td></tr>
+  </tbody>
+</table>
+
+<h2>Why the 63-Point Upper Bonus Decides Most Matches</h2>
+<p>In standard Yahtzee/Yacht scoring, reaching <strong>63 points</strong> across Aces through Sixes unlocks a massive <strong>+35 bonus</strong>. Why 63? Because <strong>3×1 + 3×2 + 3×3 + 3×4 + 3×5 + 3×6 = 63</strong>—meaning you need an average of three matching dice in each upper category.</p>
+<p>Smart players use <strong>Expected Value</strong> to protect that bonus. Rolling four <code>6s</code> (+6 above par) gives you breathing room to dump a bad turn into <code>1s</code> without losing the +35 bonus. Conversely, scoring only two <code>5s</code> puts you <code>-5</code> behind pace, forcing you to recover elsewhere.</p>
+
+<h2>Expected Value (EV): Should You Hold a Pair or Go for a Straight?</h2>
+<p>Suppose on Roll 1 you get <code>2, 3, 4, 5, 5</code>. You face a classic Expected Value fork:</p>
+<ul>
+  <li><strong>Option A — Hold <code>2-3-4-5</code> (Open-Ended Straight Draw):</strong> You have 2 rolls left to hit either a <code>1</code> or a <code>6</code> on one die (<code>2/6 = 33.3%</code> per roll, ~55.6% across two rolls) for a <strong>40-point Large Straight</strong>—giving an EV above 22 points plus a guaranteed 30-point Small Straight already locked!</li>
+  <li><strong>Option B — Hold <code>5-5</code> (Pair of Fives):</strong> Chasing 5s helps your Upper Bonus, but leaves your Large Straight empty. Almost always, locking the 30-point Small Straight with an open-ended 40-point draw wins on EV.</li>
+</ul>
+
+<figure class="art-figure">
+  <img src="../../assets/gameplay/yacht.jpg" alt="ChitPlay Yacht 5-dice scorecard and roll interface" width="800" height="450" loading="lazy">
+  <figcaption>ChitPlay’s Yacht combines clean 5-dice rolling with instant category scoring to sharpen probability intuition.</figcaption>
+</figure>
+
+<h2>When to Take a Zero: Smart Dumping Strategy</h2>
+<p>Even with optimal Expected Value, roughly one in every few games hands you a stubborn final roll that misses every open high-value category. Rather than panicking and ruining your <code>Chance</code> or <code>Four of a Kind</code> slot with a low 14-point total, experienced players sacrifice <strong>Aces (1s)</strong> or <strong>Twos (2s)</strong> first—losing at most 3 to 6 points against the 63-point par.</p>
+<p>Only take a zero in the <strong>Yacht (50 pts)</strong> box near the final three turns if your Upper Section bonus is already locked and the remaining odds of hitting five-of-a-kind drop below 5%.</p>
+
+<h2>Frequently Asked Questions</h2>
+<h3>What are the odds of rolling a Yacht (5 of a kind) in one roll?</h3>
+<p>Out of 7,776 ordered outcomes (6⁵), 6 combinations match all five dice—giving <strong>6 / 7,776 = 1 / 1,296 (~0.08%)</strong>.</p>
+<h3>What are the odds of rolling a Yacht using all three rolls?</h3>
+<p>Assuming optimal holding across three rolls, the probability of completing five of a kind is roughly <strong>4.6%</strong> (around 1 in 22 turns).</p>
+<h3>Why is the Upper Section bonus target set at 63 points?</h3>
+<p>63 is the exact sum of three of each face from 1 to 6: <code>3+6+9+12+15+18 = 63</code>. Hitting 63+ awards +35 bonus points.</p>
+<h3>What is Expected Value (EV) in Yacht strategy?</h3>
+<p>Expected Value multiplies each outcome’s points by its probability, helping you choose between safe upper-section points and higher-risk combinations like a Large Straight.</p>
+
+<div class="guide__actions" style="margin-top:24px;">
+  <a class="btn btn--big" href="../../play/?game=yacht&mode=play">🎲 Play Yacht Now</a>
+  <a class="btn btn--mode" href="../connect-4-strategy-parity-traps/">🔴 Try Article #8: Connect 4 Strategy</a>
+  <a class="btn btn--mode" href="../">📖 All Guides</a>
+</div>
+
+<footer style="margin-top:34px;padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1;line-height:1.6;">
+  <div style="font-weight:800;color:#fff;margin-bottom:4px;">About This Guide &amp; Editorial Standards</div>
+  <div>Written by <strong>Avinash</strong> for <strong>ChitPlay</strong>. All benchmarks and cognitive principles are grounded in published psychology, computer science, and human-factors research, paired with browser-based interactive experiments for hands-on testing.</div>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;">
+    <a href="../../about/" style="color:#7dd3fc;">About ChitPlay</a>
+    <a href="../../privacy/" style="color:#7dd3fc;">Privacy Policy</a>
+    <a href="../../terms/" style="color:#7dd3fc;">Terms of Use</a>
+    <a href="../../contact/" style="color:#7dd3fc;">Contact</a>
+  </div>
+</footer>
+</main>
+</body>
+</html>
