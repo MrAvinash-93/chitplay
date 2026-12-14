@@ -13,7 +13,6 @@ const FILES = {
   'super-over': ['./views/super-over.js', 'default'],
   'tunnel-race': ['./views/tunnel-race.js', 'default'],
   'flying-chit': ['./views/flying-chit.js', 'default'],
-  'ship-fight': ['./views/ship-fight.js', 'default'],
   'backyard-rally': ['./views/backyard-rally.js', 'default'],
   'hungry-snake': ['./views/hungry-snake.js', 'default'],
   'road-dash': ['./views/road-dash.js', 'default'],
