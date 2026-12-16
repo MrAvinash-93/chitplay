@@ -20,6 +20,27 @@
 <nav aria-label="Breadcrumb"><a href="../">ChitPlay</a> › Guides</nav>
 <h1>ChitPlay Game Guides &amp; Play Ideas</h1>
 <p>Explore curated guides, rules, science experiments, and multiplayer tips for playing 47 free 3D, board, card, and party games.</p>
+<div style="margin:14px 0 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+  <input id="art-search" type="search" placeholder="🔍 Search 67 guides (e.g. Ludo, Cricket, Chess, Reaction, Physics)..." aria-label="Search guides" style="flex:1;min-width:220px;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(253,224,71,.35);background:#15131b;color:#fafaf9;font:600 14px system-ui,sans-serif;">
+  <span id="art-count" style="font-size:13px;color:#d6d3d1;font-weight:700;">67 guides</span>
+</div>
+<script>
+(function(){
+  var inp = document.getElementById('art-search'), cnt = document.getElementById('art-count');
+  if (!inp) return;
+  var items = Array.prototype.slice.call(document.querySelectorAll('main.guide ul.ways li'));
+  cnt.textContent = items.length + ' guides';
+  inp.addEventListener('input', function(){
+    var q = inp.value.trim().toLowerCase(), shown = 0;
+    items.forEach(function(li){
+      var ok = !q || li.textContent.toLowerCase().indexOf(q) !== -1;
+      li.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    cnt.textContent = shown + ' / ' + items.length + ' guides';
+  });
+})();
+</script>
 <h2>Brain, Science &amp; Interactive Experiments</h2>
 <ul class="ways">
 <li><a href="./social-penetration-theory-self-disclosure-party-games/">Social Penetration Theory &amp; Self-Disclosure: Why Question-and-Dare Games Build Trust Fast</a> — <span>Brain &amp; Attention Science • Live Onion-Model Prompt Lab (Truth or Dare)</span></li>
