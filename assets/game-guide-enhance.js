@@ -129,13 +129,41 @@ function enhanceArticleGameLinks() {
       const sBtn = hero.querySelector('.art-share-btn');
       if (sBtn) {
         sBtn.addEventListener('click', async () => {
-          const shareData = { title: g.name + ' on ChitPlay', text: 'Think you can beat me at ' + g.name + '? Play free in your browser:', url: window.location.href };
+          const u = new URL(window.location.href);
+          u.searchParams.set('ref', 'challenge');
+          const shareData = { title: g.name + ' on ChitPlay', text: 'Think you can beat me at ' + g.name + '? Play free in your browser:', url: u.toString() };
           if (navigator.share) { try { await navigator.share(shareData); return; } catch {} }
           try { await navigator.clipboard.writeText(shareData.text + ' ' + shareData.url); sBtn.textContent = '✅ Link Copied!'; setTimeout(() => { sBtn.textContent = '🔗 Challenge'; }, 2000); } catch {}
         });
       }
     }
   }
+}
+
+function initResponsiveGuideHeader() {
+  const topbar = document.querySelector('.guide-topbar');
+  const links = topbar?.querySelector('.guide-topbar__links');
+  if (!topbar || !links || topbar.querySelector('.guide-menu-btn')) return;
+  if (!links.id) links.id = 'guide-nav-drawer';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'guide-menu-btn';
+  btn.setAttribute('aria-label', 'Open navigation menu');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', links.id);
+  btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
+  topbar.appendChild(btn);
+  const setOpen = (open) => {
+    links.classList.toggle('is-open', open);
+    btn.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!links.classList.contains('is-open')); });
+  links.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('click', (e) => { if (links.classList.contains('is-open') && !topbar.contains(e.target)) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && links.classList.contains('is-open')) setOpen(false); });
+  window.addEventListener('resize', () => { if (window.innerWidth >= 680 && links.classList.contains('is-open')) setOpen(false); });
 }
 
 function addRetentionBarsAndShelf() {
@@ -145,6 +173,44 @@ function addRetentionBarsAndShelf() {
   if (!isArticle && !isGame) return;
   const main = document.querySelector('main.guide');
   if (!main) return;
+
+  // 0a. Challenge Mode banner if opened via ?ref=challenge
+  if (new URLSearchParams(window.location.search).get('ref') === 'challenge' && !main.querySelector('.challenge-banner')) {
+    const h1 = main.querySelector('h1');
+    if (h1) {
+      const cb = document.createElement('div');
+      cb.className = 'challenge-banner';
+      cb.textContent = '🔥 Friend Challenge Mode! Try the live game below and see if you can beat their score.';
+      h1.insertAdjacentElement('afterend', cb);
+    }
+  }
+
+  // 0b. LIVE LAB badge on interactive article widgets
+  const widget = main.querySelector('[id$="-widget"]');
+  if (widget && !widget.querySelector('.live-lab-badge')) {
+    const badge = document.createElement('div');
+    badge.className = 'live-lab-badge';
+    badge.textContent = 'LIVE INTERACTIVE LAB';
+    widget.prepend(badge);
+  }
+
+  // 0c. Quick Jump bar on long articles
+  const h2s = Array.prototype.slice.call(main.querySelectorAll('h2'));
+  if (isArticle && h2s.length >= 3 && !main.querySelector('.quick-jump-bar')) {
+    const anchorTarget = main.querySelector('.art-meta') || main.querySelector('h1');
+    if (anchorTarget) {
+      const qb = document.createElement('div');
+      qb.className = 'quick-jump-bar';
+      h2s.slice(0, 3).forEach((h, i) => {
+        if (!h.id) h.id = 'sec-' + (i + 1);
+        const a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = '⚡ ' + h.textContent.replace(/^[\d.\s]+/, '').slice(0, 28);
+        qb.appendChild(a);
+      });
+      anchorTarget.insertAdjacentElement('afterend', qb);
+    }
+  }
 
   // 1. Reading progress bar
   if (isArticle && !document.querySelector('.read-progress')) {
@@ -225,6 +291,7 @@ function addRetentionBarsAndShelf() {
   }
 }
 
+initResponsiveGuideHeader();
 upgradeGuideHead();
 upgradeMoreGames();
 upgradeCatalogCards();

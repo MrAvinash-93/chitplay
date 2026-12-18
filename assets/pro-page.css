@@ -31,12 +31,12 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
+  gap: 10px;
+  flex-wrap: nowrap;
+  padding: 10px 14px;
   margin-bottom: 22px;
   border-radius: 18px;
-  background: rgba(16, 14, 21, 0.88);
+  background: rgba(16, 14, 21, 0.92);
   border: 1px solid rgba(253, 224, 71, 0.22);
   backdrop-filter: blur(14px);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
@@ -49,6 +49,8 @@ html, body {
   color: #fff;
   font-weight: 900;
   font-size: 18px;
+  flex: none;
+  white-space: nowrap;
 }
 .pro-brand img {
   width: 36px;
@@ -59,32 +61,59 @@ html, body {
 .pro-nav {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 .pro-nav a {
   color: #e7e5e4;
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 6px 10px;
+  padding: 6px 9px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 .pro-nav a:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--pro-gold);
 }
+.pro-top__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
 .pro-cta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 8px 13px;
   border-radius: 999px;
   background: linear-gradient(135deg, #fde047, #f59e0b);
   color: #1c1002 !important;
   font-weight: 900;
   font-size: 13px;
   text-decoration: none;
+  white-space: nowrap;
+  flex: none;
+}
+.pro-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pro-gold);
+  cursor: pointer;
+  flex: none;
+}
+.pro-menu-btn.is-open {
+  background: rgba(253, 224, 71, 0.16);
+  border-color: rgba(253, 224, 71, 0.7);
 }
 .pro-card {
   padding: clamp(20px, 4vw, 34px);
@@ -133,19 +162,39 @@ html, body {
   gap: 14px;
   flex-wrap: wrap;
 }
-@media (max-width: 639px) {
-  .pro-top { top: 6px; padding: 8px 12px; gap: 8px; }
-  .pro-brand img { width: 34px; height: 34px; }
-  .pro-brand span { display: none; }
-  .pro-cta { padding: 6px 11px; font-size: 12px; }
+@media (max-width: 859px) {
+  .pro-top { top: 6px; padding: 8px 12px; gap: 8px; flex-wrap: nowrap; }
+  .pro-menu-btn { display: inline-flex; }
   .pro-nav {
-    order: 3;
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(16, 14, 21, 0.98);
+    border: 1px solid rgba(253, 224, 71, 0.32);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(14px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
-  .pro-nav::-webkit-scrollbar { display: none; }
-  .pro-nav a { flex: none; font-size: 12px; padding: 5px 10px; background: rgba(255, 255, 255, 0.06); }
+  .pro-nav.is-open { display: grid; }
+  .pro-nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+@media (max-width: 639px) {
+  .pro-brand img { width: 34px; height: 34px; }
+  .pro-cta { padding: 6px 11px; font-size: 12px; }
+  .pro-menu-btn { width: 34px; height: 34px; }
+  input, select, textarea { font-size: 16px; }
 }

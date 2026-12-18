@@ -271,6 +271,37 @@ function renderApp() {
   window.addEventListener('focus', syncCpPill);
   window.addEventListener('storage', syncCpPill);
 
+  const navLinks = el('nav', { id: 'cw-nav-drawer', class: 'cw-nav-links', 'aria-label': 'Sections' }, [
+    el('a', { href: '#trending' }, ['🔥 Hot']),
+    el('a', { href: '#all-games' }, ['🎮 Games']),
+    el('a', { href: './articles/' }, ['📖 Guides']),
+    el('a', { href: './android/' }, ['📱 App']),
+    el('a', { href: '#cpf-ecosystem', style: 'display:inline-flex;align-items:center;gap:5px;' }, [cpfMiniImg(16), 'CPF']),
+    el('a', { href: './about/' }, ['ℹ️ About']),
+  ]);
+
+  const menuBtn = el('button', {
+    type: 'button',
+    class: 'cw-menu-btn',
+    'aria-label': 'Open navigation menu',
+    'aria-expanded': 'false',
+    'aria-controls': 'cw-nav-drawer',
+    html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
+  });
+
+  const setMenuOpen = (open) => {
+    navLinks.classList.toggle('is-open', open);
+    menuBtn.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuBtn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  };
+
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setMenuOpen(!navLinks.classList.contains('is-open'));
+  });
+  navLinks.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenuOpen(false)));
+
   const top = el('header', { class: 'cw-top' }, [
     el('a', { class: 'cw-brand', href: './' }, [
       el('img', { src: './assets/icon-192.png', alt: 'ChitPlay Logo' }),
@@ -279,13 +310,7 @@ function renderApp() {
         el('small', {}, [`${ALL_GAMES.length} Free AI Games · PC, Tablet & Mobile`]),
       ]),
     ]),
-    el('nav', { class: 'cw-nav-links', 'aria-label': 'Sections' }, [
-      el('a', { href: '#trending' }, ['🔥 Hot']),
-      el('a', { href: '#all-games' }, ['🎮 Games']),
-      el('a', { href: './android/' }, ['📱 App']),
-      el('a', { href: '#cpf-ecosystem', style: 'display:inline-flex;align-items:center;gap:5px;' }, [cpfMiniImg(16), 'CPF']),
-      el('a', { href: './about/' }, ['ℹ️ About']),
-    ]),
+    navLinks,
     el('div', { class: 'cw-top__right' }, [
       cpBtn,
       el('a', {
@@ -295,8 +320,19 @@ function renderApp() {
         rel: 'noopener noreferrer',
       }, ['📲 App']),
       profBtn,
+      menuBtn,
     ]),
   ]);
+
+  document.addEventListener('click', (e) => {
+    if (navLinks.classList.contains('is-open') && !top.contains(e.target)) setMenuOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navLinks.classList.contains('is-open')) setMenuOpen(false);
+  });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 900 && navLinks.classList.contains('is-open')) setMenuOpen(false);
+  });
 
   const champions = AI_BOTS.filter(b => b?.photo).slice(0, 5);
 
