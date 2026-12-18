@@ -68,6 +68,7 @@
 </div>
 <script>
 (function(){
+  function init(){
   var inp = document.getElementById('gm-search'), cnt = document.getElementById('gm-cnt'), rand = document.getElementById('gm-rand');
   if (!inp) return;
   var cards = Array.prototype.slice.call(document.querySelectorAll('.cards .card'));
@@ -88,6 +89,9 @@
       if (a) window.location.href = a.getAttribute('href');
     });
   }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 <h2>Arcade games (3D, on the TV)</h2>

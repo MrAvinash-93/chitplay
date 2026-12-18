@@ -35,6 +35,7 @@
 </div>
 <script>
 (function(){
+  function init(){
   var inp = document.getElementById('art-search'), cnt = document.getElementById('art-count'), randBtn = document.getElementById('art-rand');
   var pills = Array.prototype.slice.call(document.querySelectorAll('#art-cats .art-cat-pill'));
   if (!inp) return;
@@ -80,6 +81,9 @@
     });
   }
   apply();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 <h2>Brain, Science &amp; Interactive Experiments</h2>
