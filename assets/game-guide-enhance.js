@@ -1,4 +1,4 @@
-import { gameBySlug } from '../src/arcade/catalog.js';
+import { VIDEO_GAMES, GAMES, gameBySlug } from '../src/arcade/catalog.js';
 import { logoSvg } from '../src/arcade/logo.js';
 
 function upgradeGuideHead() {
@@ -123,9 +123,105 @@ function enhanceArticleGameLinks() {
           <div class="art-play-hero__title">${g.name} — Instant 3D &amp; AI Match</div>
         </div>
         <a class="btn btn--big" href="../../play/?game=${slug}&mode=play">▶ Play ${g.name}</a>
+        <button type="button" class="art-share-btn" aria-label="Challenge a friend">🔗 Challenge</button>
       `;
       firstP.insertAdjacentElement('afterend', hero);
+      const sBtn = hero.querySelector('.art-share-btn');
+      if (sBtn) {
+        sBtn.addEventListener('click', async () => {
+          const shareData = { title: g.name + ' on ChitPlay', text: 'Think you can beat me at ' + g.name + '? Play free in your browser:', url: window.location.href };
+          if (navigator.share) { try { await navigator.share(shareData); return; } catch {} }
+          try { await navigator.clipboard.writeText(shareData.text + ' ' + shareData.url); sBtn.textContent = '✅ Link Copied!'; setTimeout(() => { sBtn.textContent = '🔗 Challenge'; }, 2000); } catch {}
+        });
+      }
     }
+  }
+}
+
+function addRetentionBarsAndShelf() {
+  const path = window.location.pathname;
+  const isArticle = path.includes('/articles/') && !/\/articles\/?$/.test(path);
+  const isGame = /\/games\/[a-z0-9-]+\/?$/.test(path);
+  if (!isArticle && !isGame) return;
+  const main = document.querySelector('main.guide');
+  if (!main) return;
+
+  // 1. Reading progress bar
+  if (isArticle && !document.querySelector('.read-progress')) {
+    const bar = document.createElement('div');
+    bar.className = 'read-progress';
+    document.body.appendChild(bar);
+    const updateProg = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) + '%' : '0%';
+    };
+    window.addEventListener('scroll', updateProg, { passive: true });
+    updateProg();
+  }
+
+  // 2. Detect primary game for sticky bar & next-games shelf
+  let primarySlug = null;
+  if (isGame) {
+    const m = path.match(/\/games\/([a-z0-9-]+)\/?/);
+    primarySlug = m ? m[1] : null;
+  } else {
+    const el = main.querySelector('a[href*="play/?game="]') || main.querySelector('a[href*="/games/"]');
+    const href = el?.getAttribute('href') || '';
+    const m1 = href.match(/game=([a-z0-9-]+)/);
+    const m2 = href.match(/\/games\/([a-z0-9-]+)\/?/);
+    primarySlug = m1 ? m1[1] : (m2 ? m2[1] : 'reaction-time');
+  }
+  const pg = primarySlug ? gameBySlug(primarySlug) : null;
+
+  // 3. Bottom 3-Game Shelf on articles without .more-games
+  if (isArticle && !main.querySelector('.more-games') && !main.querySelector('.next-games-shelf')) {
+    const pool = [...VIDEO_GAMES, ...GAMES].filter((g) => g.slug !== primarySlug);
+    const start = (primarySlug ? primarySlug.length * 7 : 3) % Math.max(1, pool.length - 3);
+    const picks = pool.slice(start, start + 3);
+    if (picks.length) {
+      const shelf = document.createElement('section');
+      shelf.className = 'next-games-shelf';
+      shelf.innerHTML = '<h2>🎮 Try These Free Games Next</h2><div class="next-games-grid"></div>';
+      const grid = shelf.querySelector('.next-games-grid');
+      for (const g of picks) {
+        const card = document.createElement('a');
+        card.className = 'next-game-card';
+        card.href = `../../play/?game=${g.slug}&mode=play`;
+        card.innerHTML = `<span class="next-game-card__ico">${logoSvg(g, 42)}</span><span><span class="next-game-card__name">${g.name}</span><span class="next-game-card__cta">▶ Play Free Now</span></span>`;
+        grid.appendChild(card);
+      }
+      const footer = main.querySelector('footer');
+      if (footer) footer.insertAdjacentElement('beforebegin', shelf);
+      else main.appendChild(shelf);
+    }
+  }
+
+  // 4. Dismissible Sticky Bottom Play Bar (appears only after scrolling 280px)
+  if (pg && !document.querySelector('.sticky-play-bar')) {
+    document.body.classList.add('has-sticky-play');
+    const bar = document.createElement('div');
+    bar.className = 'sticky-play-bar';
+    bar.innerHTML = `
+      <div class="sticky-play-bar__left">
+        <span class="sticky-play-bar__ico">${logoSvg(pg, 36)}</span>
+        <span class="sticky-play-bar__title">${pg.name}</span>
+      </div>
+      <div class="sticky-play-bar__actions">
+        <a class="sticky-play-bar__cta" href="../../play/?game=${pg.slug}&mode=play">▶ Play Free</a>
+        <button type="button" class="sticky-play-bar__close" aria-label="Dismiss play bar">×</button>
+      </div>
+    `;
+    document.body.appendChild(bar);
+    let dismissed = false;
+    bar.querySelector('.sticky-play-bar__close').addEventListener('click', () => {
+      dismissed = true;
+      bar.classList.remove('is-visible');
+    });
+    const toggleBar = () => {
+      if (dismissed) return;
+      bar.classList.toggle('is-visible', window.scrollY > 280);
+    };
+    window.addEventListener('scroll', toggleBar, { passive: true });
   }
 }
 
@@ -133,3 +229,4 @@ upgradeGuideHead();
 upgradeMoreGames();
 upgradeCatalogCards();
 enhanceArticleGameLinks();
+addRetentionBarsAndShelf();
