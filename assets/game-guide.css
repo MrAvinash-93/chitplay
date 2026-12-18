@@ -366,3 +366,52 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+.art-game-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.art-game-ico {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  border-radius: 6px;
+  overflow: hidden;
+  flex: none;
+  margin-right: 4px;
+}
+.art-mini-play {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #08070a !important;
+  font: 800 11.5px/1.4 system-ui, sans-serif;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+.art-mini-play:hover { filter: brightness(1.08); }
+.art-play-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(253, 224, 71, 0.12), rgba(245, 158, 11, 0.06));
+  border: 1.5px solid rgba(253, 224, 71, 0.35);
+}
+.art-play-hero__ico {
+  display: inline-flex;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex: none;
+}
+.art-play-hero__body { flex: 1; min-width: 180px; }
+.art-play-hero__eyebrow { font-size: 11px; font-weight: 800; color: #fde047; letter-spacing: 0.05em; }
+.art-play-hero__title { font-size: 17px; font-weight: 800; color: #fff; margin-top: 2px; }
