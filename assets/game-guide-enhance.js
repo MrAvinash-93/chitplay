@@ -105,6 +105,20 @@ function enhanceArticleGameLinks() {
     }
   }
 
+  // 2b. Enhance .btn game CTAs with 24px official SVG game logo
+  for (const btn of main.querySelectorAll('a.btn[href*="play/?game="], a.btn[href*="/games/"]')) {
+    if (btn.closest('.art-play-hero') || btn.querySelector('.art-btn-ico')) continue;
+    const href = btn.getAttribute('href') || '';
+    const mPlay = href.match(/game=([a-z0-9-]+)/);
+    const slug = mPlay ? mPlay[1] : extractSlug(href);
+    const g = slug ? gameBySlug(slug) : null;
+    if (!g) continue;
+    const ico = document.createElement('span');
+    ico.className = 'art-btn-ico';
+    ico.innerHTML = logoSvg(g, 24);
+    btn.prepend(ico);
+  }
+
   // 3. Add a compact top Play-with-Logo card if the article has no interactive widget yet
   if (!main.querySelector('[id$="-widget"]') && !main.querySelector('.art-play-hero')) {
     const firstPlay = main.querySelector('a[href*="play/?game="]') || main.querySelector('a[href*="/games/"]');
@@ -155,7 +169,10 @@ function initResponsiveGuideHeader() {
       .game-guide .guide-topbar__links a{white-space:nowrap}
       .game-guide .guide-menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(253,224,71,.35);background:rgba(255,255,255,.06);color:#fde047;cursor:pointer;flex:none}
       .game-guide .guide-menu-btn.is-open{background:rgba(253,224,71,.16);border-color:rgba(253,224,71,.7)}
-      .game-guide .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:14px;background:linear-gradient(180deg,#b45309,#9a3412);border:1px solid #f59e0b;color:#fff !important;font:800 15px/1.2 system-ui,sans-serif;text-decoration:none !important;white-space:nowrap}
+      .game-guide .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:4px 8px 4px 0;padding:11px 18px;border-radius:14px;background:linear-gradient(180deg,#b45309,#9a3412);border:1px solid #f59e0b;color:#fff !important;font:800 15px/1.2 system-ui,sans-serif;text-decoration:none !important;white-space:nowrap}
+      .game-guide .playtop,.game-guide p:has(> .btn){display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+      .game-guide p:has(> .btn) .btn,.game-guide .playtop .btn{margin:0}
+      .art-btn-ico{display:inline-flex;width:24px;height:24px;border-radius:6px;overflow:hidden;flex:none}
       .art-play-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(253,224,71,.12),rgba(245,158,11,.06));border:1.5px solid rgba(253,224,71,.35)}
       .art-play-hero__ico{display:inline-flex;width:56px;height:56px;border-radius:12px;overflow:hidden;flex:none}
       .art-play-hero__body{flex:1;min-width:180px}
