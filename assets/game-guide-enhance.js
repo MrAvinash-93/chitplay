@@ -122,8 +122,10 @@ function enhanceArticleGameLinks() {
           <div class="art-play-hero__eyebrow">🎮 PLAY FREE IN YOUR BROWSER · NO SIGN-UP</div>
           <div class="art-play-hero__title">${g.name} — Instant 3D &amp; AI Match</div>
         </div>
-        <a class="btn btn--big" href="../../play/?game=${slug}&mode=play">▶ Play ${g.name}</a>
-        <button type="button" class="art-share-btn" aria-label="Challenge a friend">🔗 Challenge</button>
+        <div class="art-play-hero__actions">
+          <a class="btn btn--big" href="../../play/?game=${slug}&mode=play">▶ Play ${g.name}</a>
+          <button type="button" class="art-share-btn" aria-label="Challenge a friend">🔗 Challenge</button>
+        </div>
       `;
       firstP.insertAdjacentElement('afterend', hero);
       const sBtn = hero.querySelector('.art-share-btn');
@@ -153,6 +155,19 @@ function initResponsiveGuideHeader() {
       .game-guide .guide-topbar__links a{white-space:nowrap}
       .game-guide .guide-menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(253,224,71,.35);background:rgba(255,255,255,.06);color:#fde047;cursor:pointer;flex:none}
       .game-guide .guide-menu-btn.is-open{background:rgba(253,224,71,.16);border-color:rgba(253,224,71,.7)}
+      .game-guide .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:14px;background:linear-gradient(180deg,#b45309,#9a3412);border:1px solid #f59e0b;color:#fff !important;font:800 15px/1.2 system-ui,sans-serif;text-decoration:none !important;white-space:nowrap}
+      .art-play-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(253,224,71,.12),rgba(245,158,11,.06));border:1.5px solid rgba(253,224,71,.35)}
+      .art-play-hero__ico{display:inline-flex;width:56px;height:56px;border-radius:12px;overflow:hidden;flex:none}
+      .art-play-hero__body{flex:1;min-width:180px}
+      .art-play-hero__eyebrow{font-size:11px;font-weight:800;color:#fde047;letter-spacing:.05em}
+      .art-play-hero__title{font-size:17px;font-weight:800;color:#fff;margin-top:2px}
+      .art-play-hero__actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+      .art-share-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;border:1px solid rgba(253,224,71,.45);background:rgba(255,255,255,.08);color:#fde047;font:800 13.5px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+      .art-share-btn:hover{background:rgba(253,224,71,.16)}
+      .art-game-cell{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .art-game-ico{display:inline-flex;align-items:center;vertical-align:middle;border-radius:6px;overflow:hidden;flex:none;margin-right:6px}
+      .art-mini-play{display:inline-flex;align-items:center;padding:3px 9px;margin-left:6px;border-radius:999px;background:linear-gradient(180deg,#fde047,#f59e0b);color:#08070a !important;font:800 11.5px/1.3 system-ui,sans-serif;text-decoration:none !important;white-space:nowrap;vertical-align:middle}
+      .art-mini-play:hover{filter:brightness(1.08)}
       @media (max-width:679px){
         .game-guide .guide-topbar{padding:9px 12px}
         .game-guide .guide-menu-btn{display:inline-flex}
