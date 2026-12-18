@@ -185,6 +185,31 @@ function initResponsiveGuideHeader() {
       .art-game-ico{display:inline-flex;align-items:center;vertical-align:middle;border-radius:6px;overflow:hidden;flex:none;margin-right:6px}
       .art-mini-play{display:inline-flex;align-items:center;padding:3px 9px;margin-left:6px;border-radius:999px;background:linear-gradient(180deg,#fde047,#f59e0b);color:#08070a !important;font:800 11.5px/1.3 system-ui,sans-serif;text-decoration:none !important;white-space:nowrap;vertical-align:middle}
       .art-mini-play:hover{filter:brightness(1.08)}
+      .read-progress{position:fixed;top:0;left:0;height:3px;width:0%;background:linear-gradient(90deg,#fde047,#f59e0b);z-index:60;pointer-events:none;transition:width .08s linear}
+      .sticky-play-bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%) translateY(120%);width:min(520px,calc(100% - 24px));z-index:55;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(17,15,22,.96);border:1.5px solid rgba(253,224,71,.45);box-shadow:0 14px 36px rgba(0,0,0,.72);backdrop-filter:blur(12px);transition:transform .22s ease,opacity .22s ease;opacity:0;pointer-events:none}
+      .sticky-play-bar.is-visible{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+      .sticky-play-bar__left{display:flex;align-items:center;gap:10px;min-width:0}
+      .sticky-play-bar__ico{width:36px;height:36px;border-radius:9px;overflow:hidden;flex:none;display:inline-flex}
+      .sticky-play-bar__title{font:800 14px/1.2 system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .sticky-play-bar__actions{display:flex;align-items:center;gap:8px;flex:none}
+      .sticky-play-bar__cta{padding:8px 14px;border-radius:10px;background:linear-gradient(180deg,#fde047,#f59e0b);color:#08070a !important;font:800 13px system-ui,sans-serif;text-decoration:none !important;white-space:nowrap}
+      .sticky-play-bar__close{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#d6d3d1;font:700 15px/1 system-ui,sans-serif;cursor:pointer}
+      body.has-sticky-play main.guide{padding-bottom:92px}
+      .next-games-shelf{margin:28px 0 18px;padding:18px;border-radius:18px;background:#15131b;border:1px solid rgba(253,224,71,.25)}
+      .next-games-shelf h2{margin:0 0 14px;font-size:19px;color:#fde047}
+      .next-games-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+      .next-game-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);text-decoration:none !important;color:#fff !important;transition:border-color .15s ease,transform .15s ease}
+      .next-game-card:hover{border-color:rgba(253,224,71,.55);transform:translateY(-2px)}
+      .next-game-card__ico{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none;display:inline-flex}
+      .next-game-card__name{font:800 14px/1.25 system-ui,sans-serif;color:#fde047;display:block}
+      .next-game-card__cta{font:700 12px system-ui,sans-serif;color:#d6d3d1;display:block;margin-top:3px}
+      .live-lab-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.45);color:#4ade80;font:800 11px/1 system-ui,sans-serif;letter-spacing:.04em;margin-bottom:10px}
+      .live-lab-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80}
+      .challenge-banner{margin:12px 0 16px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(245,158,11,.18),rgba(244,63,94,.14));border:1px solid rgba(253,224,71,.45);color:#fde68a;font:700 14px/1.45 system-ui,sans-serif}
+      .quick-jump-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+      .quick-jump-bar a{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#e7e5e4 !important;font:700 12.5px system-ui,sans-serif;text-decoration:none !important}
+      .quick-jump-bar a:hover{border-color:rgba(253,224,71,.45);color:#fde047 !important}
+      @media (max-width:768px){.next-games-grid{grid-template-columns:1fr}.game-guide input,.game-guide select,.game-guide textarea{font-size:16px}}
       @media (max-width:679px){
         .game-guide .guide-topbar{padding:9px 12px}
         .game-guide .guide-menu-btn{display:inline-flex}
