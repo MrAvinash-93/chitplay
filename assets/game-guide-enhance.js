@@ -144,6 +144,25 @@ function initResponsiveGuideHeader() {
   const topbar = document.querySelector('.guide-topbar');
   const links = topbar?.querySelector('.guide-topbar__links');
   if (!topbar || !links || topbar.querySelector('.guide-menu-btn')) return;
+  if (!document.getElementById('guide-nav-css')) {
+    const st = document.createElement('style');
+    st.id = 'guide-nav-css';
+    st.textContent = `
+      .game-guide .guide-topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;padding:10px 14px;margin-bottom:18px;border-radius:16px;background:var(--guide-panel,#15131b);border:1px solid var(--guide-line,rgba(253,224,71,.2))}
+      .game-guide .guide-topbar__links{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+      .game-guide .guide-topbar__links a{white-space:nowrap}
+      .game-guide .guide-menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(253,224,71,.35);background:rgba(255,255,255,.06);color:#fde047;cursor:pointer;flex:none}
+      .game-guide .guide-menu-btn.is-open{background:rgba(253,224,71,.16);border-color:rgba(253,224,71,.7)}
+      @media (max-width:679px){
+        .game-guide .guide-topbar{padding:9px 12px}
+        .game-guide .guide-menu-btn{display:inline-flex}
+        .game-guide .guide-topbar__links{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:60;padding:12px;border-radius:16px;background:rgba(21,19,27,.98);border:1px solid rgba(253,224,71,.32);box-shadow:0 18px 40px rgba(0,0,0,.78);grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .game-guide .guide-topbar__links.is-open{display:grid}
+        .game-guide .guide-topbar__links a{display:flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:12px}
+      }
+    `;
+    document.head.appendChild(st);
+  }
   if (!links.id) links.id = 'guide-nav-drawer';
   const btn = document.createElement('button');
   btn.type = 'button';
