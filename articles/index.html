@@ -26,6 +26,10 @@
   <button id="art-rand" type="button" style="padding:10px 14px;border-radius:12px;border:1px solid rgba(253,224,71,.45);background:linear-gradient(180deg,#fde047,#f59e0b);color:#08070a;font:800 13px system-ui,sans-serif;cursor:pointer;">🎲 Surprise Me</button>
   <span id="art-count" style="font-size:13px;color:#d6d3d1;font-weight:700;">67 guides</span>
 </div>
+<div id="art-daily" style="margin:0 0 14px;padding:10px 14px;border-radius:14px;background:rgba(245,158,11,.11);border:1px solid rgba(253,224,71,.3);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;">
+  <span>⚡ <strong>Challenge of the Day:</strong> <a id="art-daily-link" href="./how-to-win-at-ludo/" style="color:#fde047;font-weight:800;">Today’s Featured Guide</a></span>
+  <span style="color:#d6d3d1;font-size:12px;">Rotates daily · Free browser lab inside</span>
+</div>
 <div id="art-cats" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;">
   <button type="button" class="art-cat-pill is-on" data-cat="all" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(253,224,71,.5);background:rgba(253,224,71,.18);color:#fde047;font:700 12.5px system-ui,sans-serif;cursor:pointer;">All (67)</button>
   <button type="button" class="art-cat-pill" data-cat="brain" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e7e5e4;font:700 12.5px system-ui,sans-serif;cursor:pointer;">🧠 Brain &amp; Science</button>
@@ -40,6 +44,11 @@
   var pills = Array.prototype.slice.call(document.querySelectorAll('#art-cats .art-cat-pill'));
   if (!inp) return;
   var items = Array.prototype.slice.call(document.querySelectorAll('main.guide ul.ways li'));
+  var dLink = document.getElementById('art-daily-link');
+  if (dLink && items.length){
+    var dPick = items[(new Date().getDate() * 7) % items.length].querySelector('a');
+    if (dPick){ dLink.href = dPick.getAttribute('href'); dLink.textContent = dPick.textContent; }
+  }
   var curCat = 'all';
   var catMap = {
     brain: /reaction|stroop|miller|memory|typing|focus|flow|ufov|hick|riddle|aha|visual|entropy|word|social penetration|self-disclosure|condorcet/i,

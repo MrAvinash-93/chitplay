@@ -209,6 +209,20 @@ function initResponsiveGuideHeader() {
       .quick-jump-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
       .quick-jump-bar a{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#e7e5e4 !important;font:700 12.5px system-ui,sans-serif;text-decoration:none !important}
       .quick-jump-bar a:hover{border-color:rgba(253,224,71,.45);color:#fde047 !important}
+      .art-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px;font-size:13px;color:#d6d3d1}
+      .art-cat{padding:4px 12px;border-radius:999px;background:rgba(251,146,60,.14);border:1px solid rgba(251,146,60,.45);color:#fdba74;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+      .art-mini-lab{margin:20px 0;padding:18px;border-radius:18px;background:#15131b;border:1.5px solid rgba(253,224,71,.28)}
+      .art-mini-lab__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+      .art-mini-lab__title{display:flex;align-items:center;gap:10px;font:800 17px/1.25 system-ui,sans-serif;color:#fff}
+      .art-diff-group{display:inline-flex;gap:6px}
+      .art-diff-btn{padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e7e5e4;font:800 12px system-ui,sans-serif;cursor:pointer}
+      .art-diff-btn.is-on{background:rgba(253,224,71,.18);border-color:rgba(253,224,71,.55);color:#fde047}
+      .art-lab-pad{margin:12px 0;padding:20px 14px;border-radius:14px;background:#1f1b29;border:1.5px dashed rgba(253,224,71,.35);text-align:center;font:800 15px/1.4 system-ui,sans-serif;color:#fde68a;cursor:pointer;user-select:none;transition:background .12s ease}
+      .art-lab-pad.is-wait{background:#450a0a;border-color:#ef4444;color:#fecaca}
+      .art-lab-pad.is-go{background:#064e3b;border-color:#4ade80;color:#bbf7d0}
+      .art-lab-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);font:700 13px system-ui,sans-serif;color:#d6d3d1}
+      .art-lab-actions{display:flex;flex-wrap:wrap;gap:8px}
+      .art-wa-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.45);color:#4ade80 !important;font:800 12.5px system-ui,sans-serif;text-decoration:none !important;cursor:pointer}
       @media (max-width:768px){.next-games-grid{grid-template-columns:1fr}.game-guide input,.game-guide select,.game-guide textarea{font-size:16px}}
       @media (max-width:679px){
         .game-guide .guide-topbar{padding:9px 12px}
@@ -261,13 +275,44 @@ function addRetentionBarsAndShelf() {
     }
   }
 
-  // 0b. LIVE LAB badge on interactive article widgets
+  // 0a2. Category & Read-Time badges on any article missing .art-meta
+  if (isArticle && !main.querySelector('.art-meta')) {
+    const h1 = main.querySelector('h1');
+    if (h1) {
+      const words = (main.textContent || '').trim().split(/\s+/).length;
+      const mins = Math.max(4, Math.round(words / 180));
+      const meta = document.createElement('div');
+      meta.className = 'art-meta';
+      meta.innerHTML = `<span class="art-cat">Strategy &amp; Play Guide</span><span>Updated Dec 2026</span><span>·</span><span>${mins} min read</span>`;
+      h1.insertAdjacentElement('afterend', meta);
+    }
+  }
+
+  // 0b. LIVE LAB badge + Share/Personal-Best toolbar on existing interactive article widgets
   const widget = main.querySelector('[id$="-widget"]');
-  if (widget && !widget.querySelector('.live-lab-badge')) {
-    const badge = document.createElement('div');
-    badge.className = 'live-lab-badge';
-    badge.textContent = 'LIVE INTERACTIVE LAB';
-    widget.prepend(badge);
+  if (widget) {
+    if (!widget.querySelector('.live-lab-badge')) {
+      const badge = document.createElement('div');
+      badge.className = 'live-lab-badge';
+      badge.textContent = 'LIVE INTERACTIVE LAB';
+      widget.prepend(badge);
+    }
+    if (!widget.querySelector('.art-lab-toolbar')) {
+      const key = 'cp_lab_runs_' + path.replace(/[^a-z0-9]/gi, '_');
+      const runs = Number(localStorage.getItem(key) || '0') + 1;
+      try { localStorage.setItem(key, String(runs)); } catch {}
+      const u = new URL(window.location.href);
+      u.searchParams.set('ref', 'challenge');
+      const shareTxt = 'Try this interactive ChitPlay lab & beat my score: ' + u.toString();
+      const tb = document.createElement('div');
+      tb.className = 'art-lab-toolbar';
+      tb.innerHTML = `<span>🏆 Lab Sessions: <strong>${runs}</strong></span><div class="art-lab-actions"><a class="art-wa-btn" href="https://wa.me/?text=${encodeURIComponent(shareTxt)}" target="_blank" rel="noopener noreferrer">📲 WhatsApp Challenge</a><button type="button" class="art-share-btn">🔗 Copy Challenge</button></div>`;
+      widget.appendChild(tb);
+      const cpBtn = tb.querySelector('.art-share-btn');
+      cpBtn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(shareTxt); cpBtn.textContent = '✅ Copied!'; setTimeout(() => { cpBtn.textContent = '🔗 Copy Challenge'; }, 2000); } catch {}
+      });
+    }
   }
 
   // 0c. Quick Jump bar on long articles
@@ -314,6 +359,78 @@ function addRetentionBarsAndShelf() {
     primarySlug = m1 ? m1[1] : (m2 ? m2[1] : 'reaction-time');
   }
   const pg = primarySlug ? gameBySlug(primarySlug) : null;
+
+  // 2b. Interactive Mini-Lab for any article that doesn't already have a custom #-widget
+  if (isArticle && !widget && !main.querySelector('.art-mini-lab')) {
+    const gLab = pg || gameBySlug('reaction-time');
+    const bestKey = 'cp_minilab_best_' + (gLab ? gLab.slug : 'reflex');
+    let bestMs = Number(localStorage.getItem(bestKey) || '0');
+    let mode = 'easy';
+    const lab = document.createElement('section');
+    lab.className = 'art-mini-lab';
+    lab.innerHTML = `
+      <div class="live-lab-badge">LIVE INTERACTIVE LAB</div>
+      <div class="art-mini-lab__head">
+        <div class="art-mini-lab__title">${gLab ? logoSvg(gLab, 34) : ''}<span>Quick Focus &amp; Timing Drill (${gLab ? gLab.name : 'ChitPlay'})</span></div>
+        <div class="art-diff-group">
+          <button type="button" class="art-diff-btn is-on" data-mode="easy">Easy</button>
+          <button type="button" class="art-diff-btn" data-mode="pro">Pro</button>
+        </div>
+      </div>
+      <div class="art-lab-pad" role="button" tabindex="0">⚡ Tap here to start Quick Focus Drill</div>
+      <div class="art-lab-toolbar">
+        <span class="art-lab-best">🏆 Personal Best: <strong>${bestMs ? bestMs + ' ms' : 'Not set yet'}</strong></span>
+        <div class="art-lab-actions">
+          <a class="art-wa-btn" href="https://wa.me/?text=${encodeURIComponent('Beat my ' + (gLab ? gLab.name : 'ChitPlay') + ' focus drill on ChitPlay! ' + window.location.origin + window.location.pathname + '?ref=challenge')}" target="_blank" rel="noopener noreferrer">📲 WhatsApp</a>
+          <a class="btn" href="../../play/?game=${gLab ? gLab.slug : 'reaction-time'}&mode=play" style="padding:7px 12px;font-size:12.5px;border-radius:10px;">▶ Play Full Game</a>
+        </div>
+      </div>
+    `;
+    const anchor = main.querySelector('.art-play-hero') || main.querySelector('p');
+    if (anchor) anchor.insertAdjacentElement('afterend', lab);
+    const pad = lab.querySelector('.art-lab-pad');
+    const bestEl = lab.querySelector('.art-lab-best strong');
+    const waEl = lab.querySelector('.art-wa-btn');
+    let state = 'idle', tStart = 0, timer = null;
+    lab.querySelectorAll('.art-diff-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode;
+        lab.querySelectorAll('.art-diff-btn').forEach((x) => x.classList.toggle('is-on', x === b));
+      });
+    });
+    const handleTap = () => {
+      if (state === 'idle') {
+        state = 'wait';
+        pad.className = 'art-lab-pad is-wait';
+        pad.textContent = 'Wait for GREEN... (' + (mode === 'pro' ? 'Pro Speed' : 'Easy') + ')';
+        const delay = mode === 'pro' ? (900 + Math.random() * 1400) : (1200 + Math.random() * 2000);
+        timer = setTimeout(() => {
+          state = 'go';
+          tStart = performance.now();
+          pad.className = 'art-lab-pad is-go';
+          pad.textContent = '🟢 TAP NOW!';
+        }, delay);
+      } else if (state === 'wait') {
+        clearTimeout(timer);
+        state = 'idle';
+        pad.className = 'art-lab-pad';
+        pad.textContent = '❌ Too early! Tap to try again';
+      } else if (state === 'go') {
+        const ms = Math.round(performance.now() - tStart);
+        state = 'idle';
+        pad.className = 'art-lab-pad';
+        if (!bestMs || ms < bestMs) {
+          bestMs = ms;
+          try { localStorage.setItem(bestKey, String(bestMs)); } catch {}
+          bestEl.textContent = bestMs + ' ms';
+          waEl.href = 'https://wa.me/?text=' + encodeURIComponent('I scored ' + bestMs + ' ms on ' + (gLab ? gLab.name : 'ChitPlay') + ' drill! Beat me: ' + window.location.origin + window.location.pathname + '?ref=challenge');
+        }
+        pad.textContent = '⚡ ' + ms + ' ms! Tap to play again';
+      }
+    };
+    pad.addEventListener('click', handleTap);
+    pad.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleTap(); } });
+  }
 
   // 3. Bottom 3-Game Shelf on articles without .more-games
   if (isArticle && !main.querySelector('.more-games') && !main.querySelector('.next-games-shelf')) {
