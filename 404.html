@@ -2,29 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Page Not Found — Play Free Games on ChitPlay</title>
 <meta name="robots" content="noindex, follow">
-<title>ChitPlay — Free Online Games</title>
-<script>
-(function(){
-  var p = location.pathname || '/';
-  var m = p.match(/^\/[a-z]{2}\/games\/([a-z0-9-]+)\/?/i);
-  if (m) { location.replace('https://www.chitplay.com/games/' + m[1].toLowerCase() + '/'); return; }
-  var m2 = p.match(/^\/[a-z]{2}\/(?:articles|play)\/?/i);
-  if (m2) { location.replace('https://www.chitplay.com/games/'); return; }
-  if (/^\/[a-z]{2}\/?$/i.test(p)) { location.replace('https://www.chitplay.com/'); return; }
-})();
-</script>
-<style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0718;color:#fff5e1;font-family:system-ui,sans-serif;text-align:center;padding:24px}
-a{display:inline-block;margin-top:14px;padding:12px 24px;border-radius:999px;background:linear-gradient(135deg,#ffd27a,#ff8a3d);color:#1a0f33;font-weight:800;text-decoration:none}
-</style>
+<meta name="theme-color" content="#08070a">
+<link rel="icon" href="/assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="stylesheet" href="/assets/pro-page.css?v=20261218-1620">
+<script defer src="/assets/pro-nav.js"></script>
 </head>
 <body>
-<main>
-  <h1>🎮 ChitPlay</h1>
-  <p>Play 46+ free 3D &amp; multiplayer games instantly in your browser.</p>
-  <a href="https://www.chitplay.com/">Go to ChitPlay Home →</a>
+<div class="pro-wrap">
+<header class="pro-top">
+  <a class="pro-brand" href="/"><img src="/assets/icon-192.png" alt="ChitPlay" width="36" height="36"><span>ChitPlay</span></a>
+  <nav class="pro-nav" aria-label="Main">
+    <a href="/">🎮 Play Web</a>
+    <a href="/games/">📚 All Games</a>
+    <a href="/articles/">📖 Guides</a>
+    <a href="/android/">📱 Android &amp; CPF</a>
+    <a href="/about/">ℹ️ About</a>
+  </nav>
+  <a class="pro-cta" href="/android/">📲 Android App</a>
+</header>
+<main class="pro-card">
+  <h1>Oops! That page moved — jump straight into a free game</h1>
+  <p>The link you opened doesn’t exist anymore, but all 46+ free ChitPlay browser games and 67 strategy guides are ready to play with zero sign-up.</p>
+  <form id="f404" style="margin:16px 0 20px;display:flex;flex-wrap:wrap;gap:10px;" action="/games/" method="get">
+    <input name="q" type="search" placeholder="🔍 Search games (e.g. Ludo, Chess, Pen Fight, Carrom)..." aria-label="Search ChitPlay games" style="flex:1;min-width:210px;padding:11px 14px;border-radius:12px;border:1.5px solid rgba(253,224,71,.35);background:#100e16;color:#fafaf9;font:600 14px system-ui,sans-serif;">
+    <button type="submit" style="padding:11px 18px;border-radius:12px;border:none;background:linear-gradient(180deg,#fde047,#f59e0b);color:#08070a;font:800 14px system-ui,sans-serif;cursor:pointer;">Find Game →</button>
+  </form>
+  <h2>Popular Free Games Right Now</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 22px;">
+    <a href="/play/?game=ludo&mode=play" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:#fff;"><img src="/assets/gameplay/ludo-800.webp" alt="Ludo" width="44" height="44" style="border-radius:10px;object-fit:cover;"><span><strong style="color:#fde047;display:block;">Ludo</strong><small style="color:#d6d3d1;">▶ Play Free</small></span></a>
+    <a href="/play/?game=chess&mode=play" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:#fff;"><img src="/assets/gameplay/chess-800.webp" alt="3D Chess" width="44" height="44" style="border-radius:10px;object-fit:cover;"><span><strong style="color:#fde047;display:block;">3D Chess</strong><small style="color:#d6d3d1;">▶ Play Free</small></span></a>
+    <a href="/play/?game=pen-fight&mode=play" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:#fff;"><img src="/assets/gameplay/pen-fight-800.webp" alt="Pen Fight" width="44" height="44" style="border-radius:10px;object-fit:cover;"><span><strong style="color:#fde047;display:block;">Pen Fight</strong><small style="color:#d6d3d1;">▶ Play Free</small></span></a>
+    <a href="/play/?game=spin-duel&mode=play" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:#fff;"><img src="/assets/gameplay/spin-duel-800.webp" alt="Spin Duel" width="44" height="44" style="border-radius:10px;object-fit:cover;"><span><strong style="color:#fde047;display:block;">Spin Duel</strong><small style="color:#d6d3d1;">▶ Play Free</small></span></a>
+    <a href="/play/?game=super-over&mode=play" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:#fff;"><img src="/assets/icon-192.png" alt="Super Over Cricket" width="44" height="44" style="border-radius:10px;object-fit:cover;"><span><strong style="color:#fde047;display:block;">Super Over Cricket</strong><small style="color:#d6d3d1;">▶ Play Free</small></span></a>
+    <a href="/play/?game=carrom&mode=play" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:#fff;"><img src="/assets/gameplay/carrom-800.webp" alt="Carrom" width="44" height="44" style="border-radius:10px;object-fit:cover;"><span><strong style="color:#fde047;display:block;">Carrom</strong><small style="color:#d6d3d1;">▶ Play Free</small></span></a>
+  </div>
+  <p><a href="/games/">Browse all 46 games →</a> · <a href="/articles/">Explore 67 strategy &amp; science guides →</a></p>
 </main>
+<footer class="pro-foot">
+  <span>© 2026 ChitPlay · All Rights Reserved</span>
+  <div class="pro-foot__links">
+    <a href="/">Home</a>
+    <a href="/games/">All Games</a>
+    <a href="/articles/">Guides</a>
+    <a href="/about/">About</a>
+    <a href="/privacy/">Privacy</a>
+  </div>
+</footer>
+</div>
 </body>
 </html>

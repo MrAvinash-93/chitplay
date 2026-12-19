@@ -62,20 +62,38 @@
 <main class="pro-card">
 <h1>All ChitPlay games: 46 free indoor games online</h1>
 <p>Browse all 46 free games on ChitPlay. Play instantly in your browser vs AI Champions, or get the <a href="../android/">official Android App</a> for live 1v1 online &amp; Friends rooms.</p>
-<div style="margin:14px 0 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+<div style="margin:14px 0 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
   <input id="gm-search" type="search" placeholder="🔍 Filter 46 games (e.g. Ludo, Pen Fight, Cricket, Chess, Carrom)..." aria-label="Filter games" style="flex:1;min-width:210px;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(253,224,71,.35);background:#100e16;color:#fafaf9;font:600 14px system-ui,sans-serif;">
   <button id="gm-hot" type="button" style="padding:10px 13px;border-radius:12px;border:1px solid rgba(251,146,60,.45);background:rgba(251,146,60,.14);color:#fdba74;font:800 13px system-ui,sans-serif;cursor:pointer;">🔥 Hot Today</button>
   <button id="gm-rand" type="button" style="padding:10px 14px;border-radius:12px;border:none;background:linear-gradient(180deg,#fde047,#f59e0b);color:#08070a;font:800 13px system-ui,sans-serif;cursor:pointer;">🎲 Surprise Me</button>
-  <span id="gm-cnt" style="font-size:13px;color:#d6d3d1;font-weight:700;">46 games</span>
+  <span id="gm-cnt" aria-live="polite" style="font-size:13px;color:#d6d3d1;font-weight:700;">46 games</span>
+</div>
+<div id="gm-players" style="margin:0 0 18px;display:flex;flex-wrap:wrap;gap:8px;">
+  <button type="button" class="gm-p-pill is-on" data-p="all" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(253,224,71,.5);background:rgba(253,224,71,.18);color:#fde047;font:700 12.5px system-ui,sans-serif;cursor:pointer;">All (46)</button>
+  <button type="button" class="gm-p-pill" data-p="1p" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e7e5e4;font:700 12.5px system-ui,sans-serif;cursor:pointer;">👤 1 Player</button>
+  <button type="button" class="gm-p-pill" data-p="2p" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e7e5e4;font:700 12.5px system-ui,sans-serif;cursor:pointer;">⚔️ 2 Players</button>
+  <button type="button" class="gm-p-pill" data-p="4p" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e7e5e4;font:700 12.5px system-ui,sans-serif;cursor:pointer;">👥 3–4 Players</button>
+  <button type="button" class="gm-p-pill" data-p="party" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e7e5e4;font:700 12.5px system-ui,sans-serif;cursor:pointer;">🎉 Party (5+)</button>
 </div>
 <script>
 (function(){
   function init(){
   var inp = document.getElementById('gm-search'), cnt = document.getElementById('gm-cnt'), rand = document.getElementById('gm-rand'), hotBtn = document.getElementById('gm-hot');
+  var pPills = Array.prototype.slice.call(document.querySelectorAll('#gm-players .gm-p-pill'));
   if (!inp) return;
   var cards = Array.prototype.slice.call(document.querySelectorAll('.cards .card'));
   var hotSlugs = /ludo|chess|pen-fight|spin-duel|super-over|carrom|reaction-time|stroop-test|bingo|call-break/i;
-  var hotOnly = false;
+  var hotOnly = false, curP = 'all';
+  var qParam = new URLSearchParams(window.location.search).get('q');
+  if (qParam) inp.value = qParam;
+  function matchPlayers(txt){
+    if (curP === 'all') return true;
+    if (curP === '1p') return /👥\s*1[–-]/.test(txt);
+    if (curP === '2p') return /👥\s*(2\b|1[–-]2)/.test(txt);
+    if (curP === '4p') return /👥\s*(2[–-]4|3[–-]4|4\b|1[–-]4)/.test(txt);
+    if (curP === 'party') return /👥\s*[2-5][–-](8|10)/.test(txt);
+    return true;
+  }
   function applyFilter(){
     var q = inp.value.trim().toLowerCase(), n = 0;
     cards.forEach(function(c){
@@ -83,13 +101,27 @@
       var href = (c.querySelector('a.card__link') && c.querySelector('a.card__link').getAttribute('href')) || '';
       var okQ = !q || txt.indexOf(q) !== -1;
       var okH = !hotOnly || hotSlugs.test(href);
-      var ok = okQ && okH;
+      var okP = matchPlayers(txt);
+      var ok = okQ && okH && okP;
       c.style.display = ok ? '' : 'none';
       if (ok) n++;
     });
     cnt.textContent = n + ' / ' + cards.length + ' games';
   }
   inp.addEventListener('input', applyFilter);
+  pPills.forEach(function(p){
+    p.addEventListener('click', function(){
+      curP = p.dataset.p;
+      pPills.forEach(function(x){
+        var on = x === p;
+        x.style.background = on ? 'rgba(253,224,71,.18)' : 'rgba(255,255,255,.06)';
+        x.style.borderColor = on ? 'rgba(253,224,71,.5)' : 'rgba(255,255,255,.18)';
+        x.style.color = on ? '#fde047' : '#e7e5e4';
+      });
+      applyFilter();
+    });
+  });
+  if (qParam) applyFilter();
   if (hotBtn){
     hotBtn.addEventListener('click', function(){
       hotOnly = !hotOnly;

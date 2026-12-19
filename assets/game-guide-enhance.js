@@ -224,6 +224,7 @@ function initResponsiveGuideHeader() {
       .art-lab-actions{display:flex;flex-wrap:wrap;gap:8px}
       .art-wa-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.45);color:#4ade80 !important;font:800 12.5px system-ui,sans-serif;text-decoration:none !important;cursor:pointer}
       @media (max-width:768px){.next-games-grid{grid-template-columns:1fr}.game-guide input,.game-guide select,.game-guide textarea{font-size:16px}}
+      @media (prefers-reduced-motion:reduce){.read-progress,.sticky-play-bar,.next-game-card{transition:none !important}.live-lab-badge::before{animation:none !important}}
       @media (max-width:679px){
         .game-guide .guide-topbar{padding:9px 12px}
         .game-guide .guide-menu-btn{display:inline-flex}
@@ -264,16 +265,39 @@ function addRetentionBarsAndShelf() {
   const main = document.querySelector('main.guide');
   if (!main) return;
 
-  // 0a. Challenge Mode banner if opened via ?ref=challenge
-  if (new URLSearchParams(window.location.search).get('ref') === 'challenge' && !main.querySelector('.challenge-banner')) {
+  // 0a. Challenge Mode banner if opened via ?ref=challenge (with optional &score=...)
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get('ref') === 'challenge' && !main.querySelector('.challenge-banner')) {
     const h1 = main.querySelector('h1');
     if (h1) {
+      const sc = qs.get('score');
       const cb = document.createElement('div');
       cb.className = 'challenge-banner';
-      cb.textContent = '🔥 Friend Challenge Mode! Try the live game below and see if you can beat their score.';
+      cb.textContent = sc
+        ? `🔥 Friend Challenge Mode! They scored ${sc} ms — try the live lab below to beat them!`
+        : '🔥 Friend Challenge Mode! Try the live game below and see if you can beat their score.';
       h1.insertAdjacentElement('afterend', cb);
     }
   }
+
+  // 0a1. Record recently visited article & daily ChitPlay visit streak
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const lastDay = localStorage.getItem('cp_streak_day');
+    let streak = Number(localStorage.getItem('cp_visit_streak') || '0');
+    if (lastDay !== today) {
+      const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      streak = (lastDay === yest) ? streak + 1 : 1;
+      localStorage.setItem('cp_streak_day', today);
+      localStorage.setItem('cp_visit_streak', String(streak));
+    }
+    if (isArticle) {
+      const h1t = (main.querySelector('h1')?.textContent || document.title).trim();
+      const rec = JSON.parse(localStorage.getItem('cp_recent_articles') || '[]').filter((x) => x.href !== path);
+      rec.unshift({ href: path, title: h1t });
+      localStorage.setItem('cp_recent_articles', JSON.stringify(rec.slice(0, 3)));
+    }
+  } catch {}
 
   // 0a2. Category & Read-Time badges on any article missing .art-meta
   if (isArticle && !main.querySelector('.art-meta')) {
@@ -377,7 +401,7 @@ function addRetentionBarsAndShelf() {
           <button type="button" class="art-diff-btn" data-mode="pro">Pro</button>
         </div>
       </div>
-      <div class="art-lab-pad" role="button" tabindex="0">⚡ Tap here to start Quick Focus Drill</div>
+      <div class="art-lab-pad" role="button" tabindex="0" aria-live="polite">⚡ Tap here to start Quick Focus Drill</div>
       <div class="art-lab-toolbar">
         <span class="art-lab-best">🏆 Personal Best: <strong>${bestMs ? bestMs + ' ms' : 'Not set yet'}</strong></span>
         <div class="art-lab-actions">
@@ -423,7 +447,7 @@ function addRetentionBarsAndShelf() {
           bestMs = ms;
           try { localStorage.setItem(bestKey, String(bestMs)); } catch {}
           bestEl.textContent = bestMs + ' ms';
-          waEl.href = 'https://wa.me/?text=' + encodeURIComponent('I scored ' + bestMs + ' ms on ' + (gLab ? gLab.name : 'ChitPlay') + ' drill! Beat me: ' + window.location.origin + window.location.pathname + '?ref=challenge');
+          waEl.href = 'https://wa.me/?text=' + encodeURIComponent('I scored ' + bestMs + ' ms on ' + (gLab ? gLab.name : 'ChitPlay') + ' drill! Beat me: ' + window.location.origin + window.location.pathname + '?ref=challenge&score=' + bestMs);
         }
         pad.textContent = '⚡ ' + ms + ' ms! Tap to play again';
       }
