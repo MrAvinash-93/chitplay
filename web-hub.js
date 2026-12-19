@@ -151,7 +151,10 @@ function renderApp() {
     const back = el('div', { class: 'cw-modal-back', onclick: (e) => { if (e.target === back) back.remove(); } }, [
       el('div', { class: 'cw-modal', style: 'text-align:center;' }, [
         el('div', { class: 'cw-modal__head' }, [
-          el('h3', {}, ['🪙 ChitPlay CP Balance']),
+          el('h3', { style: 'display:inline-flex;align-items:center;gap:8px;' }, [
+            el('span', { style: 'display:inline-flex;', html: cpCoinSvg(22) }),
+            'ChitPlay CP Balance',
+          ]),
           el('button', { type: 'button', class: 'cw-modal__x', onclick: () => back.remove() }, ['✕']),
         ]),
         el('div', { style: 'display:flex; justify-content:center; margin:8px 0;', html: cpCoinSvg(54) }),
@@ -608,7 +611,7 @@ function renderApp() {
           el('li', {}, ['⚡ ', el('span', {}, [el('strong', {}, ['Instant Solo vs AI: ']), `${ALL_GAMES.length} games load in seconds with 50+ smart AI Champions.`])]),
           el('li', {}, ['🆓 ', el('span', {}, [el('strong', {}, ['Zero Sign-up & Zero Install: ']), 'No login, no account, no pop-up clutter.'])]),
           el('li', {}, ['⌨️ ', el('span', {}, [el('strong', {}, ['PC, Tablet & Mobile Tuned: ']), 'Keyboard shortcuts (Space / 1–4 / Esc) + responsive touch controls.'])]),
-          el('li', {}, ['🪙 ', el('span', {}, [el('strong', {}, ['Local CP Wallet: ']), 'Earn & track browser CP coins locally with daily bonus.'])]),
+          el('li', {}, [el('span', { style: 'display:inline-flex;vertical-align:middle;flex:none;', html: cpCoinSvg(18) }), el('span', {}, [el('strong', {}, ['Local CP Wallet: ']), 'Earn & track browser CP coins locally with daily bonus.'])]),
         ]),
         el('div', { class: 'cw-plat-foot' }, [
           el('a', { class: 'cw-btn-ghost', href: './play/?game=ludo' }, ['🎲 Try Ludo in Browser']),
