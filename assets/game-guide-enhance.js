@@ -168,11 +168,16 @@ function initResponsiveGuideHeader() {
     const st = document.createElement('style');
     st.id = 'guide-nav-css';
     st.textContent = `
-      .game-guide .guide-topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;padding:10px 14px;margin-bottom:18px;border-radius:16px;background:var(--guide-panel,#15131b);border:1px solid var(--guide-line,rgba(253,224,71,.2))}
+      .game-guide .guide-topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;padding:10px 14px;margin-bottom:18px;border-radius:16px;background:var(--guide-panel,#15131b);border:1px solid var(--guide-line,rgba(253,224,71,.2));z-index:70}
       .game-guide .guide-topbar__links{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
-      .game-guide .guide-topbar__links a{white-space:nowrap}
+      .game-guide .guide-topbar__links a{white-space:nowrap;text-decoration:none !important;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.08);color:#fafaf9 !important;font:800 13px/1.2 system-ui,sans-serif;border:1px solid rgba(255,255,255,.12)}
+      .game-guide .guide-topbar__links a.is-app{background:linear-gradient(135deg,#fde047,#f59e0b) !important;color:#1c1002 !important;border-color:transparent}
       .game-guide .guide-menu-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(253,224,71,.35);background:rgba(255,255,255,.06);color:#fde047;cursor:pointer;flex:none}
       .game-guide .guide-menu-btn.is-open{background:rgba(253,224,71,.16);border-color:rgba(253,224,71,.7)}
+      .game-guide .gamehead{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:16px;margin:22px 0 12px}
+      .game-guide .gamehead h1{min-width:0;margin:0}
+      .game-guide .gamehead-ico{display:grid;place-items:center;width:88px;height:88px;border-radius:22px;border:1px solid rgba(253,224,71,.3);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--accent,#f59e0b) 35%,transparent),#15131b 75%);padding:8px;flex:none}
+      .game-guide .gamehead-ico svg{width:100%;height:100%;display:block}
       .game-guide .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:4px 8px 4px 0;padding:11px 18px;border-radius:14px;background:linear-gradient(180deg,#b45309,#9a3412);border:1px solid #f59e0b;color:#fff !important;font:800 15px/1.2 system-ui,sans-serif;text-decoration:none !important;white-space:nowrap}
       .game-guide .playtop,.game-guide p:has(> .btn){display:flex;flex-wrap:wrap;gap:12px;align-items:center}
       .game-guide p:has(> .btn) .btn,.game-guide .playtop .btn{margin:0}
@@ -227,15 +232,19 @@ function initResponsiveGuideHeader() {
       .art-lab-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);font:700 13px system-ui,sans-serif;color:#d6d3d1}
       .art-lab-actions{display:flex;flex-wrap:wrap;gap:8px}
       .art-wa-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.45);color:#4ade80 !important;font:800 12.5px system-ui,sans-serif;text-decoration:none !important;cursor:pointer}
-      @media (max-width:768px){.next-games-grid{grid-template-columns:1fr}.game-guide input,.game-guide select,.game-guide textarea{font-size:16px}}
-      @media (prefers-reduced-motion:reduce){.read-progress,.sticky-play-bar,.next-game-card{transition:none !important}.live-lab-badge::before{animation:none !important}}
       @media (max-width:679px){
         .game-guide .guide-topbar{padding:9px 12px}
         .game-guide .guide-menu-btn{display:inline-flex}
-        .game-guide .guide-topbar__links{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:60;padding:12px;border-radius:16px;background:rgba(21,19,27,.98);border:1px solid rgba(253,224,71,.32);box-shadow:0 18px 40px rgba(0,0,0,.78);grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .game-guide .guide-topbar__links{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:80;padding:12px;border-radius:16px;background:#15131b !important;border:1.5px solid rgba(253,224,71,.42);box-shadow:0 20px 44px rgba(0,0,0,.92);grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
         .game-guide .guide-topbar__links.is-open{display:grid}
-        .game-guide .guide-topbar__links a{display:flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:12px}
+        .game-guide .guide-topbar__links a{display:flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:12px;background:#231f2e;border:1px solid rgba(255,255,255,.14)}
       }
+      @media (max-width:520px){
+        .game-guide .gamehead{grid-template-columns:68px minmax(0,1fr);gap:14px}
+        .game-guide .gamehead-ico,.game-guide .gamehead img{width:68px;height:68px;border-radius:18px}
+      }
+      @media (max-width:768px){.next-games-grid{grid-template-columns:1fr}.game-guide input,.game-guide select,.game-guide textarea{font-size:16px}}
+      @media (prefers-reduced-motion:reduce){.read-progress,.sticky-play-bar,.next-game-card{transition:none !important}.live-lab-badge::before{animation:none !important}}
     `;
     document.head.appendChild(st);
   }
