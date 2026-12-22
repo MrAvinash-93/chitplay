@@ -2086,7 +2086,7 @@ body.app .chatrow__to, body.app .troll, body.app .chatbtn { display: none !impor
 body.app-full .tvbig,
 body.app-full.tv-full .tvbig,
 body.room.app-full.tv-full .tvbig {
-  padding-top: 56px !important;
+  padding-top: calc(max(10px, env(safe-area-inset-top)) + 98px) !important;
   padding-bottom: 10px !important;
   box-sizing: border-box !important;
   background: radial-gradient(circle at 50% 42%, #3a2763, #18102f 70%, #0d081c) !important;
