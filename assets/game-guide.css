@@ -15,6 +15,7 @@
   background: var(--guide-bg);
   color: var(--guide-ink);
   font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  overflow-x: clip;
 }
 
 .game-guide *,
@@ -93,6 +94,7 @@
 .game-guide .playtop { margin: 16px 0; }
 .game-guide .btn {
   display: inline-flex;
+  max-width: 100%;
   min-height: 48px;
   align-items: center;
   justify-content: center;
@@ -107,6 +109,8 @@
   line-height: 1.25;
   text-align: center;
   text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .game-guide .btn:hover { filter: brightness(1.08); }
 .game-guide .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #7f2a0c; }
@@ -499,7 +503,7 @@
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%) translateY(120%);
-  width: min(520px, calc(100% - 24px));
+  width: min(520px, calc(100vw - 24px));
   z-index: 55;
   display: flex;
   align-items: center;
