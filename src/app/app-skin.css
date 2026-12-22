@@ -2058,9 +2058,18 @@ body.app .sheet.ingame-chat-modal .sheet__box {
     box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6) !important;
     padding: 20px !important;
   }
+  body.game-chess.app-board .panel--play {
+    min-height: 0 !important;
+    max-height: calc(100dvh - 32px) !important;
+    overflow: auto !important;
+    padding: 20px !important;
+  }
   body.app-board .panel--play .strip,
   body.game-ludo.app-board .panel--play .strip,
-  body.game-ludo.app-board .ludo-hud {
+  body.game-ludo.app-board .ludo-hud,
+  body.app.room .panel--play .cbar--top,
+  body.game-chess.app-board .panel--play .cbar--top,
+  body.game-chess.app-board .panel--play .chess-hud {
     position: static !important;
     top: auto !important;
     left: auto !important;
