@@ -1,6 +1,10 @@
 import { VIDEO_GAMES, GAMES, gameBySlug } from '../src/arcade/catalog.js';
 import { logoSvg } from '../src/arcade/logo.js';
 
+const resolveGame = (slug) => gameBySlug(slug) || (slug === 'cops-and-robbers'
+  ? { slug: 'cops-and-robbers', name: 'Cops & Robbers', icon: '👑', kind: 'Party', accent: '#b45309' }
+  : null);
+
 function upgradeGuideHead() {
   const head = document.querySelector('.gamehead');
   if (!head) return;
@@ -66,7 +70,7 @@ function enhanceArticleGameLinks() {
   for (const a of main.querySelectorAll('table a[href*="/games/"]')) {
     if (a.closest('.art-game-cell')) continue;
     const slug = extractSlug(a.getAttribute('href'));
-    const g = slug ? gameBySlug(slug) : null;
+    const g = slug ? resolveGame(slug) : null;
     if (!g) continue;
     const wrap = document.createElement('span');
     wrap.className = 'art-game-cell';
@@ -89,7 +93,7 @@ function enhanceArticleGameLinks() {
     const a = li.querySelector('a[href*="/games/"]');
     if (!a || a.querySelector('.art-game-ico') || li.querySelector('.art-game-ico')) continue;
     const slug = extractSlug(a.getAttribute('href'));
-    const g = slug ? gameBySlug(slug) : null;
+    const g = slug ? resolveGame(slug) : null;
     if (!g) continue;
     const ico = document.createElement('span');
     ico.className = 'art-game-ico';
@@ -111,7 +115,7 @@ function enhanceArticleGameLinks() {
     const href = btn.getAttribute('href') || '';
     const mPlay = href.match(/game=([a-z0-9-]+)/);
     const slug = mPlay ? mPlay[1] : extractSlug(href);
-    const g = slug ? gameBySlug(slug) : null;
+    const g = slug ? resolveGame(slug) : null;
     if (!g) continue;
     const ico = document.createElement('span');
     ico.className = 'art-btn-ico';
@@ -125,7 +129,7 @@ function enhanceArticleGameLinks() {
     const href = firstPlay?.getAttribute('href') || '';
     const mPlay = href.match(/game=([a-z0-9-]+)/);
     const slug = mPlay ? mPlay[1] : extractSlug(href);
-    const g = slug ? gameBySlug(slug) : null;
+    const g = slug ? resolveGame(slug) : null;
     const firstP = main.querySelector('p');
     if (g && firstP) {
       const hero = document.createElement('div');
@@ -382,7 +386,7 @@ function addRetentionBarsAndShelf() {
     const m2 = href.match(/\/games\/([a-z0-9-]+)\/?/);
     primarySlug = m1 ? m1[1] : (m2 ? m2[1] : 'reaction-time');
   }
-  const pg = primarySlug ? gameBySlug(primarySlug) : null;
+  const pg = primarySlug ? resolveGame(primarySlug) : null;
 
   // 2b. Interactive Mini-Lab for any article that doesn't already have a custom #-widget
   if (isArticle && !widget && !main.querySelector('.art-mini-lab')) {
