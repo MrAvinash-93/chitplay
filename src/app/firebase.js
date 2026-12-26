@@ -305,7 +305,13 @@ const nativeAuthentication = () => window.Capacitor?.Plugins?.FirebaseAuthentica
 export async function googleSignIn() {
   const plugin = nativeAuthentication();
   if (!plugin) throw new Error('native-google-auth-unavailable');
-  const result = await plugin.signInWithGoogle();
+  let result;
+  try {
+    result = await plugin.signInWithGoogle();
+  } catch (e) {
+    // Fallback to classic GoogleSignInClient intent if Android Credential Manager fails/cancels unexpectedly
+    result = await plugin.signInWithGoogle({ useCredentialManager: false });
+  }
   const credentialData = result?.credential;
   if (!credentialData?.idToken) throw new Error('google-credential-missing');
   const credential = GoogleAuthProvider.credential(credentialData.idToken, credentialData.accessToken);
