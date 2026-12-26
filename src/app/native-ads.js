@@ -38,10 +38,21 @@ async function isAdminAccountAsync() {
   return _adminCheckedPromise;
 }
 
-const MIN_GAP_MS = 2 * 60 * 1000;
-const FIRST_AFTER_MS = 60 * 1000;
+const MIN_GAP_MS = 258 * 1000;
+const FIRST_AFTER_MS = 258 * 1000;
 const SESSION_START_KEY = 'chitplay.ads.startedAt';
 const LAST_BREAK_KEY = 'chitplay.ads.lastBreak';
+const GEMS_ADFREE_UNTIL_KEY = 'chitplay.gems.adFreeUntil';
+
+export function getGemsAdFreeUntil() {
+  try {
+    const v = Number(localStorage.getItem(GEMS_ADFREE_UNTIL_KEY) || 0);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  } catch { return 0; }
+}
+export function hasAdFreeGemsPass() {
+  return Date.now() < getGemsAdFreeUntil();
+}
 
 function getSessionStart() {
   try {
@@ -106,7 +117,7 @@ let netWatch = false;
 export async function listBanner(on) {
   const ad = plugin();
   const root = document.documentElement.style;
-  if (isAdminAccountSync() || await isAdminAccountAsync()) {
+  if (isAdminAccountSync() || hasAdFreeGemsPass() || await isAdminAccountAsync()) {
     setBannerFooterState(false);
     root.removeProperty('--app-banner');
     try { await ad?.hideBanner?.().catch(() => {}); } catch {}
@@ -317,7 +328,7 @@ export async function appRewardWithTimeout(loadTimeoutMs = 5000) {
 /** An ad between games. Resolves when it has closed (or at once when it isn't time for one). */
 export async function appBreak({ pause, resume } = {}) {
   if (breakInFlight || !navigator.onLine) return;
-  if (await isAdminAccountAsync()) return;
+  if (hasAdFreeGemsPass() || await isAdminAccountAsync()) return;
   const ad = plugin();
   if (!isApp() || !ad || !cfg().interstitial) return;
   const now = Date.now();

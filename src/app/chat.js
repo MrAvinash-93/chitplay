@@ -20,18 +20,22 @@ const server = () => import('./firebase.js?v=20261124-0040');
 const AD_BONUS = 50;
 
 import { GIFTS, recordReceivedGift } from './profile-modal.js?v=20261124-0040';
+import { chitGemSvg, getGemsBalance, spendGems, openChitGemsStoreModal } from './chitgems.js';
 export { GIFTS };
 
-/** Opens bottom sheet to send virtual gifts with game coins or rewarded ads (Sugo / Hago / BoloHi style). */
+/** Opens bottom sheet to send gifts: VIP ChitGems gifts (saved to receiver profile) or CP/ad gifts. */
 export function openGiftSheet(friend, onGift, opts = {}) {
   const isArena = opts.mode === 'arena';
-  let adBtn;
-  const coinsText = h('span', { class: 'hub-gift-balance' }, [`🪙 ${profile.coins.toLocaleString()} CP`]);
+  const coinsText = h('span', { class: 'hub-gift-balance', style: 'display:inline-flex; align-items:center; gap:6px;' }, [
+    `🪙 ${profile.coins.toLocaleString()} CP · `,
+    h('span', { html: chitGemSvg(14), style: 'display:inline-flex;' }),
+    `${getGemsBalance()}`,
+  ]);
   const statusNote = h('small', { class: 'hub-sheet__note', style: 'color:#ffb3b3; text-align:center;' });
   const modeHint = h('small', { class: 'hub-sheet__note', style: 'color:#ffe082; text-align:center; display:block; margin-bottom:6px;' }, [
     isArena
-      ? '⚔️ Arena Gifting: Sends CP Coins from your wallet directly to opponent!'
-      : '🎬 Chat Gifting: Watch 1 ad to gift & send +100 CP to friend!'
+      ? '⚔️ Arena Gifting: Send CP or VIP ChitGems Gifts (no in-game ads!)'
+      : '🎁 VIP Gems Gifts save to receiver profile · Free gifts save locally via 1 ad'
   ]);
   const sheet = h('div', { class: 'hub-sheet hub-gift-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Send gift to ${friend.name}` }, [
     h('div', { class: 'hub-sheet__box' }, [
@@ -45,10 +49,12 @@ export function openGiftSheet(friend, onGift, opts = {}) {
       modeHint,
       statusNote,
       h('div', { class: 'hub-gift-grid' }, GIFTS.map(g => {
+        const isGemGift = Number(g.gems || 0) > 0;
         const arenaCost = g.coins || 100;
-        const creditCoins = isArena ? arenaCost : 100;
+        const creditCoins = isGemGift ? (g.coins || 500) : (isArena ? arenaCost : 100);
         return h('button', {
-          type: 'button', class: `hub-gift-item${!isArena ? ' hub-gift-item--ad' : ''}`,
+          type: 'button', class: `hub-gift-item${!isArena && !isGemGift ? ' hub-gift-item--ad' : ''}`,
+          style: isGemGift ? 'border-color:rgba(56,189,248,.55); background:rgba(14,165,233,.12);' : '',
           onclick: async () => {
             const now = Date.now();
             const cooldownMs = isArena ? 5000 : 10000;
@@ -60,8 +66,18 @@ export function openGiftSheet(friend, onGift, opts = {}) {
             }
             const txId = `g_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-            if (!isArena) {
-              // Chats: Show Rewarded Ad when online; if ad fails to load/times out, allow gift to send
+            if (isGemGift) {
+              if (!spendGems(g.gems)) {
+                openChitGemsStoreModal(h, {
+                  reasonText: `Need ${g.gems} ChitGems to send ${g.name} (saved permanently to ${friend.name}'s profile!).`,
+                  onUpdated: () => {
+                    coinsText.replaceChildren(`🪙 ${profile.coins.toLocaleString()} CP · `, h('span', { html: chitGemSvg(14), style: 'display:inline-flex;' }), `${getGemsBalance()}`);
+                  },
+                });
+                return;
+              }
+            } else if (!isArena) {
+              // Chats free gifts: Show Rewarded Ad when online; saves to local profile
               try {
                 const ads = await import('./native-ads.js?v=20261124-0100');
                 if (navigator.onLine && ads.rewardOn?.()) {
@@ -74,21 +90,20 @@ export function openGiftSheet(friend, onGift, opts = {}) {
                 }
               } catch {}
             } else {
-              // Arena: Deduct exact CP Coins from sender -> credit exact CP Coins to opponent
+              // Arena CP gifts: Deduct exact CP Coins from sender -> zero in-game ads!
               if (!profile.spend(arenaCost, { reason: `Arena Gift: ${g.name}`, peer: friend.name })) {
-                statusNote.textContent = `Need ${(arenaCost - profile.coins).toLocaleString()} more CP! Watch an ad below for +300 CP:`;
-                if (adBtn) adBtn.hidden = false;
+                statusNote.textContent = `Need ${(arenaCost - profile.coins).toLocaleString()} more CP!`;
                 return;
               }
             }
 
             sessionStorage.setItem(isArena ? 'chitplay.ingame.last_social' : 'chitplay.gift.last_sent', String(Date.now()));
-            const giftPayload = { ...g, coins: creditCoins, creditCoins, txId, inGame: isArena };
-            if (!isArena) {
+            const giftPayload = { ...g, coins: creditCoins, creditCoins, txId, inGame: isArena, vipGemGift: isGemGift };
+            if (!isArena || isGemGift) {
               recordReceivedGift(friend.uid || friend.cpid || friend.name, giftPayload);
             }
 
-            // Local + PeerJS P2P delivery only (no Firebase storage for gifts or CP coins)
+            // Local + PeerJS P2P delivery
             const targetCpid = friend.cpid;
             if (targetCpid && !String(targetCpid).startsWith('BOT')) {
               import('./peer-social.js?v=20261124-0040').then(ps => {
@@ -103,28 +118,11 @@ export function openGiftSheet(friend, onGift, opts = {}) {
         }, [
           h('span', { class: 'hub-gift-icon', 'aria-hidden': 'true' }, [g.icon]),
           h('strong', { class: 'hub-gift-name' }, [g.name]),
-          h('span', { class: 'hub-gift-cost' }, [isArena ? `🪙 ${arenaCost} CP` : '🎬 Ad · +100 CP']),
+          isGemGift
+            ? h('span', { class: 'hub-gift-cost', style: 'display:inline-flex; align-items:center; gap:3px; color:#7dd3fc;' }, [h('span', { html: chitGemSvg(12), style: 'display:inline-flex;' }), `${g.gems} Gems`])
+            : h('span', { class: 'hub-gift-cost' }, [isArena ? `🪙 ${arenaCost} CP` : '🎬 Ad · +100 CP']),
         ]);
       })),
-      adBtn = h('button', {
-        type: 'button', class: 'hub-gift-ad-btn', hidden: !isArena,
-        onclick: async () => {
-          adBtn.disabled = true;
-          try {
-            const ads = await import('./native-ads.js?v=20261124-0100');
-            const earned = ads.rewardOn() ? await ads.appReward() : true;
-            if (earned) {
-              profile.addCoins(300, { reason: 'Rewarded Ad' });
-              coinsText.textContent = `🪙 ${profile.coins.toLocaleString()} CP`;
-              statusNote.textContent = '✓ Earned +300 CP!';
-              adBtn.hidden = true;
-            }
-          } catch {
-            statusNote.textContent = 'Ad unavailable right now.';
-          }
-          adBtn.disabled = false;
-        }
-      }, ['▶ Watch Video Ad for +300 CP']),
     ]),
   ]);
   document.body.append(sheet);
@@ -667,9 +665,61 @@ export async function openChat(friend, initialChallengeMsg) {
             ? `After these 50 messages, each next 50-message pack with ${friend.name} needs one completed rewarded ad.`
             : 'Your quota and their quota are separate. This unlock is only for your messages to this profile.',
         ]) : null,
-        watchButton,
+        !isReceiverGift ? h('div', { style: 'display:flex; flex-direction:column; gap:8px; width:100%; margin:8px 0 4px;' }, [
+          h('button', {
+            type: 'button',
+            class: 'hub-chat-quota-btn',
+            style: 'background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; display:inline-flex; align-items:center; justify-content:center; gap:7px;',
+            onclick: async () => {
+              if (!spendGems(1)) {
+                close();
+                openChitGemsStoreModal(h, {
+                  reasonText: 'Get ChitGems to unlock chats instantly with zero ads!',
+                  onUpdated: () => showQuotaPopup(reason),
+                });
+                return;
+              }
+              try {
+                if (!fb || !friendUid) throw new Error('chat quota unavailable');
+                const next = await fb.unlockChatQuota(friendUid);
+                quotaRemaining = Number(next?.remaining || AD_BONUS);
+                writeCachedQuota(quotaRemaining);
+                note.textContent = `✓ ${AD_BONUS} messages unlocked with 1 ChitGem!`;
+                paintLeft();
+                close();
+              } catch {
+                status.textContent = 'Could not unlock right now. Try again.';
+              }
+            },
+          }, [h('span', { html: chitGemSvg(16), style: 'display:inline-flex;' }), 'Unlock Instantly · 1 ChitGem (No Ad)']),
+          h('button', {
+            type: 'button',
+            class: 'hub-chat-quota-btn',
+            style: 'background:rgba(255,215,115,.14); border:1px solid rgba(255,215,115,.45); color:#fde68a;',
+            onclick: async () => {
+              try {
+                const myUid = fb?.currentUser?.()?.uid;
+                if (!fb || !myUid || !friendUid) throw new Error('Sign in required');
+                const spent = await fb.spendCpfPoints(myUid, 1, 'Unlock Chat');
+                if (!spent?.ok) {
+                  status.textContent = 'Not enough CPF Coins! Collect CPF or use ChitGems / Watch Ad.';
+                  return;
+                }
+                const next = await fb.unlockChatQuota(friendUid);
+                quotaRemaining = Number(next?.remaining || AD_BONUS);
+                writeCachedQuota(quotaRemaining);
+                note.textContent = `✓ ${AD_BONUS} messages unlocked with 1 CPF!`;
+                paintLeft();
+                close();
+              } catch {
+                status.textContent = 'Sign in to use CPF Coins, or Watch Ad below.';
+              }
+            },
+          }, ['Unlock · 1 CPF Coin (No Ad)']),
+          watchButton,
+        ]) : watchButton,
         status,
-        h('small', { class: 'hub-chat-quota-policy' }, ['Complete the rewarded ad in full to receive the unlock.']),
+        h('small', { class: 'hub-chat-quota-policy' }, ['Unlock with ChitGems or CPF to skip ads, or watch 1 ad in full.']),
       ]),
     ]);
     document.body.append(quotaPopup);

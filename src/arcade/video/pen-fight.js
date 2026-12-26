@@ -207,7 +207,7 @@ export default {
         s.notice = { seat: s.turn, until: s.t + 70, text: 'TOO SLOW · TURN PASSED' };
         s.flicks += 1;
         s.turn = 1 - s.turn;
-        if (s.flicks >= MAX_FLICKS) settle(s); else startTurn(s);
+        startTurn(s);
       }
       return;
     }
@@ -243,7 +243,7 @@ export default {
       else {
         s.pens.forEach((p) => { p.vx = 0; p.vy = 0; p.spin = 0; });
         s.turn = 1 - s.turn;
-        if (s.flicks >= MAX_FLICKS) settle(s); else startTurn(s);
+        startTurn(s);
       }
       return;
     }
@@ -345,7 +345,7 @@ export default {
     if (isPort) {
       const pillY = actualH - 48;
       const scoreText = `ROUND ${s.round}   ·   YOU ${s.wins[mine]} : ${s.wins[rival]} RIVAL`;
-      const detailText = `FIRST TO ${ROUND_WINS} WINS   ·   FLICK ${Math.min(s.flicks + (s.phase === 'launch' ? 1 : 0), MAX_FLICKS)}/${MAX_FLICKS}`;
+      const detailText = `FIRST TO ${ROUND_WINS} WINS   ·   FLICK ${s.flicks + (s.phase === 'launch' ? 1 : 0)}`;
       g.font = '900 15px system-ui, sans-serif';
       const pw = Math.min(W - 84, 390);
       const cx = W / 2 - 18;

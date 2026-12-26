@@ -1831,6 +1831,7 @@ export async function joinMatchmakingQueue(gameSlug, playerInfo) {
     city: playerInfo.city || geo.city || '',
     gender: playerInfo.gender || 'm',
     age: Number(playerInfo.age || 0) || null,
+    isInfluencer: !!playerInfo.isInfluencer,
     matchFilter: playerInfo.matchFilter || 'any',
     matched: false,
     matchedGameKey: null,
@@ -1842,6 +1843,7 @@ export async function joinMatchmakingQueue(gameSlug, playerInfo) {
     oppGender: null,
     oppPhoto: null,
     oppCpid: null,
+    oppIsInfluencer: false,
     at: Date.now(),
     expiresAt: new Date(Date.now() + 2 * 60 * 1000),
   });
@@ -1968,7 +1970,8 @@ export async function findAndPairMatchmakingOpponent(gameSlug, myProfile, userCo
         oppCountry: userCountry,
         oppGender: myProfile.gender || 'm',
         oppPhoto: myProfile.photo || '',
-        oppCpid: myProfile.cpid || ''
+        oppCpid: myProfile.cpid || '',
+        oppIsInfluencer: !!myProfile.isInfluencer
       }, { merge: true });
       tx.set(myRef, {
         matched: true,
@@ -1980,7 +1983,8 @@ export async function findAndPairMatchmakingOpponent(gameSlug, myProfile, userCo
         oppCountry: target.country || userCountry,
         oppGender: target.gender || 'm',
         oppPhoto: target.photo || '',
-        oppCpid: target.cpid || ''
+        oppCpid: target.cpid || '',
+        oppIsInfluencer: !!target.isInfluencer
       }, { merge: true });
       return true;
     }).catch(() => false);

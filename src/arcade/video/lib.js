@@ -27,7 +27,9 @@ export const r1 = (v) => Math.round(v * 10) / 10;
 
 /** A compact, centered score card for each player. */
 export function scoreBar(g, items) {
-  if (!items.length) return { left: W / 2, cellWidth: 0, gap: 8 };
+  if (!items.length || (typeof document !== 'undefined' && document.body?.classList?.contains('app'))) {
+    return { left: W / 2, cellWidth: 0, gap: 8 };
+  }
   const gap = 8;
   const cellWidth = Math.min(130, (W - 48 - gap * (items.length - 1)) / items.length);
   const total = cellWidth * items.length + gap * (items.length - 1);

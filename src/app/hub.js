@@ -28,6 +28,18 @@ import { account, ADULT_AGE, calcAgeFromDob, canChangeDobThisMonth, canChat, cou
 import { GIFTS, buildGiftShowcaseSection, creditIncomingGift, getReceivedGifts, openUserProfileModal } from './profile-modal.js?v=20261124-0040';
 import { showChitPlayConfirm } from './dialog-confirm.js';
 import {
+  chitGemSvg,
+  getGemsBalance,
+  spendGems,
+  openChitGemsStoreModal,
+  FILTER_PRICES,
+  DAILY_CPF_FILTER_LIMIT,
+  getDailyCpfFilterUsed,
+  canUseCpfFilterToday,
+  recordCpfFilterUse,
+  getAdFreeDaysRemaining,
+} from './chitgems.js';
+import {
   initPeerSocial, onPeerEvent, sendPeerFriendRequest, acceptPeerFriendRequest, declinePeerFriendRequest,
   getLocalFriends, getReceivedRequests, getSentRequests, clearSentRequest, saveLocalFriends,
   getChatUnread, incChatUnread, getBlockedUsers, unblockUser, getHiddenConversations, hideConversation, unhideConversation
@@ -1013,13 +1025,27 @@ function smartFilterLabel(flt) {
   if (flt === 'female') return '♀️ Female';
   if (flt === 'male') return '♂️ Male';
   if (flt === 'same_country') return '🌍 Same Country';
+  if (flt === 'combo_female') return '🌍+♀️ Country + Female';
+  if (flt === 'combo_male') return '🌍+♂️ Country + Male';
   return '🎲 Any Player';
+}
+function smartFilterCost(flt) {
+  if (flt === 'same_country') return FILTER_PRICES.country;
+  if (flt === 'female') return FILTER_PRICES.female;
+  if (flt === 'male') return FILTER_PRICES.male;
+  if (flt === 'combo_female' || flt === 'combo_male') return FILTER_PRICES.combo;
+  return 0;
 }
 function filterMatchesOpponent(flt, myCountry, oppData) {
   if (!flt || flt === 'any') return true;
-  if (flt === 'female') return String(oppData?.gender || 'm').toLowerCase() === 'f';
-  if (flt === 'male') return String(oppData?.gender || 'm').toLowerCase() === 'm';
-  if (flt === 'same_country') return String(oppData?.country || '').toUpperCase() === String(myCountry || '').toUpperCase();
+  const isF = String(oppData?.gender || 'm').toLowerCase() === 'f';
+  const isM = String(oppData?.gender || 'm').toLowerCase() === 'm';
+  const sameC = String(oppData?.country || '').toUpperCase() === String(myCountry || '').toUpperCase();
+  if (flt === 'female') return isF;
+  if (flt === 'male') return isM;
+  if (flt === 'same_country') return sameC;
+  if (flt === 'combo_female') return sameC && isF;
+  if (flt === 'combo_male') return sameC && isM;
   return true;
 }
 
@@ -1028,22 +1054,24 @@ function buildSmartMatchFilterBar({ compact = false } = {}) {
   const opts = isAdult
     ? [
         { id: 'any', label: '🎲 Any', cost: 'FREE', free: true },
-        { id: 'same_country', label: '🌍 Country', cost: '1 CPF', free: false },
-        { id: 'female', label: '♀️ Female', cost: '1 CPF', free: false },
-        { id: 'male', label: '♂️ Male', cost: '1 CPF', free: false },
+        { id: 'same_country', label: '🌍 Country', cost: '2 CPF/Gems', free: false },
+        { id: 'female', label: '♀️ Female', cost: '4 CPF/Gems', free: false },
+        { id: 'male', label: '♂️ Male', cost: '4 CPF/Gems', free: false },
+        { id: 'combo_female', label: '🌍+♀️ Combo', cost: '5 (Save 1)', free: false },
+        { id: 'combo_male', label: '🌍+♂️ Combo', cost: '5 (Save 1)', free: false },
       ]
     : [
         { id: 'any', label: '🎲 Any', cost: 'FREE', free: true },
-        { id: 'same_country', label: '🌍 Country', cost: '1 CPF', free: false },
+        { id: 'same_country', label: '🌍 Country', cost: '2 CPF/Gems', free: false },
       ];
 
   const balBtn = h('button', {
     type: 'button',
     class: 'cp-smf-bal',
-    title: 'Open CPF Vault',
+    title: 'Open ChitGems & CPF',
     onclick: () => {
       tap();
-      window.dispatchEvent(new CustomEvent('chitplay:notify-route', { detail: 'cpf' }));
+      openChitGemsStoreModal(h);
     }
   });
   const pillsRow = h('div', { class: `cp-smf-pills${isAdult ? '' : ' cp-smf-pills--2'}` });
@@ -1051,14 +1079,35 @@ function buildSmartMatchFilterBar({ compact = false } = {}) {
 
   const paint = () => {
     const cur = getSmartMatchFilter();
-    const bal = Math.max(0, Number(getLocalCpfVault().balance || 0));
-    balBtn.replaceChildren(h('span', { html: cpfGemSvg(13), style: 'display:inline-flex;' }), `${bal} CPF`);
+    const cpfBal = Math.max(0, Number(getLocalCpfVault().balance || 0));
+    const gemsBal = getGemsBalance();
+    const usedToday = getDailyCpfFilterUsed();
+    balBtn.replaceChildren(
+      h('span', { html: chitGemSvg(13), style: 'display:inline-flex;' }),
+      `${gemsBal} · `,
+      h('span', { html: cpfGemSvg(13), style: 'display:inline-flex;' }),
+      `${cpfBal}`
+    );
     pillsRow.replaceChildren(...opts.map(o => h('button', {
       type: 'button',
       class: `cp-smf-pill${o.free ? ' is-free' : ''}${cur === o.id ? ' is-on' : ''}`,
       'aria-pressed': String(cur === o.id),
       onclick: () => {
         tap();
+        const cost = smartFilterCost(o.id);
+        if (cost > 0) {
+          const cpfOk = canUseCpfFilterToday() && cpfBal >= cost;
+          const gemsOk = gemsBal >= cost;
+          if (!cpfOk && !gemsOk) {
+            openChitGemsStoreModal(h, {
+              reasonText: !canUseCpfFilterToday()
+                ? `Daily 4/4 CPF filter limit reached! Buy ChitGems for unlimited ${smartFilterLabel(o.id)} filters.`
+                : `Need ${cost} ChitGems (or ${cost} CPF) for ${smartFilterLabel(o.id)}.`,
+              onUpdated: () => paint(),
+            });
+            return;
+          }
+        }
         setSmartMatchFilter(o.id);
       }
     }, [
@@ -1067,10 +1116,10 @@ function buildSmartMatchFilterBar({ compact = false } = {}) {
     ])));
     if (cur === 'any') {
       noteEl.className = 'cp-smf-note';
-      noteEl.textContent = '🎲 Instant random 1v1 match';
+      noteEl.textContent = `🎲 Instant random 1v1 · CPF filters today: ${usedToday}/${DAILY_CPF_FILTER_LIMIT} (ChitGems: Unlimited)`;
     } else {
       noteEl.className = 'cp-smf-note is-safe';
-      noteEl.textContent = `🎯 Priority matching: ${smartFilterLabel(cur)}`;
+      noteEl.textContent = `🎯 ${smartFilterLabel(cur)} (${smartFilterCost(cur)} CPF or Gems · CPF today: ${usedToday}/${DAILY_CPF_FILTER_LIMIT})`;
     }
   };
 
@@ -1088,12 +1137,14 @@ function buildSmartMatchFilterBar({ compact = false } = {}) {
     if (!document.body.contains(box)) {
       window.removeEventListener('chitplay:smart-filter-changed', onSync);
       window.removeEventListener('chitplay:cpf-changed', onSync);
+      window.removeEventListener('chitplay:gems-changed', onSync);
       return;
     }
     paint();
   };
   window.addEventListener('chitplay:smart-filter-changed', onSync);
   window.addEventListener('chitplay:cpf-changed', onSync);
+  window.addEventListener('chitplay:gems-changed', onSync);
   return box;
 }
 
@@ -3823,10 +3874,28 @@ export function mountHub() {
   }
 
   let cpSearchPill = null;
+  let cpfHomePill = null;
+  let gemsHomePill = null;
   function updateSearchCpPill() {
-    if (!cpSearchPill) return;
-    cpSearchPill.title = `${num(profile.coins)} ChitPlay Coins (CP)`;
-    cpSearchPill.textContent = `🪙 ${formatCP(profile.coins)} CP`;
+    if (cpSearchPill) {
+      cpSearchPill.title = `${num(profile.coins)} CP Coins`;
+      cpSearchPill.replaceChildren(h('span', { html: cpCoinSvg(15), style: 'display:inline-flex;' }), `${formatCP(profile.coins)} CP`);
+    }
+    if (cpfHomePill) {
+      const cpfBal = Math.max(0, Number(getLocalCpfVault().balance || 0));
+      cpfHomePill.title = `${cpfBal} CPF Coins — Smart Filters, Chat Unlock & Gifts`;
+      cpfHomePill.replaceChildren(h('span', { html: cpfGemSvg(15), style: 'display:inline-flex;' }), `${cpfBal} CPF`);
+    }
+    if (gemsHomePill) {
+      const gBal = getGemsBalance();
+      const adDays = getAdFreeDaysRemaining();
+      gemsHomePill.title = adDays > 0 ? `${gBal} ChitGems · ${adDays}d Ad-Free` : `${gBal} ChitGems — Buy Packs (+30d Ad-Free Games!)`;
+      gemsHomePill.replaceChildren(
+        h('span', { html: chitGemSvg(15), style: 'display:inline-flex;' }),
+        `${gBal} Gems`,
+        adDays > 0 ? h('small', { style: 'margin-left:3px; color:#86efac; font-size:10px;' }, [`${adDays}d`]) : null
+      );
+    }
   }
 
   function pickSmartChampions({ country = 'IN', gender = 'any', limit = 24, strictCountry = false } = {}) {
@@ -3896,6 +3965,7 @@ export function mountHub() {
   }
   window.addEventListener('chitplay:coins-changed', () => { try { paintTop(); } catch {} });
   window.addEventListener('chitplay:cpf-changed', () => { try { paintTop(); } catch {} });
+  window.addEventListener('chitplay:gems-changed', () => { try { updateSearchCpPill(); } catch {} });
   window.addEventListener('chitplay:notif-changed', () => { try { paintTop(); } catch {} });
   syncFiredBackgroundAlerts().then(() => { try { paintTop(); } catch {} }).catch(() => {});
   if (getNotifyPrefs().cpfMiningOn) {
@@ -4072,12 +4142,33 @@ export function mountHub() {
     ].filter(Boolean));
   }
   search.addEventListener('input', paintGames);
-  cpSearchPill = h('div', { class: 'hub-search-cp', title: `${num(profile.coins)} ChitPlay Coins (CP)` }, [`🪙 ${formatCP(profile.coins)} CP`]);
+  gemsHomePill = h('button', {
+    type: 'button',
+    class: 'hub-search-cp',
+    style: 'cursor:pointer; display:inline-flex; align-items:center; gap:5px; border:1px solid rgba(56,189,248,.48); background:rgba(14,165,233,.14); color:#e0f2fe;',
+    onclick: () => { tap(); openChitGemsStoreModal(h, { onUpdated: () => updateSearchCpPill() }); }
+  });
+  cpfHomePill = h('button', {
+    type: 'button',
+    class: 'hub-search-cp',
+    style: 'cursor:pointer; display:inline-flex; align-items:center; gap:5px; border:1px solid rgba(251,191,36,.42); background:rgba(251,191,36,.12); color:#fde68a;',
+    onclick: () => { tap(); openCpfModal(); }
+  });
+  cpSearchPill = h('button', {
+    type: 'button',
+    class: 'hub-search-cp',
+    style: 'cursor:pointer; display:inline-flex; align-items:center; gap:5px;',
+    onclick: () => { tap(); switchTab('profile'); }
+  });
+  updateSearchCpPill();
   viewGames.append(
     h('div', { class: 'hub-search-row' }, [
       wrapProSearch(search, { cls: 'hub-search' }),
-      cpSearchPill,
     ]),
+    h('div', {
+      class: 'hub-wallet-bar',
+      style: 'display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px;'
+    }, [gemsHomePill, cpfHomePill, cpSearchPill]),
     chips,
     body,
   );
@@ -4885,6 +4976,8 @@ export function mountHub() {
     let queueUnsub = null;
     if (allowRealRandom) {
       import('./firebase.js?v=20261124-0040').then(fb => {
+        const myCpfVault = getLocalCpfVault();
+        const amInfluencer = Boolean(myCpfVault?.isInfluencer || Number(myCpfVault?.totalInfluenceCpf || 0) >= 100 || fb.currentUser?.()?.isInfluencer);
         fb.joinMatchmakingQueue(matchQueueKey, {
           cpid: myAcct.id,
           name: profile.name || 'Player',
@@ -4892,6 +4985,7 @@ export function mountHub() {
           country: userCountry,
           gender: myAcct.gender || 'm',
           age: Number(myAcct.age || 0) || null,
+          isInfluencer: amInfluencer,
           matchFilter: activeFilter,
         }).catch(() => {});
 
@@ -4904,6 +4998,7 @@ export function mountHub() {
             photo: data.oppPhoto || '',
             cpid: data.oppCpid || '',
             uid: data.oppUid || '',
+            isInfluencer: !!data.oppIsInfluencer,
             code: data.roomCode,
             matchedGameKey: data.matchedGameKey || '',
             isHost: data.role === 'host'
@@ -5028,26 +5123,33 @@ export function mountHub() {
       else gameBadgeIco.textContent = g.icon || '🎮';
       gameBadgeTxt.textContent = `${g.name} · ${isReal ? 'Real 1v1 Match' : '1v1 Battle'}`;
 
-      // ZERO-LOSS CPF RULE: Deduct 1 CPF ONLY when a REAL online opponent matches the exact selected filter!
-      // If AI Champion joins, or opponent doesn't match the filter, 0 CPF is deducted.
+      // ZERO-LOSS SMART FILTER RULE: Deduct ONLY when a REAL online opponent matches the exact filter!
       if (activeFilter !== 'any') {
         const isExactRealMatch = Boolean(isReal && filterMatchesOpponent(activeFilter, userCountry, oppData));
+        const fCost = smartFilterCost(activeFilter) || 2;
         if (isExactRealMatch) {
-          if (filterBadge) {
-            filterBadge.className = 'cp-smf-radar-badge is-charged';
-            filterBadge.textContent = `✨ Exact ${smartFilterLabel(activeFilter)} Match! -1 CPF`;
-          }
-          import('./firebase.js?v=20261124-0040').then(async fb => {
-            const u = fb.currentUser?.() || await fb.ready?.();
-            if (!u?.uid) return;
-            const res = await fb.spendCpfPoints?.(u.uid, 1, `Smart Match: ${smartFilterLabel(activeFilter)}`, {
-              oppName: oppData.name || 'Opponent',
-              game: g?.name || '',
-            });
-            if (res?.ok && res.vault) {
-              saveLocalCpfVault(res.vault);
+          const useCpf = canUseCpfFilterToday() && Number(getLocalCpfVault().balance || 0) >= fCost;
+          if (useCpf) {
+            recordCpfFilterUse();
+            if (filterBadge) {
+              filterBadge.className = 'cp-smf-radar-badge is-charged';
+              filterBadge.textContent = `✨ Exact ${smartFilterLabel(activeFilter)} Match! -${fCost} CPF`;
             }
-          }).catch(() => {});
+            import('./firebase.js?v=20261124-0040').then(async fb => {
+              const u = fb.currentUser?.() || await fb.ready?.();
+              if (!u?.uid) return;
+              const res = await fb.spendCpfPoints?.(u.uid, fCost, `Smart Match: ${smartFilterLabel(activeFilter)}`, {
+                oppName: oppData.name || 'Opponent',
+                game: g?.name || '',
+              });
+              if (res?.ok && res.vault) saveLocalCpfVault(res.vault);
+            }).catch(() => {});
+          } else if (spendGems(fCost)) {
+            if (filterBadge) {
+              filterBadge.className = 'cp-smf-radar-badge is-charged';
+              filterBadge.textContent = `✨ Exact ${smartFilterLabel(activeFilter)} Match! -${fCost} Gems`;
+            }
+          }
         } else {
           if (filterBadge) {
             filterBadge.className = 'cp-smf-radar-badge is-free';

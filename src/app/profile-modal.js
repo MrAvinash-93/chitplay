@@ -16,12 +16,12 @@ export const GIFTS = [
   { id: 'teddy', name: 'Teddy', icon: '🧸', coins: 200, needsAd: true },
   { id: 'dart', name: 'Dart', icon: '🎯', coins: 250 },
   { id: 'trophy', name: 'Trophy', icon: '🏆', coins: 400 },
-  { id: 'crown', name: 'Crown', icon: '👑', coins: 600 },
+  { id: 'crown', name: 'Crown', icon: '👑', coins: 600, gems: 3 },
   { id: 'rocket', name: 'Rocket', icon: '🚀', coins: 1000 },
   { id: 'star_ad', name: 'Lucky Star', icon: '⭐', coins: 0, needsAd: true },
   { id: 'fire_ad', name: 'Dragon Fire', icon: '🔥', coins: 0, needsAd: true },
-  { id: 'car', name: 'Super Car', icon: '🏎️', coins: 2500 },
-  { id: 'diamond', name: 'Diamond', icon: '💎', coins: 5000, needsAd: true },
+  { id: 'car', name: 'Super Car', icon: '🏎️', coins: 2500, gems: 5 },
+  { id: 'diamond', name: 'Diamond', icon: '💎', coins: 5000, gems: 8 },
 ];
 
 export function getReceivedGifts(recipientKey) {
