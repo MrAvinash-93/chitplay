@@ -1049,26 +1049,30 @@ function filterMatchesOpponent(flt, myCountry, oppData) {
   return true;
 }
 
+function isGemsOnlyFilter(flt) {
+  return flt === 'female' || flt === 'male' || flt === 'combo_female' || flt === 'combo_male';
+}
+
 function buildSmartMatchFilterBar({ compact = false } = {}) {
   const isAdult = canChat(account());
   const opts = isAdult
     ? [
         { id: 'any', label: '🎲 Any', cost: 'FREE', free: true },
-        { id: 'same_country', label: '🌍 Country', cost: '2 CPF/Gems', free: false },
-        { id: 'female', label: '♀️ Female', cost: '4 CPF/Gems', free: false },
-        { id: 'male', label: '♂️ Male', cost: '4 CPF/Gems', free: false },
-        { id: 'combo_female', label: '🌍+♀️ Combo', cost: '5 (Save 1)', free: false },
-        { id: 'combo_male', label: '🌍+♂️ Combo', cost: '5 (Save 1)', free: false },
+        { id: 'same_country', label: '🌍 Country', cost: '2 CPF / Gems', free: false },
+        { id: 'female', label: '♀️ Girls', cost: '💎 4 Gems · VIP', free: false, gemsOnly: true },
+        { id: 'male', label: '♂️ Boys', cost: '💎 4 Gems · VIP', free: false, gemsOnly: true },
+        { id: 'combo_female', label: '🌍+♀️ VIP', cost: '💎 5 Gems · Priority', free: false, gemsOnly: true },
+        { id: 'combo_male', label: '🌍+♂️ VIP', cost: '💎 5 Gems · Priority', free: false, gemsOnly: true },
       ]
     : [
         { id: 'any', label: '🎲 Any', cost: 'FREE', free: true },
-        { id: 'same_country', label: '🌍 Country', cost: '2 CPF/Gems', free: false },
+        { id: 'same_country', label: '🌍 Country', cost: '2 CPF / Gems', free: false },
       ];
 
   const balBtn = h('button', {
     type: 'button',
     class: 'cp-smf-bal',
-    title: 'Open ChitGems & CPF',
+    title: 'Buy ChitGems & View CPF',
     onclick: () => {
       tap();
       openChitGemsStoreModal(h);
@@ -1090,18 +1094,26 @@ function buildSmartMatchFilterBar({ compact = false } = {}) {
     );
     pillsRow.replaceChildren(...opts.map(o => h('button', {
       type: 'button',
-      class: `cp-smf-pill${o.free ? ' is-free' : ''}${cur === o.id ? ' is-on' : ''}`,
+      class: `cp-smf-pill${o.free ? ' is-free' : ''}${o.gemsOnly ? ' is-gems-only' : ''}${cur === o.id ? ' is-on' : ''}`,
       'aria-pressed': String(cur === o.id),
       onclick: () => {
         tap();
         const cost = smartFilterCost(o.id);
         if (cost > 0) {
-          const cpfOk = canUseCpfFilterToday() && cpfBal >= cost;
+          const gemsOnly = isGemsOnlyFilter(o.id);
           const gemsOk = gemsBal >= cost;
-          if (!cpfOk && !gemsOk) {
+          const cpfOk = !gemsOnly && canUseCpfFilterToday() && cpfBal >= cost;
+          if (gemsOnly && !gemsOk) {
+            openChitGemsStoreModal(h, {
+              reasonText: `💎 VIP Gender Filter (${smartFilterLabel(o.id)}) requires ${cost} ChitGems! Buy ChitGems for Priority Matching with Girls/Boys + 30–90 Days Ad-Free Games.`,
+              onUpdated: () => paint(),
+            });
+            return;
+          }
+          if (!gemsOnly && !cpfOk && !gemsOk) {
             openChitGemsStoreModal(h, {
               reasonText: !canUseCpfFilterToday()
-                ? `Daily 4/4 CPF filter limit reached! Buy ChitGems for unlimited ${smartFilterLabel(o.id)} filters.`
+                ? `Daily 4/4 CPF Country filter limit reached! Buy ChitGems for unlimited Country & VIP Gender filters.`
                 : `Need ${cost} ChitGems (or ${cost} CPF) for ${smartFilterLabel(o.id)}.`,
               onUpdated: () => paint(),
             });
@@ -1116,10 +1128,13 @@ function buildSmartMatchFilterBar({ compact = false } = {}) {
     ])));
     if (cur === 'any') {
       noteEl.className = 'cp-smf-note';
-      noteEl.textContent = `🎲 Instant random 1v1 · CPF filters today: ${usedToday}/${DAILY_CPF_FILTER_LIMIT} (ChitGems: Unlimited)`;
+      noteEl.textContent = `🎲 Free random 1v1 · 💎 Gender Filters = Priority VIP Match · CPF Country: ${usedToday}/${DAILY_CPF_FILTER_LIMIT} today`;
+    } else if (isGemsOnlyFilter(cur)) {
+      noteEl.className = 'cp-smf-note is-safe';
+      noteEl.textContent = `💎 VIP Priority ${smartFilterLabel(cur)} · ${smartFilterCost(cur)} ChitGems (0 cut if no match!)`;
     } else {
       noteEl.className = 'cp-smf-note is-safe';
-      noteEl.textContent = `🎯 ${smartFilterLabel(cur)} (${smartFilterCost(cur)} CPF or Gems · CPF today: ${usedToday}/${DAILY_CPF_FILTER_LIMIT})`;
+      noteEl.textContent = `🎯 ${smartFilterLabel(cur)} · ${smartFilterCost(cur)} CPF or Gems (CPF today: ${usedToday}/${DAILY_CPF_FILTER_LIMIT})`;
     }
   };
 
@@ -3878,22 +3893,36 @@ export function mountHub() {
   let gemsHomePill = null;
   function updateSearchCpPill() {
     if (cpSearchPill) {
-      cpSearchPill.title = `${num(profile.coins)} CP Coins`;
-      cpSearchPill.replaceChildren(h('span', { html: cpCoinSvg(15), style: 'display:inline-flex;' }), `${formatCP(profile.coins)} CP`);
+      cpSearchPill.title = `${num(profile.coins)} CP Coins — Game Rewards`;
+      cpSearchPill.replaceChildren(
+        h('span', { html: cpCoinSvg(18), style: 'display:inline-flex;' }),
+        h('span', { style: 'display:flex; flex-direction:column; align-items:flex-start; line-height:1.15;' }, [
+          h('strong', { style: 'font:800 12.5px system-ui,sans-serif; color:#fef08a;' }, [`${formatCP(profile.coins)} CP`]),
+          h('small', { style: 'font:600 9.5px system-ui,sans-serif; color:rgba(254,240,138,.72);' }, ['Games']),
+        ])
+      );
     }
     if (cpfHomePill) {
       const cpfBal = Math.max(0, Number(getLocalCpfVault().balance || 0));
-      cpfHomePill.title = `${cpfBal} CPF Coins — Smart Filters, Chat Unlock & Gifts`;
-      cpfHomePill.replaceChildren(h('span', { html: cpfGemSvg(15), style: 'display:inline-flex;' }), `${cpfBal} CPF`);
+      cpfHomePill.title = `${cpfBal} CPF Coins — Chat Unlock, Country Filter & Gifts`;
+      cpfHomePill.replaceChildren(
+        h('span', { html: cpfGemSvg(18), style: 'display:inline-flex;' }),
+        h('span', { style: 'display:flex; flex-direction:column; align-items:flex-start; line-height:1.15;' }, [
+          h('strong', { style: 'font:800 12.5px system-ui,sans-serif; color:#fde68a;' }, [`${cpfBal} CPF`]),
+          h('small', { style: 'font:600 9.5px system-ui,sans-serif; color:rgba(253,230,138,.72);' }, ['Chat · Free']),
+        ])
+      );
     }
     if (gemsHomePill) {
       const gBal = getGemsBalance();
       const adDays = getAdFreeDaysRemaining();
-      gemsHomePill.title = adDays > 0 ? `${gBal} ChitGems · ${adDays}d Ad-Free` : `${gBal} ChitGems — Buy Packs (+30d Ad-Free Games!)`;
+      gemsHomePill.title = adDays > 0 ? `${gBal} ChitGems · ${adDays}d Ad-Free` : `${gBal} ChitGems — VIP Gender Filter & Ad-Free`;
       gemsHomePill.replaceChildren(
-        h('span', { html: chitGemSvg(15), style: 'display:inline-flex;' }),
-        `${gBal} Gems`,
-        adDays > 0 ? h('small', { style: 'margin-left:3px; color:#86efac; font-size:10px;' }, [`${adDays}d`]) : null
+        h('span', { html: chitGemSvg(19), style: 'display:inline-flex;' }),
+        h('span', { style: 'display:flex; flex-direction:column; align-items:flex-start; line-height:1.15;' }, [
+          h('strong', { style: 'font:800 12.5px system-ui,sans-serif; color:#e0f2fe;' }, [`${gBal} Gems`]),
+          h('small', { style: `font:700 9.5px system-ui,sans-serif; color:${adDays > 0 ? '#86efac' : '#7dd3fc'};` }, [adDays > 0 ? `${adDays}d Ad-Free` : 'VIP · Buy']),
+        ])
       );
     }
   }
@@ -4145,19 +4174,19 @@ export function mountHub() {
   gemsHomePill = h('button', {
     type: 'button',
     class: 'hub-search-cp',
-    style: 'cursor:pointer; display:inline-flex; align-items:center; gap:5px; border:1px solid rgba(56,189,248,.48); background:rgba(14,165,233,.14); color:#e0f2fe;',
+    style: 'flex:1; min-width:0; justify-content:center; cursor:pointer; display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border-radius:14px; border:1.5px solid rgba(56,189,248,.62); background:linear-gradient(135deg,rgba(14,165,233,.24),rgba(59,130,246,.18)); box-shadow:0 2px 10px rgba(14,165,233,.2); color:#e0f2fe;',
     onclick: () => { tap(); openChitGemsStoreModal(h, { onUpdated: () => updateSearchCpPill() }); }
   });
   cpfHomePill = h('button', {
     type: 'button',
     class: 'hub-search-cp',
-    style: 'cursor:pointer; display:inline-flex; align-items:center; gap:5px; border:1px solid rgba(251,191,36,.42); background:rgba(251,191,36,.12); color:#fde68a;',
+    style: 'flex:1; min-width:0; justify-content:center; cursor:pointer; display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border-radius:14px; border:1.5px solid rgba(251,191,36,.45); background:linear-gradient(135deg,rgba(251,191,36,.16),rgba(124,58,237,.14)); color:#fde68a;',
     onclick: () => { tap(); openCpfModal(); }
   });
   cpSearchPill = h('button', {
     type: 'button',
     class: 'hub-search-cp',
-    style: 'cursor:pointer; display:inline-flex; align-items:center; gap:5px;',
+    style: 'flex:1; min-width:0; justify-content:center; cursor:pointer; display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border-radius:14px; border:1px solid rgba(255,215,115,.28); background:rgba(255,255,255,.06);',
     onclick: () => { tap(); switchTab('profile'); }
   });
   updateSearchCpPill();
@@ -4167,7 +4196,7 @@ export function mountHub() {
     ]),
     h('div', {
       class: 'hub-wallet-bar',
-      style: 'display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px;'
+      style: 'display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:0 0 10px;'
     }, [gemsHomePill, cpfHomePill, cpSearchPill]),
     chips,
     body,
@@ -5096,7 +5125,7 @@ export function mountHub() {
       oppName.replaceChildren(
         document.createTextNode(`${oppFlag} ${oppData.name || 'Player'} `),
         h('span', { style: `color:${oppColor}` }, [oppGender]),
-        oppData.isInfluencer ? h('span', { class: 'cp-inf-verified-inline', title: 'Verified Influencer', html: verifiedBadgeSvg(15) }) : null,
+        ...(oppData.isInfluencer ? [h('span', { class: 'cp-inf-verified-inline', title: 'Verified Influencer', html: verifiedBadgeSvg(15) })] : []),
       );
       oppSub.className = 'hub-match-sub matched-tag';
       oppSub.textContent = isReal ? 'LIVE RIVAL ✓' : 'AI CHAMPION ✓';
@@ -5128,7 +5157,8 @@ export function mountHub() {
         const isExactRealMatch = Boolean(isReal && filterMatchesOpponent(activeFilter, userCountry, oppData));
         const fCost = smartFilterCost(activeFilter) || 2;
         if (isExactRealMatch) {
-          const useCpf = canUseCpfFilterToday() && Number(getLocalCpfVault().balance || 0) >= fCost;
+          const gemsOnly = isGemsOnlyFilter(activeFilter);
+          const useCpf = !gemsOnly && canUseCpfFilterToday() && Number(getLocalCpfVault().balance || 0) >= fCost;
           if (useCpf) {
             recordCpfFilterUse();
             if (filterBadge) {

@@ -1119,6 +1119,7 @@ export async function runTv(ctx) {
           import('../app/profile-modal.js?v=20261124-0040').then(pm => pm.openUserProfileModal({
             name: p.name, cpid: cp, uid, photo, gender: g, country: p.country || p.acct?.country || 'IN',
             isBot: p.kind === 'bot' || p.isBot,
+            isInfluencer: !!(p.isInfluencer || p.acct?.isInfluencer || (!isMe && arenaOpp?.name === p.name && arenaOpp?.isInfluencer)),
           }, {
             onChat: () => openTalk(),
             onGift: () => openInGameGifts(idx),
@@ -1169,12 +1170,21 @@ export async function runTv(ctx) {
       } else {
         const cleanCp = cp ? String(cp).toUpperCase() : '';
         const cleanUid = (uid && !/^CP\d{8}$/i.test(String(uid))) ? uid : '';
-        if ((cleanCp && localStorage.getItem(`chitplay.badge.cache.${cleanCp}`) === '1') || (cleanUid && localStorage.getItem(`chitplay.badge.cache.${cleanUid}`) === '1') || p.isInfluencer) {
+        const isInfDirect = !!(p.isInfluencer || p.acct?.isInfluencer || (!isMe && arenaOpp?.name === p.name && arenaOpp?.isInfluencer));
+        if ((cleanCp && localStorage.getItem(`chitplay.badge.cache.${cleanCp}`) === '1') || (cleanUid && localStorage.getItem(`chitplay.badge.cache.${cleanUid}`) === '1') || isInfDirect) {
+          p.isInfluencer = true;
           attachTvBadge();
         } else if ((cleanUid || cleanCp) && p.kind !== 'bot' && !p.isBot) {
           import('../app/firebase.js?v=20261124-0040').then(async fb => {
             const u = cleanUid ? await fb.userById?.(cleanUid).catch(() => null) : await fb.findByCpid?.(cleanCp).catch(() => null);
-            if (u?.isInfluencer && document.body.contains(li)) attachTvBadge();
+            if (u?.isInfluencer) {
+              p.isInfluencer = true;
+              try {
+                if (cleanCp) localStorage.setItem(`chitplay.badge.cache.${cleanCp}`, '1');
+                if (cleanUid) localStorage.setItem(`chitplay.badge.cache.${cleanUid}`, '1');
+              } catch {}
+              if (document.body.contains(li)) attachTvBadge();
+            }
           }).catch(() => {});
         }
       }

@@ -5,10 +5,10 @@
  */
 
 export const GEMS_PACKS = [
-  { id: 'gems_25', gems: 25, defaultPrice: '₹29', label: 'Starter Pack', badge: '' },
-  { id: 'gems_80', gems: 80, defaultPrice: '₹79', label: 'Popular Pack', badge: 'Most Popular' },
-  { id: 'gems_220', gems: 220, defaultPrice: '₹199', label: 'Pro Pack', badge: '+10% Bonus' },
-  { id: 'gems_600', gems: 600, defaultPrice: '₹499', label: 'Mega Pack', badge: 'Best Value' },
+  { id: 'gems_100', gems: 100, adFreeDays: 30, defaultPrice: '₹99', label: 'Starter · 30d Ad-Free', badge: '', bonusNote: '~25 Gender Matches' },
+  { id: 'gems_300', gems: 300, adFreeDays: 30, defaultPrice: '₹249', label: '+20% Bonus · 30d Ad-Free', badge: 'Most Popular', bonusNote: 'Priority Match · ~75 Matches' },
+  { id: 'gems_700', gems: 700, adFreeDays: 60, defaultPrice: '₹499', label: '+40% Bonus · 60d Ad-Free', badge: 'Best Value', bonusNote: 'VIP Priority · ~175 Matches' },
+  { id: 'gems_1600', gems: 1600, adFreeDays: 90, defaultPrice: '₹999', label: '+60% Bonus · 90d Ad-Free', badge: 'VIP King', bonusNote: 'Top Priority · ~400 Matches' },
 ];
 
 export const FILTER_PRICES = {
@@ -29,20 +29,21 @@ export function chitGemSvg(size = 18) {
   const uid = `cg${Math.random().toString(36).slice(2, 7)}`;
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:block;flex:none">
     <defs>
-      <linearGradient id="${uid}b" x1="10" y1="10" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#67e8f9"/><stop offset="45%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#1d4ed8"/>
+      <linearGradient id="${uid}b" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#a5f3fc"/><stop offset="40%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#312e81"/>
       </linearGradient>
-      <linearGradient id="${uid}c" x1="16" y1="12" x2="48" y2="26" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/>
+      <linearGradient id="${uid}c" x1="16" y1="11" x2="48" y2="26" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f0f9ff"/><stop offset="55%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#0284c7"/>
       </linearGradient>
     </defs>
-    <polygon points="17,12 47,12 58,25 32,57 6,25" fill="url(#${uid}b)" stroke="#bae6fd" stroke-width="2.4" stroke-linejoin="round"/>
-    <polygon points="17,12 47,12 42,25 22,25" fill="url(#${uid}c)"/>
-    <polygon points="17,12 22,25 6,25" fill="#7dd3fc" opacity=".85"/>
-    <polygon points="47,12 58,25 42,25" fill="#0284c7" opacity=".75"/>
-    <polygon points="6,25 22,25 32,57" fill="#0369a1" opacity=".55"/>
-    <polygon points="42,25 58,25 32,57" fill="#1e3a8a" opacity=".72"/>
-    <path d="M52 6l1.5 3.6L57 11l-3.5 1.4L52 16l-1.5-3.6L47 11l3.5-1.4z" fill="#e0f2fe"/>
+    <polygon points="16,11 48,11 59,25 32,58 5,25" fill="url(#${uid}b)" stroke="#bae6fd" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="16,11 48,11 42,25 22,25" fill="url(#${uid}c)"/>
+    <polygon points="16,11 22,25 5,25" fill="#bae6fd" opacity=".9"/>
+    <polygon points="48,11 59,25 42,25" fill="#0369a1" opacity=".82"/>
+    <polygon points="5,25 22,25 32,58" fill="#0284c7" opacity=".55"/>
+    <polygon points="22,25 42,25 32,58" fill="#38bdf8" opacity=".32"/>
+    <polygon points="42,25 59,25 32,58" fill="#1e1b4b" opacity=".72"/>
+    <path d="M52 5l1.6 3.8L57.5 10.5l-3.9 1.6L52 16l-1.6-3.9-3.9-1.6 3.9-1.7z" fill="#fef08a"/>
   </svg>`;
 }
 
@@ -88,17 +89,18 @@ export function getAdFreeDaysRemaining() {
   return rem > 0 ? Math.ceil(rem / (24 * 60 * 60 * 1000)) : 0;
 }
 
-export function activate30DayAdFree() {
+export function activateAdFreeDays(days = 30) {
   const now = Date.now();
   const base = Math.max(now, getGemsAdFreeUntil());
-  const next = base + ADFREE_DAYS_MS;
+  const next = base + Math.max(1, Number(days || 30)) * 24 * 60 * 60 * 1000;
   try { localStorage.setItem(GEMS_ADFREE_KEY, String(next)); } catch {}
   try {
-    import('./native-ads.js?v=20261124-0100').then(ads => ads.listBanner?.(false)).catch(() => {});
+    import('./native-ads.js?v=20261226-1900').then(ads => ads.listBanner?.(false)).catch(() => {});
     window.dispatchEvent(new CustomEvent('chitplay:gems-changed', { detail: { balance: getGemsBalance(), adFreeUntil: next } }));
   } catch {}
   return next;
 }
+export const activate30DayAdFree = () => activateAdFreeDays(30);
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
@@ -152,10 +154,11 @@ export async function openChitGemsStoreModal(h, { onUpdated, reasonText } = {}) 
             const res = await bp.purchaseProduct({ productId: pk.id });
             if (res?.purchased) {
               const nextBal = addGems(pk.gems);
-              activate30DayAdFree();
+              const days = pk.adFreeDays || 30;
+              activateAdFreeDays(days);
               balEl.replaceChildren(h('span', { html: chitGemSvg(24), style: 'display:inline-flex;' }), `${nextBal.toLocaleString()} Gems`);
               statusEl.style.color = '#86efac';
-              statusEl.textContent = `✓ Added +${pk.gems} Gems & 30 Days Ad-Free Games activated!`;
+              statusEl.textContent = `✓ Added +${pk.gems} Gems & ${days} Days Ad-Free Games activated!`;
               onUpdated?.({ balance: nextBal, adFreeDays: getAdFreeDaysRemaining() });
             } else if (res?.canceled) {
               statusEl.textContent = 'Purchase canceled.';
@@ -170,10 +173,11 @@ export async function openChitGemsStoreModal(h, { onUpdated, reasonText } = {}) 
           }
         },
       }, [
-        pk.badge ? h('span', { style: 'position:absolute; top:-8px; right:10px; padding:2px 8px; border-radius:999px; background:#fde047; color:#1c1002; font:900 10px system-ui,sans-serif;' }, [pk.badge]) : null,
+        pk.badge ? h('span', { style: 'position:absolute; top:-8px; right:10px; padding:2px 8px; border-radius:999px; background:linear-gradient(135deg,#fde047,#f59e0b); color:#1c1002; font:900 10px system-ui,sans-serif; box-shadow:0 2px 8px rgba(245,158,11,.45);' }, [pk.badge]) : null,
         h('span', { html: chitGemSvg(34), style: 'display:inline-flex; margin-bottom:4px;' }),
-        h('strong', { style: 'font:900 16px system-ui,sans-serif; color:#fff;' }, [`${pk.gems} Gems`]),
-        h('small', { style: 'font:700 11px system-ui,sans-serif; color:#94a3b8;' }, [pk.label]),
+        h('strong', { style: 'font:900 16px system-ui,sans-serif; color:#fff;' }, [`${pk.gems.toLocaleString()} Gems`]),
+        h('small', { style: 'font:700 10.5px system-ui,sans-serif; color:#7dd3fc; margin-top:2px;' }, [pk.label]),
+        pk.bonusNote ? h('small', { style: 'font:600 10px system-ui,sans-serif; color:#94a3b8; margin-top:1px;' }, [pk.bonusNote]) : null,
         priceEl,
       ].filter(Boolean));
       packCards.set(pk.id, priceEl);
@@ -197,12 +201,12 @@ export async function openChitGemsStoreModal(h, { onUpdated, reasonText } = {}) 
         h('button', { type: 'button', class: 'hub-x', 'aria-label': 'Close', onclick: () => modal.remove() }, ['✕']),
       ]),
       reasonText ? h('div', { style: 'margin:8px 0; padding:8px 10px; border-radius:10px; background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.4); color:#fde68a; font:700 12px/1.35 system-ui,sans-serif;' }, [reasonText]) : null,
-      h('div', { style: 'margin:8px 0; padding:10px 12px; border-radius:12px; background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.28); font:700 12px/1.45 system-ui,sans-serif; color:#e2e8f0;' }, [
+      h('div', { style: 'margin:8px 0; padding:10px 12px; border-radius:12px; background:linear-gradient(135deg,rgba(14,165,233,.16),rgba(124,58,237,.14)); border:1px solid rgba(56,189,248,.38); font:700 12px/1.45 system-ui,sans-serif; color:#e2e8f0;' }, [
         adFreeDays > 0
-          ? `🛡️ Ad-Free Games Active: ${adFreeDays} days left (no forced ads while opening or playing games!)`
-          : '🎁 Bonus on ANY Pack: 30 Days Ad-Free Games (zero forced ads when opening/playing games!)',
-        h('div', { style: 'margin-top:5px; color:#93c5fd;' }, [
-          '• Unlimited Smart Filters (Country: 2 · Gender: 4 · Combo: 5)\n• Instant Chat Unlock (skip ads)\n• Exclusive VIP Gifts saved to Receiver Profile'.replace(/\n/g, ' · '),
+          ? `🛡️ VIP Ad-Free Active: ${adFreeDays} days left (zero forced ads in games!)`
+          : '⚡ VIP Unlock: Gender Filter (Girls/Boys) + Priority Match + 30–90d Ad-Free Games!',
+        h('div', { style: 'margin-top:5px; color:#bae6fd; font-weight:600;' }, [
+          '• ♀️/♂️ Gender Filter (4 Gems) & Country+Gender (5 Gems) · Priority Matching! · Instant Chat Unlock (1 Gem) · VIP Profile Gifts (saved permanently)',
         ]),
       ]),
       grid,

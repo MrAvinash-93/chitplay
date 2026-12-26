@@ -626,8 +626,9 @@ export async function openChat(friend, initialChallengeMsg) {
           status.textContent = 'Complete the rewarded ad to unlock your next 50 messages.';
           return;
         }
-        if (!fb || !friendUid) throw new Error('chat quota unavailable');
-        const next = await fb.unlockChatQuota(friendUid);
+        const chatFb = fb || await server();
+        if (!chatFb || !friendUid) throw new Error('chat quota unavailable');
+        const next = await chatFb.unlockChatQuota(friendUid);
         quotaRemaining = Number(next?.remaining || AD_BONUS);
         writeCachedQuota(quotaRemaining);
         note.textContent = `✓ ${AD_BONUS} messages unlocked with ${friend.name}.`;
@@ -675,13 +676,14 @@ export async function openChat(friend, initialChallengeMsg) {
                 close();
                 openChitGemsStoreModal(h, {
                   reasonText: 'Get ChitGems to unlock chats instantly with zero ads!',
-                  onUpdated: () => showQuotaPopup(reason),
+                  onUpdated: () => openQuotaPopup(mode),
                 });
                 return;
               }
               try {
-                if (!fb || !friendUid) throw new Error('chat quota unavailable');
-                const next = await fb.unlockChatQuota(friendUid);
+                const chatFb = fb || await server();
+                if (!chatFb || !friendUid) throw new Error('chat quota unavailable');
+                const next = await chatFb.unlockChatQuota(friendUid);
                 quotaRemaining = Number(next?.remaining || AD_BONUS);
                 writeCachedQuota(quotaRemaining);
                 note.textContent = `✓ ${AD_BONUS} messages unlocked with 1 ChitGem!`;
@@ -698,14 +700,15 @@ export async function openChat(friend, initialChallengeMsg) {
             style: 'background:rgba(255,215,115,.14); border:1px solid rgba(255,215,115,.45); color:#fde68a;',
             onclick: async () => {
               try {
-                const myUid = fb?.currentUser?.()?.uid;
-                if (!fb || !myUid || !friendUid) throw new Error('Sign in required');
-                const spent = await fb.spendCpfPoints(myUid, 1, 'Unlock Chat');
+                const chatFb = fb || await server();
+                const myUid = chatFb?.currentUser?.()?.uid;
+                if (!chatFb || !myUid || !friendUid) throw new Error('Sign in required');
+                const spent = await chatFb.spendCpfPoints(myUid, 1, 'Unlock Chat');
                 if (!spent?.ok) {
                   status.textContent = 'Not enough CPF Coins! Collect CPF or use ChitGems / Watch Ad.';
                   return;
                 }
-                const next = await fb.unlockChatQuota(friendUid);
+                const next = await chatFb.unlockChatQuota(friendUid);
                 quotaRemaining = Number(next?.remaining || AD_BONUS);
                 writeCachedQuota(quotaRemaining);
                 note.textContent = `✓ ${AD_BONUS} messages unlocked with 1 CPF!`;

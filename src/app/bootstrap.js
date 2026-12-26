@@ -13,8 +13,8 @@ import { maybeShowIntro } from '../ui/intro.js?v=20261124-0100';
 function boot() {
   // the Android app's home is a games hub, no room (src/app/hub.js); the chit game's page still plays here
   if (window.Capacitor?.isNativePlatform?.() && !window.__chitplayCopsPage) {
-    import('./hub.js?v=20261124-0100').then(m => m.mountHub()).catch((e) => console.error('[hub]', e));
-    import('./native-ads.js?v=20261124-0100').then(m => m.listBanner(true)).catch(() => {});
+    import('./hub.js?v=20261226-1925').then(m => m.mountHub()).catch((e) => console.error('[hub]', e));
+    import('./native-ads.js?v=20261226-1925').then(m => m.listBanner(true)).catch(() => {});
     import('./native-screen.js?v=20261124-0100').then(m => m.anyWay()).catch(() => {});
     const unlockHub = () => audioManager.unlock();
     document.addEventListener('pointerdown', unlockHub, { once: true });
