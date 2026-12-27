@@ -727,5 +727,24 @@
       Install
     </a>
   </div>
+
+  <script>
+    (function () {
+      var webUrl = 'https://play.google.com/store/apps/details?id=com.chitplay.app';
+      var intentUrl = 'intent://details?id=com.chitplay.app&referrer=utm_source%3Dchitplay_web%26utm_medium%3Dandroid_page#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent(webUrl) + ';end';
+      var isAndroid = /Android/i.test(navigator.userAgent || '');
+      document.querySelectorAll('a[href*="play.google.com/store/apps/details?id=com.chitplay.app"]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          if (typeof window.gtag === 'function') {
+            try { window.gtag('event', 'play_store_click', { event_category: 'acquisition', event_label: 'android_page' }); } catch (_) {}
+          }
+          if (isAndroid) {
+            e.preventDefault();
+            window.location.href = intentUrl;
+          }
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
