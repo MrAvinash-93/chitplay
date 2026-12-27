@@ -56,6 +56,305 @@
   <link rel="stylesheet" href="../web-hub.css?v=20261222-1230">
   <script defer src="../assets/pro-nav.js"></script>
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .cw-wrap { width: 100%; max-width: 100%; overflow-x: hidden; }
+    .ca-hero-card {
+      margin-top: 16px;
+      padding: 26px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 10% 8%, rgba(1, 135, 95, 0.22), transparent 44%),
+        radial-gradient(circle at 90% 15%, rgba(253, 224, 71, 0.12), transparent 45%),
+        linear-gradient(165deg, #16141f 0%, #0d0b14 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 26px;
+      align-items: center;
+      width: 100%;
+    }
+    .ca-hero-card > * { min-width: 0; }
+    .ca-app-head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .ca-app-head > div { min-width: 0; flex: 1; }
+    .ca-app-icon {
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
+      object-fit: cover;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+      background: #0c0a10;
+    }
+    .ca-dev-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+    .ca-verified {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(1, 135, 95, 0.2);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .ca-app-title {
+      margin: 0;
+      font-size: clamp(23px, 3.2vw, 34px);
+      line-height: 1.12;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .ca-app-title span { color: #fde047; }
+    .ca-play-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin-top: 18px;
+      padding: 12px 6px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .ca-play-stat {
+      text-align: center;
+      padding: 0 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .ca-play-stat:last-child { border-right: none; }
+    .ca-play-stat strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .ca-play-stat span {
+      display: block;
+      font-size: 11px;
+      color: #a8a29e;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .ca-app-sub {
+      margin: 14px 0 0;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #d6d3d1;
+    }
+    .ca-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .ca-gplay-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 14px 26px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #01875f 0%, #059669 100%);
+      color: #ffffff !important;
+      text-decoration: none;
+      font-weight: 900;
+      box-shadow: 0 12px 30px rgba(1, 135, 95, 0.42);
+      border: 1px solid rgba(134, 239, 172, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      flex: 1;
+      min-width: 220px;
+    }
+    .ca-gplay-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.18) 50%, transparent 75%);
+      transform: translateX(-100%);
+      animation: caShine 3.2s infinite;
+    }
+    @keyframes caShine {
+      0% { transform: translateX(-100%); }
+      45%, 100% { transform: translateX(100%); }
+    }
+    .ca-gplay-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(1, 135, 95, 0.55);
+    }
+    .ca-gplay-btn__txt {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      text-align: left;
+    }
+    .ca-gplay-btn__txt small {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.92;
+    }
+    .ca-gplay-btn__txt strong {
+      font-size: 17px;
+      font-weight: 900;
+    }
+    .ca-official-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #000000;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff !important;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .ca-official-badge:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+    .ca-official-badge span {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      text-align: left;
+    }
+    .ca-official-badge small {
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #d6d3d1;
+      font-weight: 700;
+    }
+    .ca-official-badge strong {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .ca-protect-note {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: #a8a29e;
+      font-weight: 600;
+    }
+    .ca-protect-note a {
+      color: #fde68a;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .ca-preview-panel {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(10, 9, 14, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .ca-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ca-store-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .ca-preview-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .ca-preview-shot {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0c0a10;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .ca-preview-shot img {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      display: block;
+    }
+    .ca-preview-foot {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #d6d3d1;
+      font-weight: 700;
+    }
+    .ca-sticky-bar {
+      display: none;
+    }
+    .ca-highlights {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .ca-hi-card {
+      padding: 18px;
+      border-radius: 20px;
+      background: #131119;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .ca-hi-card strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 900;
+      color: #fde68a;
+      margin-bottom: 6px;
+    }
+    .ca-hi-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #d6d3d1;
+    }
+    @media (max-width: 900px) {
+      .ca-highlights { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .ca-highlights { grid-template-columns: 1fr; gap: 10px; }
+    }
     .ca-table-wrap {
       margin-top: 24px;
       overflow-x: auto;
@@ -116,7 +415,89 @@
       color: #f5f5f4;
       text-align: center;
     }
-    @media (max-width: 900px) { .ca-shots { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 900px) {
+      .ca-hero-card { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 18px; }
+      .ca-shots { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      body { padding-bottom: 78px; }
+      .cw-wrap { padding-left: 10px !important; padding-right: 10px !important; width: 100% !important; max-width: 100vw !important; }
+      .cw-top { gap: 6px; flex-wrap: nowrap; width: 100%; max-width: 100%; padding: 8px 10px !important; }
+      .cw-brand { min-width: 0; gap: 8px; }
+      .cw-top__right { gap: 6px; flex-shrink: 0; }
+      .cw-top__right .cw-play-btn { padding: 6px 10px !important; font-size: 11.5px !important; white-space: nowrap; }
+      .ca-hero-card { padding: 14px; border-radius: 20px; width: 100%; max-width: 100%; }
+      .ca-app-head { gap: 12px; align-items: flex-start; }
+      .ca-app-icon { width: 60px; height: 60px; border-radius: 16px; }
+      .ca-verified { font-size: 11px; padding: 4px 9px; white-space: normal; line-height: 1.3; }
+      .ca-app-title { font-size: 21px; line-height: 1.18; }
+      .ca-app-sub { font-size: 13.5px; }
+      .ca-gplay-btn { width: 100%; max-width: 100%; justify-content: center; padding: 13px 16px; }
+      .ca-official-badge { width: 100%; justify-content: center; }
+      .ca-play-stat strong { font-size: 13.5px; }
+      .ca-play-stat span { font-size: 10px; }
+      .ca-preview-panel { padding: 12px; }
+      .ca-preview-strip { gap: 7px; }
+      .ca-sticky-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100vw;
+        z-index: 999;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(14, 12, 19, 0.96);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid rgba(253, 224, 71, 0.25);
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+      }
+      .ca-sticky-bar__info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .ca-sticky-bar__info img {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        border: 1px solid rgba(253, 224, 71, 0.45);
+        flex-shrink: 0;
+      }
+      .ca-sticky-bar__info strong {
+        display: block;
+        font-size: 14px;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ca-sticky-bar__info span {
+        display: block;
+        font-size: 11px;
+        color: #86efac;
+        font-weight: 700;
+      }
+      .ca-sticky-bar__btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 16px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+        color: #fff !important;
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 900;
+        flex-shrink: 0;
+        box-shadow: 0 6px 18px rgba(34, 197, 94, 0.35);
+      }
+    }
     @media (max-width: 480px) { .ca-shots { gap: 10px; } .ca-gallery { padding: 16px; } }
   </style>
 <!-- analytics -->
@@ -149,72 +530,107 @@
         <a href="../android-privacy/">🛡️ Android Privacy</a>
       </nav>
       <div class="cw-top__right">
-        <a class="cw-play-btn" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer">📲 Get on Google Play</a>
+        <a class="cw-play-btn" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;">
+          <svg width="16" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M2.2 1.6C1.9 1.9 1.7 2.4 1.7 3v18c0 .6.2 1.1.5 1.4l.1.1 10.1-10.1v-.2L2.3 1.5l-.1.1z"/><path fill="#34A853" d="M15.8 15.7l-3.4-3.4v-.2l3.4-3.4.1.1 4 2.3c1.1.6 1.1 1.7 0 2.3l-4 2.3-.1 0z"/><path fill="#FBBC04" d="M15.9 15.6L12.4 12 2.2 22.2c.4.4 1 .4 1.7.1l12-6.7z"/><path fill="#EA4335" d="M15.9 8.4L3.9 1.7C3.2 1.3 2.6 1.4 2.2 1.8L12.4 12l3.5-3.6z"/></svg>
+          Install App
+        </a>
       </div>
     </header>
 
-    <section class="cw-hero">
+    <section class="ca-hero-card">
       <div>
-        <span class="cw-hero__badge">📱 Official Android Release · Version 1.0.7</span>
-        <h1><span>ChitPlay Android App</span> — Play Games &amp; Make New Friends.</h1>
-        <p>Play 46+ classic Board, Card, Arcade, and Party games at native 60fps — with live 1v1 online matchmaking, Play with Friends room codes, VIP Gender &amp; Country Filters, <strong>ChitGems</strong>, and <strong>CPF</strong>.</p>
-        <div class="cw-hero__pills">
-          <span>🌍 Live 1v1 Online</span>
-          <span>👫 6-Digit Friend Rooms</span>
-          <span>💎 ChitGems VIP &amp; Ad-Free</span>
-          <span>🚀 3-Level CPF Referrals</span>
+        <div class="ca-app-head">
+          <img class="ca-app-icon" src="../assets/icon-192.png" alt="ChitPlay App Icon">
+          <div>
+            <h1 class="ca-app-title"><span>ChitPlay</span>: 46+ Games &amp; Friends</h1>
+            <div class="ca-dev-line">
+              <span>ChitPlay Official</span>
+              <span class="ca-verified">✓ Play Protect Verified</span>
+            </div>
+          </div>
         </div>
-        <div class="cw-hero__actions">
-          <a class="cw-play-btn" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer">📲 Download on Google Play</a>
-          <a class="cw-btn-ghost" href="../">🌐 Play Instant in Browser</a>
+
+        <div class="ca-play-stats" aria-label="Google Play Store App Info">
+          <div class="ca-play-stat">
+            <strong>4.8 ★</strong>
+            <span>Top Rated</span>
+          </div>
+          <div class="ca-play-stat">
+            <strong>32 MB</strong>
+            <span>Fast Install</span>
+          </div>
+          <div class="ca-play-stat">
+            <strong>46+</strong>
+            <span>1v1 Games</span>
+          </div>
+          <div class="ca-play-stat">
+            <strong>FREE</strong>
+            <span>Google Play</span>
+          </div>
+        </div>
+
+        <p class="ca-app-sub">Play Ludo, Pen Fight, Chess 3D, Carrom &amp; 46+ multiplayer games at smooth 60fps — with Live 1v1 Online Matchmaking, 6-Digit Friend Rooms &amp; Chat.</p>
+
+        <div class="ca-cta-row">
+          <a class="ca-gplay-btn" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer">
+            <svg width="26" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="#93C5FD" d="M2.2 1.6C1.9 1.9 1.7 2.4 1.7 3v18c0 .6.2 1.1.5 1.4l.1.1 10.1-10.1v-.2L2.3 1.5l-.1.1z"/><path fill="#FEF08A" d="M15.8 15.7l-3.4-3.4v-.2l3.4-3.4.1.1 4 2.3c1.1.6 1.1 1.7 0 2.3l-4 2.3-.1 0z"/><path fill="#FCA5A5" d="M15.9 15.6L12.4 12 2.2 22.2c.4.4 1 .4 1.7.1l12-6.7z"/><path fill="#FFFFFF" d="M15.9 8.4L3.9 1.7C3.2 1.3 2.6 1.4 2.2 1.8L12.4 12l3.5-3.6z"/></svg>
+            <span class="ca-gplay-btn__txt">
+              <small>Official Play Store · Free</small>
+              <strong>Install Now</strong>
+            </span>
+          </a>
+          <a class="ca-official-badge" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer" aria-label="Get it on Google Play">
+            <svg width="24" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M2.2 1.6C1.9 1.9 1.7 2.4 1.7 3v18c0 .6.2 1.1.5 1.4l.1.1 10.1-10.1v-.2L2.3 1.5l-.1.1z"/><path fill="#34A853" d="M15.8 15.7l-3.4-3.4v-.2l3.4-3.4.1.1 4 2.3c1.1.6 1.1 1.7 0 2.3l-4 2.3-.1 0z"/><path fill="#FBBC04" d="M15.9 15.6L12.4 12 2.2 22.2c.4.4 1 .4 1.7.1l12-6.7z"/><path fill="#EA4335" d="M15.9 8.4L3.9 1.7C3.2 1.3 2.6 1.4 2.2 1.8L12.4 12l3.5-3.6z"/></svg>
+            <span>
+              <small>GET IT ON</small>
+              <strong>Google Play</strong>
+            </span>
+          </a>
+        </div>
+
+        <div class="ca-protect-note">
+          <span>🛡️ Safe &amp; Official Google Play Download (v1.0.7)</span>
+          <a href="../">🌐 Or Play in Browser →</a>
         </div>
       </div>
 
-      <div class="cw-showcase" style="align-items:center; text-align:center; justify-content:center;">
-        <img src="../assets/cpf-coin.svg?v=20261205-1510" alt="ChitPlay Future Coin (CPF) Emblem" width="110" height="110" style="filter:drop-shadow(0 10px 24px rgba(99,102,241,0.45))">
-        <strong style="font-size:18px; color:#fde047;">ChitPlay Future Coin (CPF)</strong>
-        <p style="margin:0; font-size:13px; color:#d6d3d1; line-height:1.5;">
-          Earn <strong>CPF</strong> via 4h claims, 3-level referrals, and rewards to use <strong>Country Filters (4/day)</strong>, <strong>1v1 CPF Battles</strong>, and <strong>Instant Chat Unlocks</strong>.
-        </p>
-        <div style="margin-top:8px; padding:10px 14px; border-radius:14px; background:rgba(255,255,255,0.05); border:1px solid rgba(253,224,71,0.28); width:100%;">
-          <div style="font-size:12px; font-weight:800; color:#fde68a; margin-bottom:6px;">📲 Quick Install on Android Phone</div>
-          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-            <a class="cw-play-btn" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer" style="font-size:12px; padding:8px 14px;">Open Google Play</a>
-            <button type="button" class="cw-btn-ghost" style="font-size:12px; padding:8px 14px; cursor:pointer;" onclick="navigator.clipboard?.writeText('https://play.google.com/store/apps/details?id=com.chitplay.app'); this.textContent='✓ Link Copied!';">📋 Copy App Link</button>
-          </div>
+      <div class="ca-preview-panel">
+        <div class="ca-preview-head">
+          <span class="ca-store-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M2.2 1.6C1.9 1.9 1.7 2.4 1.7 3v18c0 .6.2 1.1.5 1.4l.1.1 10.1-10.1v-.2L2.3 1.5l-.1.1z"/><path fill="#34A853" d="M15.8 15.7l-3.4-3.4v-.2l3.4-3.4.1.1 4 2.3c1.1.6 1.1 1.7 0 2.3l-4 2.3-.1 0z"/><path fill="#FBBC04" d="M15.9 15.6L12.4 12 2.2 22.2c.4.4 1 .4 1.7.1l12-6.7z"/><path fill="#EA4335" d="M15.9 8.4L3.9 1.7C3.2 1.3 2.6 1.4 2.2 1.8L12.4 12l3.5-3.6z"/></svg>
+            Google Play Preview
+          </span>
+          <span style="font-size:11.5px; color:#86efac; font-weight:800;">Live App Screenshots</span>
+        </div>
+        <div class="ca-preview-strip">
+          <div class="ca-preview-shot"><img src="../assets/app-preview/1-home.png" alt="ChitPlay 46+ Games Home"></div>
+          <div class="ca-preview-shot"><img src="../assets/app-preview/2-battle.png" alt="ChitPlay 1v1 Live Battle"></div>
+          <div class="ca-preview-shot"><img src="../assets/app-preview/3-arena.png" alt="ChitPlay Matchmaking Arena"></div>
+          <div class="ca-preview-shot"><img src="../assets/app-preview/4-cpf.png" alt="ChitPlay Filters & Rewards"></div>
+        </div>
+        <div class="ca-preview-foot">
+          <span>🎮 Instant 1v1 · No Heavy Downloads</span>
+          <button type="button" class="cw-btn-ghost" style="font-size:11.5px; padding:6px 11px; cursor:pointer;" onclick="navigator.clipboard?.writeText('https://play.google.com/store/apps/details?id=com.chitplay.app'); this.textContent='✓ Link Copied!';">📋 Copy Store Link</button>
         </div>
       </div>
     </section>
 
-    <section class="cw-cpf" id="cpf-roadmap">
-      <div class="cw-cpf__top">
-        <img class="cw-cpf__logo" src="../assets/cpf-coin.svg?v=20261205-1510" alt="CPF Coin Logo" width="78" height="78">
-        <div>
-          <span class="cw-plat-badge">🪙 ChitPlay Filter Coin (CPF)</span>
-          <h2>What Is CPF Used For?</h2>
-          <p>Collect CPF inside the Android app by watching rewarded ads or inviting friends, and use it directly for:</p>
-        </div>
+    <section class="ca-highlights" aria-label="App Highlights">
+      <div class="ca-hi-card">
+        <strong>🎲 46+ Games in 1 App</strong>
+        <p>Play Ludo, Pen Fight, Chess 3D, Carrom, Snakes &amp; Ladders, Truth or Dare and 40+ more.</p>
       </div>
-      <div class="cw-cpf__grid">
-        <div class="cw-cpf__box cw-cpf__box--live">
-          <h3>✅ Live Now in ChitPlay Android App</h3>
-          <ul>
-            <li><strong>⚔️ 1v1 Battle Arena &amp; Ludo CPF:</strong> Compete in Ludo CPF &amp; 1v1 Battle Arena matches against real players or AI Champions.</li>
-            <li><strong>🌍 Country Match Filter:</strong> Use 2 CPF to match with players from your country (up to 4 times daily).</li>
-            <li><strong>💬 Unlock Chats &amp; 3-Level Referrals:</strong> Use 1 CPF to unlock 50 chat messages without ads, and boost your 4h Earn Rate when referrals collect 10 CPF!</li>
-          </ul>
-        </div>
-        <div class="cw-cpf__box">
-          <h3>🚀 Future Ecosystem Plan (Roadmap)</h3>
-          <ul>
-            <li><strong>🎁 Live Gifting &amp; Cheers:</strong> Send animated virtual gifts and celebratory effects inside 1v1 matches and friend tables.</li>
-            <li><strong>🎙️ Voice Rooms &amp; Custom Tables:</strong> Unlock Voice Room hosting, themed 3D rooms, and VIP party game lobbies.</li>
-            <li><strong>🎪 Community Tournaments:</strong> Enter seasonal community brackets and unlock exclusive avatar frames using your collected CPF.</li>
-          </ul>
-        </div>
+      <div class="ca-hi-card">
+        <strong>🌍 Live 1v1 &amp; Friends</strong>
+        <p>Meet new players online, send friend requests, and chat safely inside the app.</p>
       </div>
-      <div class="cw-cpf__note">
-        <span>💎 <strong>Want VIP Gender Filters (♀️ Girls / ♂️ Boys) &amp; 30–180 Days Ad-Free Games?</strong> Grab any <strong>ChitGems</strong> pack (₹99 – ₹3,999 via Google Play) for unlimited VIP Gender &amp; Country Filters with Priority Matching, instant chat unlocks, and VIP Gifts that credit equal CPF to your friends!</span>
+      <div class="ca-hi-card">
+        <strong>👫 Private Friend Rooms</strong>
+        <p>Share a 6-digit room code or QR invite to play 1v1 or party games with your friends.</p>
+      </div>
+      <div class="ca-hi-card">
+        <strong>⚡ Free &amp; Lightweight</strong>
+        <p>Only 32 MB on Google Play — start instantly as Guest or sync with Google Sign-In.</p>
       </div>
     </section>
 
@@ -297,5 +713,19 @@
       </div>
     </footer>
   </main>
+
+  <div class="ca-sticky-bar" role="region" aria-label="Install ChitPlay on Google Play">
+    <div class="ca-sticky-bar__info">
+      <img src="../assets/icon-192.png" alt="ChitPlay">
+      <div>
+        <strong>ChitPlay: 46+ Games</strong>
+        <span>✓ Official · Free on Google Play</span>
+      </div>
+    </div>
+    <a class="ca-sticky-bar__btn" href="https://play.google.com/store/apps/details?id=com.chitplay.app" target="_blank" rel="noopener noreferrer">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#93C5FD" d="M2.2 1.6C1.9 1.9 1.7 2.4 1.7 3v18c0 .6.2 1.1.5 1.4l.1.1 10.1-10.1v-.2L2.3 1.5l-.1.1z"/><path fill="#FEF08A" d="M15.8 15.7l-3.4-3.4v-.2l3.4-3.4.1.1 4 2.3c1.1.6 1.1 1.7 0 2.3l-4 2.3-.1 0z"/><path fill="#FCA5A5" d="M15.9 15.6L12.4 12 2.2 22.2c.4.4 1 .4 1.7.1l12-6.7z"/><path fill="#FFFFFF" d="M15.9 8.4L3.9 1.7C3.2 1.3 2.6 1.4 2.2 1.8L12.4 12l3.5-3.6z"/></svg>
+      Install
+    </a>
+  </div>
 </body>
 </html>
